@@ -47,7 +47,7 @@ public:
     const char* last_error() const { return err_.c_str(); }
 
 private:
-    static const int kMaxRows = 20;
+    static const int kMaxRows = 32; /* v1.07 fix: Global tab has 24 entries (20 rows + 4 section headers); 20 clipped the last rows */
     MonoApi* api_ = nullptr;
     void* domain_ = nullptr;
     void* pui_img_ = nullptr;
