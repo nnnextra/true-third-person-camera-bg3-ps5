@@ -2,8 +2,9 @@
 """One-command PC installer for True Third-Person Camera on PS5.
 
 Sends the self-contained dist/ttpc_install.elf payload to the PS5 ELF loader port (default 9021).
-The payload writes the plugin, overlay, menu layout and presets, registers the plugin with
-nexHEN autoload, injects the overlay into SceShellUI and logs the result to /data/ttpc/install.log.
+The payload writes the plugin, overlay, menu layout and presets, installs and starts the
+autoload watcher (nexHEN payloads.ini), injects the overlay into SceShellUI and logs the
+result to /data/ttpc/install.log.
 
 Usage:
   python3 scripts/install.py 192.168.1.87

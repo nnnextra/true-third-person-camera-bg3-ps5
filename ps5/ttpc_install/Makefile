@@ -11,6 +11,7 @@ HL := ../../packages/shellui-mod-menu/host_loader
 PAYLOAD := ../../packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf
 ROWS := ../../packages/shellui-mod-menu/overlay/rows.json
 PLUGIN := $(OUT_DIR)/ttpc.elf
+WATCH := $(OUT_DIR)/ttpc_watch.elf
 PRESETS := $(wildcard ../../presets/*.json)
 
 CFLAGS := -target x86_64-sie-ps5 -O2 -Wall -Wextra -Wno-unused-function -I$(HL)/loader -I$(HL)/common
@@ -20,7 +21,7 @@ SRCS := main.c install_log.c autoload_ini.c embedded.S \
 
 all: $(ELF)
 
-$(ELF): $(SRCS) $(PLUGIN) $(PAYLOAD) $(ROWS) $(PRESETS)
+$(ELF): $(SRCS) $(PLUGIN) $(WATCH) $(PAYLOAD) $(ROWS) $(PRESETS)
 	@mkdir -p $(OUT_DIR)
 	$(CC) $(CFLAGS) -o $@ $(SRCS) -lkernel_sys
 

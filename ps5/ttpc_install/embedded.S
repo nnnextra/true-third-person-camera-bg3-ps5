@@ -11,6 +11,7 @@
     .endm
 
     EMBED emb_plugin, "../../dist/ttpc.elf"
+    EMBED emb_watch, "../../dist/ttpc_watch.elf"
     EMBED emb_overlay_payload, "../../packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf"
     EMBED emb_rows, "../../packages/shellui-mod-menu/overlay/rows.json"
     EMBED emb_preset_arkham_knight, "../../presets/arkham_knight.json"

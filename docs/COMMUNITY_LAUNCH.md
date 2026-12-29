@@ -17,6 +17,8 @@ ready-to-post drafts and a short checklist so the same message can be posted in 
 - Port of Relysia's **True Third-Person Camera** (PC), which builds on Ershin's Native Camera Tweaks. GPL-3.0-or-later.
 - **Requires a jailbroken PS5** with an ELF plugin loader (tested on firmware 14.42 with nexHEN) and **Baldur's Gate 3
   on PS5, `PPSA14002 v01.800.905`** — exact game version required.
+- **Install is one payload:** the player sends `dist/ttpc_install.elf` with their existing ELF loader and starts the
+  game; the payload installs the plugin, settings files, overlay and a small autoload watcher.
 - The full L3 + R3 settings menu needs `ttpc_overlay_host.elf` loaded into the PS5 system shell. Without it, the mod
   still works and a hold-R3 fallback menu is available.
 - No game files are included. Unofficial; not affiliated with or endorsed by Larian.

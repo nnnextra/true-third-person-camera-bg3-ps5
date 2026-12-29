@@ -11,13 +11,16 @@
  * It does NOT inject the game plugin into an already running game: restart
  * Baldur's Gate 3 after installing so nexHEN loads the plugin at launch.
  */
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -33,14 +36,20 @@
 #define INSTALLER_VERSION "1.0"
 
 #define PLUGIN_PATH   "/data/nexHEN/plugins/ttpc.elf"
+#define WATCH_PATH    "/data/nexHEN/payloads/ttpc_watch.elf"
+#define WATCH_NAME    "ttpc_watch.elf"
 #define PLUGINS_INI   "/data/nexHEN/plugins.ini"
 #define PLUGINS_BAK   "/data/ttpc/plugins.ini.bak"
+#define PAYLOADS_INI  "/data/nexHEN/payloads.ini"
+#define PAYLOADS_BAK  "/data/ttpc/payloads.ini.bak"
 #define ROWS_PATH     "/data/ttpc/overlay/rows.json"
 #define PRESETS_DIR   "/data/ttpc/presets"
 #define OVERLAY_READY "/system_tmp/ttpc_overlay_ready"
+#define WATCH_READY   "/system_tmp/ttpc_watch_ready"
 #define AUTOLOAD_LINE "/data/nexHEN/plugins/ttpc.elf?autoload"
 
 extern const unsigned char emb_plugin_start[], emb_plugin_end[];
+extern const unsigned char emb_watch_start[], emb_watch_end[];
 extern const unsigned char emb_overlay_payload_start[], emb_overlay_payload_end[];
 extern const unsigned char emb_rows_start[], emb_rows_end[];
 extern const unsigned char emb_preset_arkham_knight_start[], emb_preset_arkham_knight_end[];
@@ -155,34 +164,64 @@ static char *read_file_all(const char *path, size_t *out_len)
     return buf;
 }
 
-static int install_autoload(int *changed_out)
+static int file_fresh(const char *path, int max_age_s)
+{
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    time_t now = time(NULL);
+    return (now >= st.st_mtime - 5) && (now - st.st_mtime <= max_age_s);
+}
+
+/* Remove the stale ttpс.elf?autoload line from plugins.ini (not used with the watcher). */
+static int cleanup_plugin_ini(void)
 {
     size_t in_len = 0;
     char *orig = read_file_all(PLUGINS_INI, &in_len);
     size_t out_len = 0;
     int changed = 0;
-    char *updated = ttpc_ini_add_autoload(orig, in_len, PLUGIN_PATH, AUTOLOAD_LINE, &out_len, &changed);
-    int rc = -1;
-    *changed_out = changed;
+    char *updated = ttpc_ini_remove_autoload(orig ? orig : "", orig ? in_len : 0, AUTOLOAD_LINE,
+                                             &out_len, &changed);
+    int rc = 0;
     if (!updated) {
-        LOG_ERROR("could not build updated plugins.ini");
-        free(orig);
-        return -1;
+        LOG_ERROR("could not process %s", PLUGINS_INI);
+        rc = -1;
+    } else if (!changed) {
+        LOG_INFO("%s: no stale plugin autoload entry (watcher handles loading)", PLUGINS_INI);
+    } else {
+        if (orig && in_len > 0 && write_file_atomic(PLUGINS_BAK, orig, in_len) != 0)
+            LOG_WARN("could not write backup %s", PLUGINS_BAK);
+        if (write_file_atomic(PLUGINS_INI, updated, out_len) == 0)
+            LOG_INFO("removed stale plugin autoload entry from %s (backup %s)", PLUGINS_INI, PLUGINS_BAK);
+        else
+            rc = -1;
     }
-    if (!changed) {
-        LOG_INFO("autoload entry already present in %s", PLUGINS_INI);
+    free(orig);
+    free(updated);
+    return rc;
+}
+
+static int install_payload_autoload(void)
+{
+    size_t in_len = 0;
+    char *orig = read_file_all(PAYLOADS_INI, &in_len);
+    size_t out_len = 0;
+    int changed = 0;
+    char *updated = ttpc_payloads_ini_add_autoload(orig ? orig : "", orig ? in_len : 0, WATCH_NAME,
+                                                   &out_len, &changed);
+    int rc = -1;
+    if (!updated) {
+        LOG_ERROR("could not build updated %s", PAYLOADS_INI);
+    } else if (!changed) {
+        LOG_INFO("%s already autoloads %s", PAYLOADS_INI, WATCH_NAME);
         rc = 0;
     } else {
-        if (orig && in_len > 0) {
-            if (write_file_atomic(PLUGINS_BAK, orig, in_len) != 0)
-                LOG_WARN("could not write backup %s", PLUGINS_BAK);
-        }
-        if (write_file_atomic(PLUGINS_INI, updated, out_len) == 0) {
-            LOG_INFO("updated %s (%zu -> %zu bytes): added autoload entry for PPSA14002",
-                     PLUGINS_INI, in_len, out_len);
+        if (orig && in_len > 0 && write_file_atomic(PAYLOADS_BAK, orig, in_len) != 0)
+            LOG_WARN("could not write backup %s", PAYLOADS_BAK);
+        if (write_file_atomic(PAYLOADS_INI, updated, out_len) == 0) {
+            LOG_INFO("updated %s (%zu -> %zu bytes): %s?autoload", PAYLOADS_INI, in_len, out_len, WATCH_NAME);
             rc = 0;
         } else {
-            LOG_ERROR("failed to write %s", PLUGINS_INI);
+            LOG_ERROR("failed to write %s", PAYLOADS_INI);
         }
     }
     free(orig);
@@ -190,15 +229,58 @@ static int install_autoload(int *changed_out)
     return rc;
 }
 
-/* ---------------- overlay injection ---------------- */
+/* ---------------- nexHEN local IPC (127.0.0.1:9030) ---------------- */
 
-static int overlay_ready_fresh(void)
+static int ipc_call(const uint8_t *req, size_t req_len, char *reply, size_t reply_cap)
 {
-    struct stat st;
-    if (stat(OVERLAY_READY, &st) != 0) return 0;
-    time_t now = time(NULL);
-    return (now >= st.st_mtime - 5) && (now - st.st_mtime <= 6);
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) return -1;
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(9030);
+    sa.sin_addr.s_addr = htonl(0x7F000001u);
+    if (connect(s, (struct sockaddr *)&sa, sizeof(sa)) != 0) { close(s); return -1; }
+    if (send(s, req, req_len, 0) != (ssize_t)req_len) { close(s); return -1; }
+    uint8_t rep[1024];
+    ssize_t total = 0, n;
+    while (total < (ssize_t)sizeof(rep) - 1 &&
+           (n = recv(s, rep + total, sizeof(rep) - 1 - (size_t)total, 0)) > 0)
+        total += n;
+    close(s);
+    if (reply && reply_cap > 0) {
+        size_t tl = total > 4 ? (size_t)total - 4 : 0;
+        if (tl >= reply_cap) tl = reply_cap - 1;
+        if (tl > 0) memcpy(reply, rep + 4, tl);
+        reply[tl] = 0;
+    }
+    if (total < 4) return -1;
+    return (int)(((uint32_t)rep[0] << 24) | ((uint32_t)rep[1] << 16) |
+                 ((uint32_t)rep[2] << 8) | rep[3]);
 }
+
+static void ipc_put32be(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16);
+    p[2] = (uint8_t)(v >> 8);  p[3] = (uint8_t)v;
+}
+
+/* ACTION (0), action kind 8 (ACTION_LAUNCH_PAYLOAD), string name, string path */
+static int nexhen_launch_payload(const char *name, const char *path, char *reply, size_t reply_cap)
+{
+    uint8_t req[1024];
+    size_t off = 0, nl = strlen(name), pl = strlen(path);
+    if (nl > 200 || pl > 500) return -1;
+    ipc_put32be(req + off, 0); off += 4;              /* IPC command ACTION */
+    req[off++] = 0; ipc_put32be(req + off, 8); off += 4;   /* int kind = ACTION_LAUNCH_PAYLOAD */
+    req[off++] = 3; ipc_put32be(req + off, (uint32_t)nl); off += 4;
+    memcpy(req + off, name, nl); off += nl;
+    req[off++] = 3; ipc_put32be(req + off, (uint32_t)pl); off += 4;
+    memcpy(req + off, path, pl); off += pl;
+    return ipc_call(req, off, reply, reply_cap);
+}
+
+/* ---------------- overlay injection ---------------- */
 
 int main(int argc, char const *argv[])
 {
@@ -214,8 +296,9 @@ int main(int argc, char const *argv[])
     unlink("/data/ttpc/install.log");
     overlay_log_init();
     LOG_INFO("TTPC installer %s (plugin TTPC-PS5 v1.08, docs r1.10)", INSTALLER_VERSION);
-    LOG_INFO("pid=%d embedded: plugin=%zu overlay_payload=%zu rows=%zu presets=%zu",
+    LOG_INFO("pid=%d embedded: plugin=%zu watch=%zu overlay_payload=%zu rows=%zu presets=%zu",
              (int)self, emb_size(emb_plugin_start, emb_plugin_end),
+             emb_size(emb_watch_start, emb_watch_end),
              emb_size(emb_overlay_payload_start, emb_overlay_payload_end),
              emb_size(emb_rows_start, emb_rows_end),
              sizeof(g_presets) / sizeof(g_presets[0]));
@@ -226,12 +309,14 @@ int main(int argc, char const *argv[])
     make_dir("/data/ttpc/presets", 1);
     make_dir("/data/nexHEN", 0);
     make_dir("/data/nexHEN/plugins", 0);
+    make_dir("/data/nexHEN/payloads", 0);
 
     int core_ok = 1;
 
-    embed_t files[2 + sizeof(g_presets) / sizeof(g_presets[0])];
+    embed_t files[3 + sizeof(g_presets) / sizeof(g_presets[0])];
     size_t nfiles = 0;
     files[nfiles++] = (embed_t){ PLUGIN_PATH, emb_plugin_start, emb_plugin_end };
+    files[nfiles++] = (embed_t){ WATCH_PATH, emb_watch_start, emb_watch_end };
     files[nfiles++] = (embed_t){ ROWS_PATH, emb_rows_start, emb_rows_end };
     for (size_t i = 0; i < sizeof(g_presets) / sizeof(g_presets[0]); ++i) files[nfiles++] = g_presets[i];
 
@@ -244,11 +329,27 @@ int main(int argc, char const *argv[])
         }
     }
 
-    int ini_changed = 0;
-    if (install_autoload(&ini_changed) != 0) core_ok = 0;
+    if (cleanup_plugin_ini() != 0) core_ok = 0;
+    if (install_payload_autoload() != 0) core_ok = 0;
+
+    int watch_ok = 0;
+    if (file_fresh(WATCH_READY, 6)) {
+        LOG_INFO("autoload watcher is already running (heartbeat %s is fresh)", WATCH_READY);
+        watch_ok = 1;
+    } else {
+        char reply[256] = {0};
+        int st = nexhen_launch_payload(WATCH_NAME, WATCH_PATH, reply, sizeof(reply));
+        if (st == 0) {
+            LOG_INFO("started autoload watcher via nexHEN IPC (reply '%s')", reply);
+            watch_ok = 1;
+        } else {
+            LOG_WARN("could not start autoload watcher now (IPC status %d%s%s); it starts at the next boot via %s",
+                     st, st == 0 ? "" : " reply ", st == 0 ? "" : reply, PAYLOADS_INI);
+        }
+    }
 
     int overlay_ok = 0;
-    if (overlay_ready_fresh()) {
+    if (file_fresh(OVERLAY_READY, 6)) {
         LOG_INFO("overlay host is already running (heartbeat %s is fresh) - skipped injection", OVERLAY_READY);
         overlay_ok = 1;
     } else {
@@ -268,14 +369,18 @@ int main(int argc, char const *argv[])
 
     restore_authid(orig_authid);
 
-    if (core_ok && overlay_ok) {
+    if (core_ok && overlay_ok && watch_ok) {
         LOG_INFO("RESULT: OK - start Baldur's Gate 3 (the plugin loads automatically)");
         usleep(300000);
         notify_send("TTPC installed. Start Baldur's Gate 3.");
-    } else if (core_ok) {
+    } else if (core_ok && watch_ok) {
         LOG_INFO("RESULT: OK (overlay failed; hold R3 fallback menu works) - start Baldur's Gate 3");
         usleep(300000);
         notify_send("TTPC installed; menu overlay failed - see /data/ttpc/install.log");
+    } else if (core_ok) {
+        LOG_INFO("RESULT: OK (autoload watcher starts at next boot) - reboot the PS5 once, then start Baldur's Gate 3");
+        usleep(300000);
+        notify_send("TTPC installed. Reboot the PS5 once to enable autoload.");
     } else {
         LOG_ERROR("RESULT: FAILED - see /data/ttpc/install.log");
         notify_send("TTPC install failed - see /data/ttpc/install.log");

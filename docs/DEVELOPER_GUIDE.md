@@ -102,12 +102,16 @@ Include `bg3ps5_camera.h` (and `ps5kit_mem.h` for `rdf`/`wrF` etc.). Quick tour:
   (dev: `./scripts/ps5.sh send <console-ip> ...`). To unload: create `/system_tmp/ttpc_overlay_unload` (FTP `-T` an
   empty/1-byte file); the overlay consumes the marker, closes the menu, releases the lease and removes the ready marker.
   Do not inject two overlay instances at once.
-- **One-file installer (working example):** `ps5/ttpc_install/` embeds the plugin, overlay payload, `rows.json` and
-  presets into `dist/ttpc_install.elf`. It writes the files, adds `/data/nexHEN/plugins/ttpc.elf?autoload` under
-  `[PPSA14002]` in `/data/nexHEN/plugins.ini` (preserving other entries; host-tested in
-  `host_tests/test_installer_ini.cpp`), and injects the overlay unless `/system_tmp/ttpc_overlay_ready` is fresh.
-  Build: `./scripts/sdk-build.sh make -C ps5/ttpc_install`; send it with `python3 scripts/install.py <ip>` or any
-  payload sender. Log: `/data/ttpc/install.log`.
+- **One-file installer (working example):** `ps5/ttpc_install/` embeds the plugin, the autoload watcher
+  (`ps5/ttpc_watch/`, `dist/ttpc_watch.elf`), the overlay payload, `rows.json` and presets into
+  `dist/ttpc_install.elf`. It writes the files, adds `ttpc_watch.elf?autoload` to `/data/nexHEN/payloads.ini`
+  (preserving existing lines; host-tested in `host_tests/test_installer_ini.cpp`), removes any stale
+  `plugins.ini` autoload line, starts the watcher immediately through nexHEN IPC `ACTION_LAUNCH_PAYLOAD`, and injects
+  the overlay unless `/system_tmp/ttpc_overlay_ready` is fresh. Build:
+  `./scripts/sdk-build.sh make -C ps5/ttpc_watch && ./scripts/sdk-build.sh make -C ps5/ttpc_install`; send it with
+  `python3 scripts/install.py <ip>` or any payload sender. Logs: `/data/ttpc/install.log`, `/data/ttpc/watch.log`.
+- **nexHEN v1.50 quirk:** `plugins.ini` `?autoload` misclassifies a plain payload-SDK ELF plugin as a PS4 module
+  (ABI spoof, `ENOEXEC`). The watcher avoids this by calling nexHEN IPC `SET_PLUGIN` when `PPSA14002` starts.
 
 ## 4. Reverse-engineering tools (`packages/ps5-mod-kit/tools`)
 
