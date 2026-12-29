@@ -209,7 +209,7 @@ true-third-person-camera-bg3-ps5/   (you are here)
 cp packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf packages/shellui-mod-menu/host_loader/bin/overlay_payload.elf
 ./scripts/sdk-build.sh make -C packages/shellui-mod-menu/host_loader clean all
 make -C packages/shellui-mod-menu/overlay host-test         # menu model unit test (host C++17)
-./scripts/make-release.sh v1.09                             # clean source+binary tarball -> dist/
+./scripts/make-release.sh v1.10                             # clean source+binary tarball -> dist/
 ```
 
 SDK container: `docker/Dockerfile.sdk` (Ubuntu 24.04 + clang/lld-18 + ps5-payload-sdk). `scripts/ps5.sh`,
@@ -217,9 +217,9 @@ SDK container: `docker/Dockerfile.sdk` (Ubuntu 24.04 + clang/lld-18 + ps5-payloa
 
 ## Credits, license and technical background
 
-GPL-3.0-or-later. This is a derivative of **[True Third-Person Camera](https://github.com/TheRelysia/BG3-True-Third-Person-Camera)**
-by Relysia (GPL-3.0) and builds on **[Native Camera Tweaks](https://github.com/ersh1/BG3_NativeCameraTweaks)** by
-Ershin (GPL-3.0). The ShellUI host loader derives from [ps5-new-overlay](https://github.com/smoxa/ps5-new-overlay)
+GPL-3.0-or-later. This is a derivative of **[True Third-Person Camera](https://www.nexusmods.com/baldursgate3/mods/23959)**
+by Relysia ([source](https://github.com/TheRelysia/BG3-True-Third-Person-Camera), GPL-3.0) and builds on
+**[Native Camera Tweaks](https://github.com/ersh1/BG3_NativeCameraTweaks)** by Ershin (GPL-3.0). The ShellUI host loader derives from [ps5-new-overlay](https://github.com/smoxa/ps5-new-overlay)
 (GPL-3.0, smoxa / John Tornblom). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`COPYING`](COPYING) for
 the full attribution and license texts. All trademarks and game content remain with their owners.
 
