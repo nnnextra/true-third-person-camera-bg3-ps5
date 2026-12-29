@@ -85,16 +85,23 @@ Everything is installed from the [latest release](https://github.com/nnnextra/tr
 
 ### Easy install (one payload)
 
-1. **Send `dist/ttpc_install.elf`** to your PS5 with the ELF loader or payload sender you already use (for example
-   elfldr on port 9021, or a payload sender app). The payload is self-contained. It writes the plugin, menu layout,
-   presets and overlay to `/data`, installs a small autoload watcher (`ttpc_watch.elf`) and starts it, injects the
-   overlay into `SceShellUI`, and shows a PS5 notification. Its log is `/data/ttpc/install.log`.
+1. **[Download `ttpc_install.elf`](https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest/download/ttpc_install.elf)**
+   (1.4 MB) and send it to your PS5 with the ELF loader or payload sender you already use (for example elfldr on
+   port 9021, or a payload sender app). The payload is self-contained. It writes the plugin, menu layout, presets and
+   overlay to `/data`, installs and starts the autoload watcher (`ttpc_watch.elf`) and overlay host
+   (`ttpc_overlay_host.elf`), and shows a PS5 notification. Its log is `/data/ttpc/install.log`.
 2. **Start Baldur's Gate 3** (or wait a few seconds if it is already running). The watcher loads the plugin into the
    game automatically.
 3. Done! Controls are listed below in [Controls](#controls).
 
-The watcher is registered in `/data/nexHEN/payloads.ini` (`ttpc_watch.elf?autoload`), so it starts again at every
-console boot. It loads the plugin once each time `PPSA14002` starts and logs to `/data/ttpc/watch.log`.
+Both helpers are registered in `/data/nexHEN/payloads.ini` (`ttpc_watch.elf?autoload` and
+`ttpc_overlay_host.elf?autoload`), so they start at every console boot:
+
+- `ttpc_watch.elf` loads the plugin into `PPSA14002` each time the game starts (log: `/data/ttpc/watch.log`).
+- `ttpc_overlay_host.elf` injects the L3 + R3 menu into `SceShellUI` if it isn't already running (log:
+  `/data/overlay/overlay.log`).
+
+Nothing needs to be re-run after a reboot. Just start the game.
 
 From a PC on the same network, `python3 scripts/install.py <ps5-ip>` sends `dist/ttpc_install.elf` and prints the
 result.
@@ -109,18 +116,19 @@ If you prefer to copy files yourself or use separate loaders:
 1. Copy `dist/ttpc.elf` to `/data/nexHEN/plugins/ttpc.elf`.
 2. Copy `packages/shellui-mod-menu/overlay/rows.json` to `/data/ttpc/overlay/rows.json`.
 3. Optional: copy `presets/*.json` to `/data/ttpc/presets/`.
-4. Load the plugin into the running game with `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf`
-   (set `TTC_PS5_IP` first; needs FTP on port 2121 and the payload port 9021), or use any ELF injector. This has to
-   be done once per game launch. To load it automatically at game start instead, copy `dist/ttpc_watch.elf` to
-   `/data/nexHEN/payloads/ttpc_watch.elf` and add `ttpc_watch.elf?autoload` to `/data/nexHEN/payloads.ini` (see the
-   watcher note above).
-5. Optional overlay: launch `packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` with your ShellUI ELF
-   loader while the game is running.
+4. **Autoload (recommended for manual installs too):** copy `dist/ttpc_watch.elf` and
+   `packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` to `/data/nexHEN/payloads/` and add
+   `ttpc_watch.elf?autoload` and `ttpc_overlay_host.elf?autoload` to `/data/nexHEN/payloads.ini`. After a reboot (or
+   starting those payloads manually) the watcher loads the plugin at game start and the overlay host injects the menu.
+   To load the plugin into the currently running game instead: `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf`
+   (set `TTC_PS5_IP` first; needs FTP on port 2121 and the payload port 9021).
+5. Optional overlay without autoload: send `ttpc_overlay_host.elf` with your ELF loader while the game is running (it
+   skips injection if the menu is already active).
 6. Start the game and play.
 
 Note: on nexHEN v1.50 build 240, adding `/data/nexHEN/plugins/ttpc.elf?autoload` to `plugins.ini` does not work for
-this plain ELF plugin — nexHEN's early loader tries to load it as a PS4 module. The one-file installer and
-`ttpc_watch.elf` avoid that path by calling nexHEN's `SET_PLUGIN` IPC instead.
+this plain ELF plugin — nexHEN's early loader tries to load it as a PS4 module. The one-file installer,
+`ttpc_watch.elf` and `ttpc_overlay_host.elf` avoid that path by using payload autoload and nexHEN's `SET_PLUGIN` IPC.
 
 **Updating:** close the game, send the new `dist/ttpc_install.elf` (or replace the files manually), then start the
 game again. One plugin per game session — relaunching is how you unload it.

@@ -156,8 +156,8 @@
     <h1>True Third-Person Camera <span>for Baldur's Gate 3 on PS5</span></h1>
     <p class="lead">A close, over-the-shoulder camera for Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game settings menu. Runs on the console; no PC needed while playing.</p>
     <div class="btns">
-      <a class="btn primary" href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest">Download latest release</a>
-      <a class="btn" href="#install">Install</a>
+      <a class="btn primary" href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest/download/ttpc_install.elf">Download installer (ELF, 1.4 MB)</a>
+      <a class="btn" href="#install">Install steps</a>
       <a class="btn" href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5">Source on GitHub</a>
     </div>
     <p class="small">Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> · Tested on PS5 firmware 14.42 · GPL-3.0-or-later · No game files included.</p>
@@ -278,22 +278,22 @@
 
 <section id="install" class="wrap">
   <h2>Install</h2>
-  <p class="sub">Files are in the <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest">latest release</a>. Close Baldur's Gate 3 before installing. Full details are in the <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#install-for-players">README</a>.</p>
+  <p class="sub"><a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest/download/ttpc_install.elf">Download ttpс_install.elf</a> (1.4 MB), or get everything from the <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest">latest release</a>. Close Baldur's Gate 3 before installing. Full details are in the <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#install-for-players">README</a>.</p>
   <div class="install">
     <div class="card">
       <ol class="steps">
-        <li><strong>Send one file:</strong> send <code>dist/ttpc_install.elf</code> with the ELF loader or payload sender you already use. It writes the plugin, menu layout, presets and overlay, installs and starts a small autoload watcher, and injects the overlay into <code>SceShellUI</code>.</li>
+        <li><strong>Send one file:</strong> send <code>ttpc_install.elf</code> with the ELF loader or payload sender you already use. It writes the plugin, menu layout, presets and overlay, installs and starts the autoload watcher and overlay host, and injects the menu into <code>SceShellUI</code>.</li>
         <li><strong>Start Baldur's Gate 3</strong> (or wait a few seconds if it is already running). The watcher loads the plugin into the game automatically.</li>
         <li><strong>Play.</strong> Controls are listed below.</li>
       </ol>
-      <p class="small">From a PC on the same network: <code>python3 scripts/install.py &lt;ps5-ip&gt;</code> sends the installer and prints the result. Logs: <code>/data/ttpc/install.log</code> (installer), <code>/data/ttpc/watch.log</code> (autoload). The watcher starts at every console boot via <code>/data/nexHEN/payloads.ini</code>.</p>
+      <p class="small">From a PC on the same network: <code>python3 scripts/install.py &lt;ps5-ip&gt;</code> sends the installer and prints the result. Both the autoload watcher and the overlay host start at every console boot via <code>/data/nexHEN/payloads.ini</code>, so nothing needs to be re-run after a reboot. Logs: <code>/data/ttpc/install.log</code>, <code>/data/ttpc/watch.log</code>, <code>/data/ttpc/overlay.log</code>.</p>
       <details>
         <summary>Manual install (advanced)</summary>
         <ol>
           <li>Copy <code>dist/ttpc.elf</code> to <code>/data/nexHEN/plugins/ttpc.elf</code>.</li>
           <li>Copy <code>packages/shellui-mod-menu/overlay/rows.json</code> to <code>/data/ttpc/overlay/rows.json</code>; optionally copy <code>presets/*.json</code> to <code>/data/ttpc/presets/</code>.</li>
           <li>Inject the plugin into the running game with <code>python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf</code> (set <code>TTC_PS5_IP</code> first; once per game launch). For automatic loading instead, copy <code>dist/ttpc_watch.elf</code> to <code>/data/nexHEN/payloads/ttpc_watch.elf</code> and add <code>ttpc_watch.elf?autoload</code> to <code>/data/nexHEN/payloads.ini</code>.</li>
-          <li>Optional overlay: send <code>ttpc_overlay_host.elf</code> with your ShellUI ELF loader while the game is running.</li>
+          <li>For automatic loading and the menu, copy <code>ttpc_watch.elf</code> and <code>ttpc_overlay_host.elf</code> to <code>/data/nexHEN/payloads/</code> and add both names with <code>?autoload</code> to <code>/data/nexHEN/payloads.ini</code>. Or send <code>ttpc_overlay_host.elf</code> with your ELF loader while the game is running to inject the menu once.</li>
         </ol>
       </details>
     </div>
@@ -302,7 +302,7 @@
         <strong>Requirements.</strong> A jailbroken PS5 with an ELF payload loader (tested on firmware 14.42 with nexHEN), and Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong>. The mod refuses to load on other game versions. A future game patch will need an updated release.
       </div>
       <div class="callout">
-        <strong>Updating / after a reboot.</strong> The watcher is registered at boot, so the plugin loads whenever the game starts. Close the game and send the new <code>dist/ttpc_install.elf</code> to update files. After a PS5 reboot, send it once more to restore the menu overlay (or add <code>ttpc_overlay_host.elf</code> to your boot payloads). Without the overlay, hold <kbd>R3</kbd> for the simple menu.
+        <strong>Updating / after a reboot.</strong> Both the plugin watcher and the menu overlay host are registered at boot, so after a PS5 reboot just start the game. To update, close the game and send the new <code>ttpc_install.elf</code>. If the overlay ever isn't running, hold <kbd>R3</kbd> for the simple menu or send the installer again.
       </div>
       <div class="callout">
         <strong>Photo Mode.</strong> BG3 Photo Mode also uses <kbd>L3</kbd> + <kbd>R3</kbd>. While the menu overlay is running it owns that combo, so Photo Mode won't open. Unload the overlay (see <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#if-something-goes-wrong">troubleshooting</a>) to use Photo Mode; close/far view and the hold-<kbd>R3</kbd> fallback menu still work.

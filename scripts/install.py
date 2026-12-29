@@ -2,9 +2,9 @@
 """One-command PC installer for True Third-Person Camera on PS5.
 
 Sends the self-contained dist/ttpc_install.elf payload to the PS5 ELF loader port (default 9021).
-The payload writes the plugin, overlay, menu layout and presets, installs and starts the
-autoload watcher (nexHEN payloads.ini), injects the overlay into SceShellUI and logs the
-result to /data/ttpc/install.log.
+The payload writes the plugin, overlay host, overlay, menu layout and presets, registers the
+autoload watcher and overlay host in nexHEN payloads.ini (so both start at every boot), starts
+them now and logs the result to /data/ttpc/install.log.
 
 Usage:
   python3 scripts/install.py 192.168.1.87
@@ -93,8 +93,9 @@ def main():
     print("\n".join(lines[-16:]))
     result = next((l for l in lines if "RESULT:" in l), "")
     if "RESULT: OK" in result:
-        print("\nInstalled. Start Baldur's Gate 3 (restart it if it was already running).")
+        print("\nInstalled. Start Baldur's Gate 3 (or wait a few seconds if it is already running).")
         print("In game: hold Square for close view, hold L3 + R3 for the settings menu.")
+        print("After a reboot both helpers start automatically; nothing else to run.")
         if "overlay failed" in result:
             print("Note: the overlay could not be injected this time; the hold-R3 fallback menu will work.")
             sys.exit(2)
