@@ -1,4 +1,4 @@
-# ttc-ps5 — True Third-Person Camera for PS5 (jailbroken)
+# True Third-Person Camera for Baldur's Gate 3 PS5 (jailbroken)
 
 PS5 port of the Baldur's Gate 3 PC mod **True Third-Person Camera** (Nexus 23959, Relysia; GPL-3.0-or-later),
 targeting `PPSA14002` **v01.800.905** on a jailbroken PS5 (developed and verified on firmware **14.42**).
