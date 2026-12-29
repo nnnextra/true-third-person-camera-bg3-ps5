@@ -1,6 +1,6 @@
 # Release notes
 
-## v1.10 — current release
+## v1.08 (docs r1.10) — current release
 
 Plugin version: `TTPC-PS5 v1.08`.
 
