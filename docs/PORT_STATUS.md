@@ -2431,3 +2431,32 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   * Plugin version -> v1.10, installer 1.3; config restored to log_period=0 / close_view=0, camera_state close_view=0;
     RP stopped. Final plugin dropped in by watcher on next launch (test build PID 538 was the same code with v1.09
     version strings).
+
+## 2026-12-29 ~22:12: v1.11 - clean zoom controls: L3 chord suppression + tap-R3 far zoom mode
+
+- L3 + L2/R2 cleanup (pad GOT hooks): while raw L3 is held during gameplay (`g_cam_gameplay`, camera mode13c==1),
+  the game's pad reads have L3 and L2/R2 masked, so native cursor mode (ToggleInputMode) and native Manage
+  Party/Shortcut radial triggers do not fire. A short L3 tap (released with no trigger input) replays an 80 ms
+  synthetic L3 press, so native cursor mode still works on a tap. L3+R3 is left to the overlay guard when the overlay
+  runs, or passed through untouched as the game's Photo Mode chord when it does not. Stale cave ToggleInputMode skip
+  flags are cleared on L3 release. Raw input for the plugin is unaffected (pad_poll calls the original scePadReadState).
+- Alternative zoom without L3: `SlotState.zoom_mode` toggles on a quick R3 tap (<0.35 s) in far view (hold R3 >=
+  0.45 s still toggles the fallback menu). In zoom mode, right stick up/down zooms instead of pitching (up = closer),
+  using the same far_zoom_rate (8) * ControllerZoomMult (0.5) = 4 units/s. Tapping R3 again exits; entering close
+  view clears zoom mode. A toast and log line announce the mode. Far zoom via L3+L2/R2 now also works with
+  VanillaFarCamera (range comes from the baseline definition, e.g. 3.5..12).
+- Far zoom dt now uses live `g_pre_dt` (clamped 0..0.1 s) instead of `g_smoothed_dt`: the smoothed value is only
+  updated by the close-view position lock and was stale (~0.12 s) on the first zoom use, making the first zoom input
+  jump ~7x too fast. Live test confirmed steady 4 units/s after the fix.
+- Live test (PID 788, then earlier PID 664; Shattered Sanctum, log_period=2, camera_state close_view=1):
+  * L3+R2 in far view: zoom 9.85 -> 6.45 over ~0.8 s (steady), no "L3 tap" log, no close-view SUSPENDED/cursor,
+    no radial menu in an RP frame captured during the chord; raw frames showed zoom only.
+  * tap R3 ON/OFF log lines; zoom mode ON + stick up 0.5 s: zoom 10.00 -> 7.93; stick down 0.5 s -> ~9.85; pitch
+    stayed 40.00 (modded far). After R3 tap OFF, stick up moved pitch 40.00 -> 3.75 with zoom unchanged 2.48.
+  * tap L3 alone in close view: log `L3 tap: l3SelectorActive -> 1` + `close-view framing SUSPENDED
+    (cursor/selector mode)`, RP frame shows the game cursor UI; second tap clears both.
+  * VanillaFarCamera=true (settings.json temp): close->far pitch followed native default to 31.72; tap-R3 zoom mode:
+    zoom 10.00 -> ~8.00 with range 3.5..12.0 and pitch following the zoom-dependent native pitch (25.11); L3+R2 also
+    zoomed (6.45 -> 4.04) with no L3 tap / menu.
+  * crash.log 0 bytes; 59.9 fps. Settings restored (VanillaFarCamera=false), config close_view=1/log_period=0,
+    camera_state close_view=1, RP stopped. Final plugin/installer dropped in by installer on next step.

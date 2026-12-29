@@ -191,6 +191,7 @@ typedef struct {
     int action_suspend, selector_active, genuinely_targeting;
     float selector_cooldown, suspend_cooldown, genuinely_targeting_cooldown;
     int l3_selector_active, was_l3_pressed, l3_used_for_zoom, was_circle_pressed;
+    int zoom_mode; /* v1.11: R3-tap far-view zoom mode - right stick up/down adjusts zoom instead of pitch */
     float close_transition_timer;
     int prev_active_close_view;
     int prev_exploration_selector_mode, exploration_selector_pitch_init;
@@ -483,6 +484,10 @@ static pad_close_fn g_pad_close = 0;
 static volatile int g_overlay_capture = 0; /* v0.60: ShellUI overlay holds the pad (request file present) */
 static volatile int g_overlay_guard = 0; /* v0.69: overlay ready -> swallow L3+R3 (overlay combo, not BG3 photo mode) */
 static volatile int g_overlay_release_mask = 0; /* v0.60: after lease release, mask held inputs until the pad is neutral */
+/* v1.11: gameplay camera-active flag (camera mode13c==1) for pad hook filters; L3 zoom-modifier state */
+static volatile int g_cam_gameplay = 0;
+static int g_l3_filter_prev = 0, g_l3_filter_trig = 0;
+static double g_l3_filter_replay_until = 0.0;
 static int g_pad_handles[12];
 static int g_pad_nhandles = 0;
 static uint32_t g_pad_last_buttons[12];
@@ -757,15 +762,69 @@ static void pad_suppress_overlay_combo(void *data)
     struct pad_state_s *d = (struct pad_state_s *)data;
     if (d && (d->buttons & 0x6u) == 0x6u) d->buttons &= ~0x6u; /* swallow L3+R3 so BG3 photo mode does not open */
 }
+
+/* v1.11: L3 + L2/R2 zoom chord cleanup. While the player holds L3 (as the zoom modifier) the game must not see:
+ *   - the L3 press itself -> otherwise native cursor mode (ToggleInputMode) opens and suspends close framing;
+ *   - L2/R2 -> otherwise the Manage Party / Shortcut radial menus open while zooming.
+ * Raw input is read by the plugin directly (pad_poll), so masking these from the game's pad reads does not affect
+ * our zoom. A short L3 tap (no trigger) replays a brief synthetic L3 press on release, so the native cursor-mode
+ * toggle still works on a tap. L3+R3 (overlay menu combo) is swallowed by the overlay guard path instead. */
+static void pad_reset_l3_filter(void)
+{
+    g_l3_filter_prev = 0;
+    g_l3_filter_trig = 0;
+    g_l3_filter_replay_until = 0.0;
+}
+static void pad_filter_l3_zoom_modifier(struct pad_state_s *d, int overlay_combo)
+{
+    if (overlay_combo) {
+        g_l3_filter_prev = 1;
+        g_l3_filter_trig = 1;
+        g_l3_filter_replay_until = 0.0;
+        d->buttons &= ~0x2u;
+        return;
+    }
+    if (!g_cam_gameplay) {
+        pad_reset_l3_filter();
+        return;
+    }
+    if (!g_overlay_guard && (d->buttons & 0x6u) == 0x6u) {
+        /* No overlay running: L3+R3 is the game's own Photo Mode chord - leave it untouched. */
+        g_l3_filter_prev = 1;
+        g_l3_filter_trig = 1;
+        g_l3_filter_replay_until = 0.0;
+        return;
+    }
+    const int raw_l3 = (d->buttons & 0x2u) != 0;
+    const double now = monotonic_us();
+    if (raw_l3) {
+        if (!g_l3_filter_prev) g_l3_filter_trig = 0;
+        if (d->l2 > 24 || d->r2 > 24 || (d->buttons & (0x100u | 0x200u)) != 0) g_l3_filter_trig = 1;
+        d->buttons &= ~0x2u; /* hide L3 from the game while it is held as a modifier */
+        d->l2 = 0; d->r2 = 0;
+        d->buttons &= ~(0x100u | 0x200u); /* hide L2/R2 so native radial/side menus stay closed */
+        g_l3_filter_replay_until = 0.0;
+    } else {
+        if (g_l3_filter_prev && !g_l3_filter_trig) g_l3_filter_replay_until = now + 80000.0; /* 80 ms synthetic tap */
+        if (now < g_l3_filter_replay_until) d->buttons |= 0x2u;
+        g_skip_toggle_on = 0; /* no stale cave skip: the replay tap must reach the game's ToggleInputMode */
+    }
+    g_l3_filter_prev = raw_l3;
+}
+static void pad_apply_zoom_filter(struct pad_state_s *data)
+{
+    struct pad_state_s *d = (struct pad_state_s *)data;
+    const int overlay_combo = (g_overlay_guard && (d->buttons & 0x6u) == 0x6u) ? 1 : 0;
+    if (g_overlay_guard) pad_suppress_overlay_combo(data);
+    if (triggers_blocked_now()) pad_neutralize_triggers(data);
+    pad_filter_l3_zoom_modifier(d, overlay_combo);
+}
 static int hook_pad_readstate(int handle, void *data)
 {
     int rc = ((pad_readstate_fn)g_pad_readstate_orig)(handle, data);
     if (rc == 0) {
-        if (g_menu_block_asm || g_overlay_capture) pad_neutralize(data);
-        else {
-            if (g_overlay_guard) pad_suppress_overlay_combo(data);
-            if (triggers_blocked_now()) pad_neutralize_triggers(data);
-        }
+        if (g_menu_block_asm || g_overlay_capture) { pad_neutralize(data); pad_reset_l3_filter(); }
+        else pad_apply_zoom_filter((struct pad_state_s *)data);
     }
     return rc;
 }
@@ -773,11 +832,8 @@ static int hook_pad_read(int handle, void *data, int num)
 {
     int rc = ((pad_read_fn)g_pad_read_orig)(handle, data, num);
     if (rc >= 0 && num > 0) {
-        if (g_menu_block_asm || g_overlay_capture) pad_neutralize(data);
-        else {
-            if (g_overlay_guard) pad_suppress_overlay_combo(data);
-            if (triggers_blocked_now()) pad_neutralize_triggers(data);
-        }
+        if (g_menu_block_asm || g_overlay_capture) { pad_neutralize(data); pad_reset_l3_filter(); }
+        else pad_apply_zoom_filter((struct pad_state_s *)data);
     }
     return rc;
 }
@@ -3299,6 +3355,7 @@ static void pre_update(uint64_t a1, void *ctx)
     if (ctx) memcpy(&cam, (const char *)ctx + 0x30, 8);
     g_live_cam = cam; /* v0.62: GameCameraBehavior component pointer for native client snapshot */
     const int cam_ok = MAX_PLAUSIBLE_PTR(cam);
+    g_cam_gameplay = (cam_ok && rdu32(cam + 0x13CULL) == 1) ? 1 : 0; /* v1.11: pad hooks only mask controls during gameplay */
     update_live_ftb(cam, cam_ok);
     g_eff_ftb = g_cfg.ftb_active || (g_state.loaded && g_state.ftb) || (g_live_ftb != 0);
     update_live_forms(cam, cam_ok);
@@ -3377,6 +3434,7 @@ static void pre_update(uint64_t a1, void *ctx)
     /* OFF -> ON */
     if (g_cur->close_view && !g_active) {
         g_active = 1;
+        g_cur->zoom_mode = 0; /* right stick returns to pitch in close view */
         reset_filters();
         save_camera_state();
         g_height_resample_pending = 1;
@@ -3401,6 +3459,7 @@ static void pre_update(uint64_t a1, void *ctx)
         g_active = 0;
         g_view_applied = 0;
         g_cur->close_enter_zoom_active = 0;
+        g_cur->zoom_mode = 0; /* far view starts in free-look pitch mode; tap R3 for zoom mode */
         restore_baselines(singleton);
         if (cam_ok) {
             wrf(cam + CAM_DESIRED_ZOOM, g_cfg.far_zoom);
@@ -3922,11 +3981,27 @@ static void post_update(void *ctx)
     }
     g_cur->zoom_pre_valid = 0;
 
-    /* far-view zoom via L3 + L2/R2 (upstream HandleCameraInput: with toggle-input-mode held the zoom triggers zoom,
-     * scaled by ControllerZoomMult; without L3 they adjust pitch instead - pitch_control checks the L3 mask). */
-    if (!g_active && !is_vanilla_far_active() && (g_pad_buttons & 0x2)) {
-        const float trig = ((float)g_pad_l2 - (float)g_pad_r2) / 255.f; /* L2 = out (+), R2 = in (-) */
-        if (fabsf(trig) > 0.05f) {
+    /* far-view zoom. Two ways:
+     *   1. hold L3 + L2/R2 (L3 is the modifier; the pad hooks hide L3 and L2/R2 from the game so no cursor mode or
+     *      radial/side menus open while zooming);
+     *   2. tap R3 to toggle zoom mode, then right stick up/down zooms (up = in, down = out), tap R3 again to exit.
+     * Both scale by ControllerZoomMult and use the same far_zoom_rate. Works in modded far view and with
+     * VanillaFarCamera (the range then comes from the baseline camera definition). */
+    if (!g_active && g_cam_gameplay) {
+        float zinput = 0.f;
+        const char *zsrc = 0;
+        if (g_pad_buttons & 0x2) {
+            zinput = ((float)g_pad_l2 - (float)g_pad_r2) / 255.f; /* L3 held: L2 = out (+), R2 = in (-) */
+            if (fabsf(zinput) > 0.05f) zsrc = "L3+L2/R2";
+        } else if (g_cur->zoom_mode) {
+            const float in = ((float)g_pad_ry - 128.f) / 128.f;
+            const float zdz = g_cfg.pitch_deadzone;
+            if (fabsf(in) > zdz) {
+                zinput = (in < 0.f ? -1.f : 1.f) * (fabsf(in) - zdz) * (1.f / (1.f - zdz)); /* stick up (ry<128) = in */
+                zsrc = "R3 zoom mode";
+            }
+        }
+        if (zsrc) {
             const uint64_t singleton = g_singleton_slot ? rd64(g_singleton_slot) : 0;
             const uint32_t fl = rdu32(cam + CAM_FLAGS);
             const uint64_t def = current_def_for(singleton, fl);
@@ -3934,8 +4009,8 @@ static void post_update(void *ctx)
             float maxZ = def ? rdf(def + DEF_MAX_ZOOM) : 32.0f;
             if (!(minZ > 0.1f && minZ < 100.f)) minZ = 3.5f;
             if (!(maxZ > minZ && maxZ < 200.f)) maxZ = 32.0f;
-            const float dt = g_smoothed_dt > 0.f ? g_smoothed_dt : 1.f / 60.f;
-            float nz = dz + trig * g_cfg.far_zoom_rate * g_cfg.controller_zoom_mult * dt;
+            const float dt = ttpc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
+            float nz = dz + zinput * g_cfg.far_zoom_rate * g_cfg.controller_zoom_mult * dt;
             nz = ttpc::Clamp(nz, minZ, maxZ);
             wrf(cam + CAM_DESIRED_ZOOM, nz);
             wrf(cam + CAM_CURRENT_ZOOM, nz);
@@ -3943,7 +4018,7 @@ static void post_update(void *ctx)
             dz = z160 = nz;
             if (g_calls - g_last_zoom_log_call >= 30) {
                 g_last_zoom_log_call = g_calls;
-                tlog("far zoom (L3+L2/R2): trig=%.2f -> desiredZoom=%.2f currentZoom=%.2f (range %.1f..%.1f)", trig, nz, nz, minZ, maxZ);
+                tlog("far zoom (%s): input=%.2f -> desiredZoom=%.2f currentZoom=%.2f (range %.1f..%.1f)", zsrc, zinput, nz, nz, minZ, maxZ);
             }
         }
     }
@@ -4405,7 +4480,8 @@ static float pitch_control(void *camv, float vanilla)
     const float dz = g_cfg.pitch_deadzone;
     float pd = 0.f;
     {
-        const float input = ((float)g_pad_ry - 128.f) / 128.f;
+        /* v1.11: while far-view zoom mode is active (tap R3), right stick Y adjusts zoom in post_update, not pitch */
+        const float input = (g_cur->zoom_mode && !g_active) ? 0.f : (((float)g_pad_ry - 128.f) / 128.f);
         if (fabsf(input) > dz) {
             const float sign = input < 0.f ? -1.f : 1.f;
             float v = sign * (fabsf(input) - dz) * (1.f / (1.f - dz));
@@ -4927,7 +5003,19 @@ static void menu_handle_input(void)
             }
             menu_mirror_update();
         }
-    } else g_menu_r3_state = 0;
+    } else {
+        if (g_menu_r3_state == 1 && now - g_menu_r3_start < 0.35) {
+            /* v1.11: release edge of a quick R3 tap in far view toggles zoom mode (right stick up/down zooms, no L3
+             * hold needed). Holding R3 >= 0.45 s still opens the fallback menu, and holding R3 without pressing
+             * triggers leaves native World Info on the game side. */
+            if (!g_menu_active && g_cam_gameplay && !g_cur->close_view) {
+                g_cur->zoom_mode = !g_cur->zoom_mode;
+                tlog("zoom mode -> %d (R3 tap; right stick up/down adjusts far zoom)", g_cur->zoom_mode);
+                send_toast(g_cur->zoom_mode ? "Zoom mode ON - right stick up/down" : "Zoom mode OFF", 0);
+            }
+        }
+        g_menu_r3_state = 0;
+    }
     if (!g_menu_active) { g_menu_prev_btns = (int)b; menu_update_block(); return; }
     const uint32_t pressed = b & ~(uint32_t)g_menu_prev_btns;
     g_menu_prev_btns = (int)b;
@@ -5045,7 +5133,7 @@ int main(void)
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     g_singleton_slot = g_base + OFF_SINGLETON_SLOT;
-    tlog("=== TTPC-PS5 v1.10 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
+    tlog("=== TTPC-PS5 v1.11 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
          pid, (unsigned long long)g_base, had_cfg ? "yes" : "defaults", g_cfg.close_view, g_cfg.close_zoom, g_cfg.far_zoom,
          g_cfg.close_fov, g_cfg.combat_fov, g_cfg.close_horiz, g_cfg.close_vert, g_cfg.position_lock,
          g_cfg.one_euro_min_cutoff, g_cfg.one_euro_beta, g_cfg.one_euro_d_cutoff);
@@ -5259,7 +5347,7 @@ int main(void)
         }
         tlog("pad: probe done");
     }
-    tlog("=== TTPC-PS5 v1.10 installed (waiting for UpdateCamera)");
-    send_toast("v1.10 loaded", "hold L3+R3 0.6s for menu");
+    tlog("=== TTPC-PS5 v1.11 installed (waiting for UpdateCamera)");
+    send_toast("v1.11 loaded", "hold L3+R3 0.6s for menu");
     return 0;
 }

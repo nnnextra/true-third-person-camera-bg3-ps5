@@ -165,10 +165,14 @@ other HEN setups is welcome.
 | Switch close view / normal wider view | hold **Square** (~0.25 s) |
 | Swap shoulder | hold **Triangle** (~0.25 s) |
 | Turn and tilt the camera | **right stick** |
-| Zoom in the wider view | hold **L3** + **L2/R2** |
+| Zoom in far view | **tap R3** to toggle zoom mode, then **right stick up/down** (tap R3 again to exit); or hold **L3 + L2/R2** |
 | Open / close the settings menu | hold **L3 + R3** (~0.6 s) |
 | Menu navigation | **D-pad** move, **L1/R1** change tab, **left/right** change a value, **Cross** opens the preset picker, **Circle** closes |
 | Simple fallback menu (overlay not installed) | hold **R3** (~0.45 s) |
+
+**Zoom:** in far view, tap **R3** once and the right stick zooms up/down instead of tilting; tap **R3** again to go
+back to free look. **L3 + L2/R2** also zooms without opening cursor mode or the trigger menus. A quick **L3** tap
+still opens the game cursor. In close view the distance is set in the menu under **Close Camera → Normal Zoom**.
 
 ## The in-game menu
 

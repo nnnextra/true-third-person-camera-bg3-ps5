@@ -8,7 +8,7 @@ ready-to-post drafts and a short checklist so the same message can be posted in 
 - **Repository:** https://github.com/nnnextra/true-third-person-camera-bg3-ps5
 - **Visual site (screenshots + clips + install/controls):** https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
 - **Release:** https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest
-  (release title `ttpc-ps5 v1.10 (docs r1.12)`, plugin `TTPC-PS5 v1.10`)
+  (release title `ttpc-ps5 v1.11 (docs r1.13)`, plugin `TTPC-PS5 v1.11`)
 - **PC original (Nexus Mods):** https://www.nexusmods.com/baldursgate3/mods/23959
 - **PC original source:** https://github.com/TheRelysia/BG3-True-Third-Person-Camera
 
@@ -50,7 +50,7 @@ For Discord, link the site and the toggle GIF.
 
 ## Post 1 — r/ps5homebrew
 
-**Title:** True Third-Person Camera for Baldur's Gate 3 on PS5 — open-source plugin (v1.10)
+**Title:** True Third-Person Camera for Baldur's Gate 3 on PS5 — open-source plugin (v1.11)
 
 **Body:**
 

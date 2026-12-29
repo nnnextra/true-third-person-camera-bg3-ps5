@@ -1,9 +1,10 @@
 # Release notes
 
-## v1.10 (docs r1.12) — current release
+## v1.11 (docs r1.13) — current release
 
-Plugin version: `TTPC-PS5 v1.10`.
+Plugin version: `TTPC-PS5 v1.11`.
 
+- **New far-view zoom controls:** tap **R3** in far view to toggle zoom mode, then use **right stick up/down** to zoom; tap R3 again to return to free look. **L3 + L2/R2** still works and no longer opens the cursor mode or the Manage Party / Shortcut menus while held. A quick L3 tap still opens the game cursor, and both zoom methods work with **Use Vanilla Camera in Far View**.
 - **Far view → close view transition:** zoom, pitch and the horizontal/vertical shoulder framing offsets all ease in
   together, so the camera glides from the centered far view into the over-the-shoulder close view without snapping
   sideways. Close-view → far-view remains the native smooth zoom-out.
