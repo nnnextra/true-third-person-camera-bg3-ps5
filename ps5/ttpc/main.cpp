@@ -44,59 +44,15 @@
 #include "../../core/player_slots.h"
 #include "../../core/script_bridge.h"
 #include "../../core/preset_manifest.h"
+#include "../../packages/ps5-mod-kit/include/ps5kit_mem.h"
+#include "../../packages/ps5-mod-kit/include/ps5kit_hook.h"
+#include "../../packages/bg3-ps5-camera/include/bg3ps5_camera.h"
 
-#define OFF_UPDATE_CAMERA 0x38B22D0ULL
-#define OFF_DEFAULT_PITCH 0x38E1210ULL
-#define OFF_SET_DEFAULT_ZOOM 0x387D5C0ULL /* upstream SetDefaultZoom: default zoom -> desiredZoom/currentZoom_160 */
-#define OFF_CAM_QUERY 0x38C3BD0ULL /* v0.98: native camera placement/collision query helper (UpdateCamera calls it at 0x38b87cd/0x38b8aa5/0x38b953f/0x38b9e51) */
 /* v0.60: ShellUI overlay pad-capture lease (host_glue_ps5.cpp): overlay creates request file; plugin neutralises
  * the game pad while it exists and writes the ack file so the overlay only opens with a verified lease. */
 #define OVERLAY_CAPTURE_REQ "/data/ttpc/overlay_capture.txt"
 #define OVERLAY_CAPTURE_ACK "/data/ttpc/overlay_capture_ack.txt"
 #define OVERLAY_READY_MARKER "/system_tmp/ttpc_overlay_ready" /* v0.69: ShellUI overlay thread alive -> guard L3+R3 */
-#define OFF_SINGLETON_SLOT 0x8BF0098ULL
-
-/* camera singleton member offsets (PS5 layout: PC offset + 0x98 for the definitions) */
-#define DEF_EXP 0x834ULL
-#define DEF_COMBAT 0x9C8ULL
-#define DEF_B3 0xB5CULL
-#define DEF_ALT 0xCF0ULL
-
-/* CameraObject offsets (match PC, verified live in GATE1_FINDINGS.md) */
-#define CAM_ROOT 0x18ULL
-#define CAM_DESIRED_ROOT 0x24ULL
-#define CAM_UNK_ROOT_A 0x3CULL
-#define CAM_UNK_ROOT_B 0x48ULL
-#define CAM_DESIRED_ZOOM 0x5CULL
-#define CAM_HORIZ_PAN 0x94ULL
-#define CAM_VERT_PAN 0x98ULL
-#define CAM_FLAGS 0xA8ULL
-#define CAM_CURRENT_ZOOM_A 0x54ULL
-#define CAM_CURRENT_ZOOM_B 0x58ULL
-#define CAM_CURRENT_ZOOM 0x160ULL
-#define CAM_POS_ZOOM 0x15CULL    /* v1.03: prevZoom_15C - the native position calc 0x38baa82 uses unkRootB + rot * [0x15c] */
-#define CAM_CURRENT_PITCH 0x164ULL
-#define CAM_ROTATION_SPEED 0xC0ULL
-
-/* CameraDefinition offsets (match PC) */
-#define DEF_FOV_CLOSE 0x84ULL
-#define DEF_FOV_FAR 0x88ULL
-#define DEF_FOV_CLOSE_ALT 0x8CULL
-#define DEF_FOV_FAR_ALT 0x90ULL
-#define DEF_TACTICAL_FOV 0xD0ULL
-#define DEF_HORIZ_MULT 0x64ULL
-#define DEF_VERT_MULT 0x68ULL
-#define DEF_MIN_ZOOM 0x2CULL
-#define DEF_MAX_ZOOM 0x28ULL
-#define DEF_TACT_MIN_ZOOM 0xC8ULL
-#define DEF_TACT_MAX_ZOOM 0xCCULL
-#define DEF_ALT_MIN_ZOOM 0x34ULL
-#define DEF_ALT_MAX_ZOOM 0x30ULL
-#define DEF_PITCH_SPEED_A 0x48ULL
-#define DEF_PITCH_SPEED_B 0xF0ULL
-#define DEF_PITCH_SPEED_C 0xF4ULL
-
-#define MAX_PLAUSIBLE_PTR(p) ((p) >= 0x10000ULL && (p) < 0x7FFF00000000ULL && ((p) & 3) == 0)
 
 /* PS5 eboot addresses used for the character probe (see logs/updatecamera_full.asm 0x38b2491..0x38b24e9):
  *   arg1(UpdateCamera)+0x100 -> player map: +0x134 count, +0x138 buckets; entry = {next@0, key u16@8, handle@0x10}
@@ -495,11 +451,7 @@ static unsigned char g_tramp_update[64] __attribute__((aligned(64)));
 static unsigned char g_tramp_pitch[64] __attribute__((aligned(64)));
 static uint64_t g_tramp_zdef_addr = 0;
 static unsigned char g_tramp_zdef[64] __attribute__((aligned(64)));
-static uint64_t g_tramp_query_addr = 0;
 static unsigned char g_tramp_query[64] __attribute__((aligned(64)));
-static void *g_query_a2 = 0; /* arg2 of UpdateCamera (collision filter context), cached from native calls */
-static void *g_query_a3 = 0; /* collision world object (vtable+0x78 sweep), cached from native calls */
-static int native_floor_query(float x, float y_top, float z, float depth, float radius, float *out_floor_y);
 static unsigned char g_stub_pitch[256] __attribute__((aligned(64)));
 static volatile uint64_t g_pitch_calls = 0;
 
@@ -1053,18 +1005,6 @@ static void tlog(const char *fmt, ...)
 /* --------------------------------------------------------------------------------------------- */
 /* small helpers                                                                                  */
 /* --------------------------------------------------------------------------------------------- */
-static inline int valid_entity_handle(uint64_t h) { return h != 0 && (h >> 0x36) <= 0x40ULL; }
-static inline uint64_t rd64(uint64_t addr) { uint64_t v; memcpy(&v, (const void *)addr, 8); return v; }
-static inline void wr64(uint64_t addr, uint64_t v) { memcpy((void *)addr, &v, 8); }
-static inline float rdf(uint64_t addr) { float v; memcpy(&v, (const void *)addr, 4); return v; }
-static inline uint32_t rdu32(uint64_t addr) { uint32_t v; memcpy(&v, (const void *)addr, 4); return v; }
-static inline void wrf(uint64_t addr, float v) { memcpy((void *)addr, &v, 4); }
-static inline uint8_t rd8(uint64_t addr) { uint8_t v; memcpy(&v, (const void *)addr, 1); return v; }
-static inline uint16_t rdu16(uint64_t addr) { uint16_t v; memcpy(&v, (const void *)addr, 2); return v; }
-static inline void wr8(uint64_t addr, uint8_t v) { memcpy((void *)addr, &v, 1); }
-static inline void wr32v(uint64_t addr, uint32_t v) { memcpy((void *)addr, &v, 4); }
-static inline void rdvec3(uint64_t addr, float *o) { memcpy(o, (const void *)addr, 12); }
-static inline void wrvec3(uint64_t addr, const float *v) { memcpy((void *)addr, v, 12); }
 
 static void settings_defaults(ttpc_settings *s)
 {
@@ -3689,70 +3629,6 @@ static void pre_update(uint64_t a1, void *ctx)
     g_last_cam = cam;
 }
 
-/* v1.02: shared floor-clip helper (upstream AdjustCameraZoomForPitch loop, PitchControl.cpp 160-202).
- * Starting from z0 (the zoom the camera would use this frame) step the zoom down while the candidate camera
- * position (unkRootB 0x48 + rot 0x70 * zoom, the exact formula the native code uses) is below the queried floor
- * + 0.1 m; the floor is re-queried after each step (native_floor_query -> 0x38c3bd0; sweep under the candidate,
- * or from rootY+1.0 when the candidate itself is below the floor). Never increases the zoom. */
-typedef struct {
-    float z;
-    float floor_y;
-    int src;
-    int iters;
-    int clipped;
-} floor_clip_result_t;
-
-static void floor_clip_zoom_at(uint64_t cam, float z0, floor_clip_result_t *res)
-{
-    const float minZoom = 0.5f, floorOffset = 0.1f, step = 0.01f;
-    res->z = z0; res->floor_y = 0.f; res->src = 0; res->iters = 0; res->clipped = 0;
-    if (!(z0 > 0.05f && z0 < 500.f)) return;
-    float root[3], rot[3];
-    rdvec3(cam + CAM_UNK_ROOT_B, root);
-    rdvec3(cam + 0x70ULL, rot);
-    if (!(root[0] > -100000.f && root[0] < 100000.f) || !(root[1] > -10000.f && root[1] < 10000.f) ||
-        !(root[2] > -100000.f && root[2] < 100000.f)) return;
-    /* v1.07: validate the rotation vector by its L2 norm. v1.03-05 used the L1 sum |x|+|y|+|z| with a < 1.5
-     * upper bound - for a unit vector that sum ranges 1.0..1.73, so at pitch -45 deg it exceeded 1.5 only near
-     * diagonal yaws (|sin|+|cos| large): the floor clip was skipped for most yaw angles and switched on only
-     * around diagonals, making the camera bounce between 2.50 and ~2.10 m while swivelling at the up-look cap. */
-    const float rl2 = rot[0] * rot[0] + rot[1] * rot[1] + rot[2] * rot[2];
-    if (!(rl2 > 0.25f && rl2 < 2.25f)) return;
-    float z = z0;
-    int used = 0, src = 0;
-    float floorY = 0.f;
-    for (int iter = 0; iter < 950; ++iter) {
-        used = iter + 1;
-        const float cx = root[0] + rot[0] * z;
-        const float cy = root[1] + rot[1] * z;
-        const float cz = root[2] + rot[2] * z;
-        float f = 0.f;
-        int sn = 0;
-        /* v1.03: always sweep DOWN from above both the candidate camera and the character root
-         * (top = max(cy, rootY) + 0.02): the first upward hit is the standing surface at the candidate XZ.
-         * v1.02 started the sweep at cy+0.5 first, so once the candidate was >0.5 m below the real floor the
-         * sweep started underneath that floor and reported a lower collider (terrain under a platform, ~1 m
-         * lower) as "floor", wrongly deciding the camera was clear. Starting above guarantees the platform /
-         * upper floor is hit first; the start point is at head height, below any ceiling. */
-        const float qtop = (cy > root[1] ? cy : root[1]) + 0.02f;
-        if (native_floor_query(cx, qtop, cz, 120.f, 0.05f, &f)) {
-            sn = 1;
-        } else {
-            break; /* no floor reported (void / floor above root) -> stop clipping */
-        }
-        if (cy >= f + floorOffset) break; /* camera is clear of the floor at this zoom */
-        floorY = f; src = sn;
-        if (z <= minZoom) { z = minZoom; break; }
-        if (rot[1] > 1e-4f) break; /* under floor while the camera rises with zoom: shrinking cannot help */
-        const float nz = ttpc::FloorClipNextZoom(z, root[1], rot[1], f, floorOffset, minZoom, step);
-        if (!(nz < z - 1e-5f)) break;
-        z = nz;
-        if (z <= minZoom) break;
-    }
-    res->z = z; res->floor_y = floorY; res->src = src; res->iters = used;
-    res->clipped = (z < z0 - 1e-4f) ? 1 : 0;
-}
-
 /* v0.57/v1.00/v1.01: upstream CameraController::AdjustCameraZoomForPitch, the far-view half of upstream's
  * Hook_AfterUpdateCameraZoom. v1.01: starts from the engine's own currentZoomA (0x54, already includes native
  * camera-arm collision), only steps DOWN, re-queries the real floor per step, writes only currentZoomA (0x54)
@@ -3762,8 +3638,8 @@ static void far_floor_clip_update(uint64_t cam)
 {
     const float z0 = rdf(cam + CAM_CURRENT_ZOOM_A);
     if (!(z0 > 0.5f && z0 < 500.f)) return;
-    floor_clip_result_t r;
-    floor_clip_zoom_at(cam, z0, &r);
+    ttpc_cam_floor_clip_t r;
+    ttpc_cam_floor_clip_at(cam, z0, &r);
     if (!r.clipped) return;
     wrf(cam + CAM_CURRENT_ZOOM_A, r.z);
     static uint64_t s_last_log_call = 0;
@@ -3852,8 +3728,8 @@ extern "C" void ttpc_after_zoom_update(unsigned long long cam)
              * close camera sinks under the floor at steep up-look). The eased target state is left untouched, so
              * the camera eases back out to the normal close zoom when the clip releases. */
             float zw = g_cur->floor_clip_eased_zoom;
-            floor_clip_result_t cr;
-            floor_clip_zoom_at(cam, zw, &cr);
+            ttpc_cam_floor_clip_t cr;
+            ttpc_cam_floor_clip_at(cam, zw, &cr);
             const float z15c_before = rdf(cam + CAM_POS_ZOOM);
             const float zd_before = rdf(cam + 0xA4ULL);
             if (g_cfg.clip_debug && (g_calls % 12) == 0) {
@@ -4419,12 +4295,6 @@ static void hook_update_camera(uint64_t a1, uint64_t a2, uint64_t a3, void *ctx)
 /* --------------------------------------------------------------------------------------------- */
 /* 38e1210 CalculateCameraPitch: C wrapper (vanilla pitch via trampoline + upstream PitchControl)  */
 /* --------------------------------------------------------------------------------------------- */
-static void w32(unsigned char *p, uint32_t v) { memcpy(p, &v, 4); }
-static void w64(unsigned char *p, uint64_t v) { memcpy(p, &v, 8); }
-static void emit_abs_jmp(unsigned char *p, uint64_t target)
-{
-    p[0] = 0x48; p[1] = 0xB8; w64(p + 2, target); p[10] = 0xFF; p[11] = 0xE0;
-}
 
 typedef float (*pitch_fn)(void *cam, uint8_t a2, uint8_t a3);
 static pitch_fn g_tramp_pitch_fn = 0;
@@ -4575,44 +4445,6 @@ static float hook_pitch(void *cam, uint8_t a2, uint8_t a3)
  * arm, r9d=flag (camera byte +0x18a), xmm0=radius (camera definition +0xe0). Body calls through a vtable
  * ([ctx vtable + 0x78]). Probe logs the first 6 calls (args, the two points, and the result struct) so a native
  * floor query (sweep straight down from the camera position) can be implemented with the real context pointers. */
-typedef void* (*cam_query_fn)(void *out, void *a2, void *a3, const float *p_from, const float *p_to, uint8_t flag, float radius);
-/* v0.98/v1.00: hook on the native camera placement/collision query helper 0x38c3bd0. UpdateCamera calls it at
- * 0x38b87cd / 0x38b8aa5 / 0x38b953f / 0x38b9e51 with rdi=out struct, rsi=UpdateCamera arg2 (collision filter
- * context), rdx=world object (vtable+0x78 = physics sweep), rcx=from vec3, r8=to offset vec3 (added to from
- * inside the helper), r9d=flag (camera byte +0x18a), xmm0=sphere radius. The wrapper caches the two context
- * pointers (for native_floor_query, which is called from the after-zoom cave on the same thread/frame) and
- * forwards the native call unchanged. */
-static void *hook_cam_query(void *out, void *a2, void *a3, const float *p_from, const float *p_to, uint8_t flag, float radius)
-{
-    if (MAX_PLAUSIBLE_PTR((uint64_t)a2) && MAX_PLAUSIBLE_PTR((uint64_t)a3)) { g_query_a2 = a2; g_query_a3 = a3; }
-    return ((cam_query_fn)g_tramp_query_addr)(out, a2, a3, p_from, p_to, flag, radius);
-}
-
-/* v1.00: PS5 GetFloorLevel replacement. Sweeps a small sphere straight down through the native camera query
- * helper and returns the contact point Y of the first accepted upward-facing hit. Validated live (v0.99 floor
- * probes): hit contact point out+0x0c..0x14 equals the ground pivot cam+0xC8 (+-0.05 m) on flat ground and
- * follows slopes; out+0x18 is the hit fraction (0x7f7fffff = no hit), out+0x00 the surface normal. */
-static int native_floor_query(float x, float y_top, float z, float depth, float radius, float *out_floor_y)
-{
-    if (!g_tramp_query_addr || !g_query_a2 || !g_query_a3) return 0;
-    if (!(x > -100000.f && x < 100000.f) || !(z > -100000.f && z < 100000.f)) return 0;
-    if (!(y_top > -10000.f && y_top < 10000.f)) return 0;
-    if (!(depth > 0.1f && depth < 500.f)) return 0;
-    const float from[3] = { x, y_top, z };
-    const float to[3] = { 0.f, -depth, 0.f };
-    unsigned char out[0x40];
-    memset(out, 0, sizeof(out));
-    ((cam_query_fn)g_tramp_query_addr)(out, g_query_a2, g_query_a3, from, to, 1, radius);
-    float o[8];
-    memcpy(o, out, sizeof(o));
-    if (!(o[6] >= 0.f && o[6] <= 1.0001f)) return 0; /* no hit (0x7f7fffff) */
-    if (!(o[1] > 0.2f)) return 0;                    /* require an upward-facing surface */
-    if (fabsf(o[3] - x) > 0.6f || fabsf(o[5] - z) > 0.6f) return 0; /* hit must be on the swept column */
-    if (!(o[4] > y_top - depth - 0.5f && o[4] <= y_top + 0.5f)) return 0;
-    *out_floor_y = o[4];
-    return 1;
-}
-
 typedef void (*zdef_fn)(void *ctx);
 static void hook_set_default_zoom(void *ctx)
 {
@@ -5140,7 +4972,7 @@ int main(void)
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     g_singleton_slot = g_base + OFF_SINGLETON_SLOT;
-    tlog("=== TTPC-PS5 v1.07 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
+    tlog("=== TTPC-PS5 v1.08 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
          pid, (unsigned long long)g_base, had_cfg ? "yes" : "defaults", g_cfg.close_view, g_cfg.close_zoom, g_cfg.far_zoom,
          g_cfg.close_fov, g_cfg.combat_fov, g_cfg.close_horiz, g_cfg.close_vert, g_cfg.position_lock,
          g_cfg.one_euro_min_cutoff, g_cfg.one_euro_beta, g_cfg.one_euro_d_cutoff);
@@ -5170,12 +5002,12 @@ int main(void)
             return 1;
         }
         memcpy(g_tramp_update, orig, 12);
-        emit_abs_jmp(g_tramp_update + 12, entry + 12);
+        ps5kit_emit_abs_jmp(g_tramp_update + 12, entry + 12);
         g_tramp_update_addr = (uint64_t)g_tramp_update;
         tlog("UpdateCamera hook: entry=%#llx tramp=%#llx wrapper=%p prot %d->7", (unsigned long long)entry,
              (unsigned long long)g_tramp_update_addr, (void *)&hook_update_camera, pr0);
         unsigned char patch[12];
-        emit_abs_jmp(patch, (uint64_t)&hook_update_camera);
+        ps5kit_emit_abs_jmp(patch, (uint64_t)&hook_update_camera);
         memcpy((void *)entry, patch, 12);
         __builtin___clear_cache((char *)entry, (char *)entry + 12);
     }
@@ -5198,14 +5030,14 @@ int main(void)
             int tl = 0;
             memcpy(t, orig, 7); tl = 7;
             t[tl++] = 0x75; t[tl++] = 0x0C;
-            emit_abs_jmp(t + tl, entry + 0x17); tl += 12;
+            ps5kit_emit_abs_jmp(t + tl, entry + 0x17); tl += 12;
             t[tl++] = 0x40; t[tl++] = 0x84; t[tl++] = 0xF6;
-            emit_abs_jmp(t + tl, entry + 12); tl += 12;
+            ps5kit_emit_abs_jmp(t + tl, entry + 12); tl += 12;
             g_tramp_pitch_addr = (uint64_t)t;
             g_tramp_pitch_fn = (pitch_fn)g_tramp_pitch_addr;
             __builtin___clear_cache((char *)g_tramp_pitch, (char *)g_tramp_pitch + tl);
             unsigned char patch[12];
-            emit_abs_jmp(patch, (uint64_t)&hook_pitch);
+            ps5kit_emit_abs_jmp(patch, (uint64_t)&hook_pitch);
             memcpy((void *)entry, patch, 12);
             __builtin___clear_cache((char *)entry, (char *)entry + 12);
             tlog("pitch hook: entry=%#llx tramp=%#llx (len %d) wrapper=%p prot %d->7",
@@ -5279,7 +5111,7 @@ int main(void)
             g_after_zoom_back = site + 19; /* 0x38ba9d4 */
             unsigned char patch[19];
             memset(patch, 0x90, sizeof(patch));
-            emit_abs_jmp(patch, (uint64_t)&ttpc_after_zoom_cave); /* 12 bytes + 7 nops */
+            ps5kit_emit_abs_jmp(patch, (uint64_t)&ttpc_after_zoom_cave); /* 12 bytes + 7 nops */
             memcpy((void *)site, patch, 19);
             __builtin___clear_cache((char *)site, (char *)site + 19);
             tlog("after-zoom hook: site=%#llx cave=%#llx back=%#llx prot %d->7", (unsigned long long)site,
@@ -5303,12 +5135,12 @@ int main(void)
                  orig[0], orig[1], orig[2], orig[3]);
         } else {
             memcpy(g_tramp_zdef, orig, 14);
-            emit_abs_jmp(g_tramp_zdef + 14, entry + 14);
+            ps5kit_emit_abs_jmp(g_tramp_zdef + 14, entry + 14);
             g_tramp_zdef_addr = (uint64_t)g_tramp_zdef;
             __builtin___clear_cache((char *)g_tramp_zdef, (char *)g_tramp_zdef + 26);
             unsigned char patch[14];
             memset(patch, 0x90, sizeof(patch));
-            emit_abs_jmp(patch, (uint64_t)&hook_set_default_zoom);
+            ps5kit_emit_abs_jmp(patch, (uint64_t)&hook_set_default_zoom);
             memcpy((void *)entry, patch, 14);
             __builtin___clear_cache((char *)entry, (char *)entry + 14);
             tlog("SetDefaultZoom hook: entry=%#llx tramp=%#llx wrapper=%p prot %d->7", (unsigned long long)entry,
@@ -5331,16 +5163,16 @@ int main(void)
                  orig[0], orig[1], orig[2], orig[3]);
         } else {
             memcpy(g_tramp_query, orig, 20);
-            emit_abs_jmp(g_tramp_query + 20, entry + 20);
-            g_tramp_query_addr = (uint64_t)g_tramp_query;
+            ps5kit_emit_abs_jmp(g_tramp_query + 20, entry + 20);
+            ttpc_cam_set_query_trampoline(g_tramp_query);
             __builtin___clear_cache((char *)g_tramp_query, (char *)g_tramp_query + 32);
             unsigned char patch[14];
             memset(patch, 0x90, sizeof(patch));
-            emit_abs_jmp(patch, (uint64_t)&hook_cam_query);
+            ps5kit_emit_abs_jmp(patch, (uint64_t)&ttpc_cam_hook_query);
             memcpy((void *)entry, patch, 14);
             __builtin___clear_cache((char *)entry, (char *)entry + 14);
             tlog("cam query hook: entry=%#llx tramp=%#llx wrapper=%p prot %d->7", (unsigned long long)entry,
-                 (unsigned long long)g_tramp_query_addr, (void *)&hook_cam_query, pr0);
+                 (unsigned long long)g_tramp_query, (void *)&ttpc_cam_hook_query, pr0);
         }
     }
 
@@ -5354,7 +5186,7 @@ int main(void)
         }
         tlog("pad: probe done");
     }
-    tlog("=== TTPC-PS5 v1.07 installed (waiting for UpdateCamera)");
-    send_toast("v1.07 loaded", "hold L3+R3 0.6s for menu");
+    tlog("=== TTPC-PS5 v1.08 installed (waiting for UpdateCamera)");
+    send_toast("v1.08 loaded", "hold L3+R3 0.6s for menu");
     return 0;
 }

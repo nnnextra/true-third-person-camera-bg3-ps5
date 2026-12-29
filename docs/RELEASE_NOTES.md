@@ -1,3 +1,17 @@
+# ttpс-ps5 v1.08 — release notes
+
+Package extraction (refactor, no behaviour change):
+- `packages/ps5-mod-kit/include/ps5kit_mem.h` — inline memory read/write helpers (rd64/rdf/wrf/rdvec3/...).
+- `packages/ps5-mod-kit/include/ps5kit_hook.h` — hook/trampoline emission helpers (`ps5kit_emit_abs_jmp`).
+- `packages/bg3-ps5-camera/` — extracted camera native layer for `PPSA14002` v01.800.905:
+  `include/bg3ps5_camera.h` (hook offsets, `CameraObject`/`CameraDefinition` offsets, API) and
+  `src/bg3ps5_camera.cpp` (`ttpc_cam_hook_query` context cache, `ttpc_cam_floor_query` real floor query,
+  `ttpc_cam_floor_clip_at` iterative AdjustCameraZoomForPitch clip). The mod includes/links these instead of
+  duplicating them; `ps5/ttpc/Makefile` adds the package include paths and source file.
+- Plugin size 241400 bytes; host tests pass. Live verification pending (behaviour identical).
+
+---
+
 # ttpс-ps5 v1.07 — release notes
 
 Naming release: everything is now consistently **ttpc** (`True Third-Person Camera`):

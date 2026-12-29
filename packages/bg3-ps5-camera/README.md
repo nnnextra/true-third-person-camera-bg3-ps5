@@ -1,18 +1,17 @@
 # bg3-ps5-camera — BG3 camera native layer for PS5 (PPSA14002 v01.800.905)
 
-Scaffold for the camera-specific reusable layer. Not extracted yet — the implementation currently lives in
-`ps5/ttpc/main.cpp`; this package documents the boundary and will receive the moved code (no behaviour change):
+Extracted from ttpc-ps5 in v1.08 (behaviour unchanged). GPL-3.0-or-later (derived from True Third-Person Camera /
+Native Camera Tweaks, GPL-3.0).
 
-- Versioned offset/struct table for `PPSA14002` v01.800.905:
-  `CameraObject` (0x18 root, 0x24 desired root, 0x48 unkRootB, 0x54 currentZoomA, 0x58 currentZoomB, 0x5C desiredZoom,
-  0x64/0x68 collision-limited pair, 0x70..0x78 rotation, 0xA8 flags, 0x15C position zoom `prevZoom_15C`, 0x160 current
-  zoom, 0x164 current pitch, 0xC4..0xCC ground pivot), `CameraDefinition` (offsets +0x98 vs PC: FOV 0x84/0x88, min/max
-  zoom 0x2C/0x28, offsets 0x64/0x68, pitch speeds 0x48/0xF0/0xF4 ...), `GameCameraBehavior` (`ecl::Character` slots).
-- Hook sites: `UpdateCamera 0x38b22d0`, `CalculateCameraPitch 0x38e1210`, camera input remap site, after-zoom cave
-  `0x38ba9c1`, `SetDefaultZoom 0x387d5c0`, camera query helper `0x38c3bd0`.
-- Native camera query sweep (`hook_cam_query` caches context pointers; `native_floor_query()` does a downward sweep and
-  returns the contact point = real floor height, a PS5 `GetFloorLevel` equivalent) and the iterative floor-clip helper
-  `far_floor_clip_update` / `floor_clip_zoom_at` (upstream AdjustCameraZoomForPitch logic).
-
-See `docs/PORT_STATUS.md` (v0.98–v1.06 entries) and `docs/GATE1_FINDINGS.md` for the reverse-engineering evidence.
-License: GPL-3.0-or-later (derived from True Third-Person Camera / Native Camera Tweaks, GPL-3.0).
+- `include/bg3ps5_camera.h` — versioned offset table for `PPSA14002` v01.800.905:
+  hook entries (`OFF_UPDATE_CAMERA 0x38b22d0`, `OFF_DEFAULT_PITCH 0x38e1210`, `OFF_SET_DEFAULT_ZOOM 0x387d5c0`,
+  `OFF_CAM_QUERY 0x38c3bd0`), `CameraObject` offsets (root 0x18 / desired 0x24 / unkRootB 0x48, zoom 0x54/0x58/0x5C,
+  collision pair 0x64/0x68, rotation 0x70, flags 0xA8, position zoom 0x15C, current zoom 0x160, pitch 0x164),
+  `CameraDefinition` field offsets (base = singleton + DEF_EXP 0x834 / DEF_COMBAT 0x9C8 / DEF_ALT 0xCF0), and the API.
+- `src/bg3ps5_camera.cpp` — `ttpc_cam_hook_query` (hooks native camera query helper, caches filter/world context),
+  `ttpc_cam_floor_query` (downward sphere sweep = PS5 `GetFloorLevel` equivalent; needs the query trampoline set via
+  `ttpc_cam_set_query_trampoline`), `ttpc_cam_floor_clip_at` (iterative AdjustCameraZoomForPitch zoom clip; uses
+  `ttpc::FloorClipNextZoom` from `core/camera_math.h`).
+- Depends on `packages/ps5-mod-kit/include/ps5kit_mem.h` and `core/camera_math.h`.
+- Offsets are tied to this game version — re-verify on any game update. See `docs/PORT_STATUS.md` (v0.98–v1.06) and
+  `docs/GATE1_FINDINGS.md` for how they were derived.

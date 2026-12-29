@@ -2370,3 +2370,15 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   20 -> 32, rebuilt overlay payload/host, unloaded+re-injected live (rows=40), committed 1460d79, tag v1.07 updated,
   release asset replaced (ttpc-ps5-v1.07-src.tar.gz 1709952 B md5 3e59fde7...).
 - Legacy /data/ttc (incl. old 89 MB ttcp.log) deleted via FTP after verification; only /data/ttpc remains.
+
+## 2026-12-29 ~13:12: v1.08 - phase-2 package extraction (ps5-mod-kit mem/hook helpers + bg3-ps5-camera module)
+
+- New packages/ps5-mod-kit/include/ps5kit_mem.h (rd64/rdf/wrf/rdvec3/wrvec3/valid_entity_handle ...) and
+  ps5kit_hook.h (ps5kit_emit_abs_jmp + w32/w64) — removed duplicates from ps5/ttpc/main.cpp.
+- New packages/bg3-ps5-camera/include/bg3ps5_camera.h + src/bg3ps5_camera.cpp: camera hook/struct/offset table for
+  PPSA14002 v01.800.905 (OFF_UPDATE_CAMERA/PITCH/SET_DEFAULT_ZOOM/CAM_QUERY, DEF_*, CAM_* incl CAM_POS_ZOOM 0x15C),
+  ttpc_cam_hook_query (context cache + forward), ttpc_cam_floor_query (downward sweep floor query), and
+  ttpc_cam_floor_clip_at (iterative AdjustCameraZoomForPitch clip using ttpc::FloorClipNextZoom). main.cpp includes
+  the headers and links bg3ps5_camera.cpp via ps5/ttpc/Makefile (-I package include dirs).
+- Build: dist/ttpc.elf 241400 bytes, version strings v1.08; all host tests pass; release tarball
+  dist/ttpc-ps5-v1.08-src.tar.gz (267 files). Behaviour unchanged. Staged to console; live sanity on next relaunch.

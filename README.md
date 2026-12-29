@@ -4,7 +4,7 @@ PS5 port of the Baldur's Gate 3 PC mod **True Third-Person Camera** (Nexus 23959
 targeting `PPSA14002` **v01.800.905** on a jailbroken PS5 (developed and verified on firmware **14.42**).
 No game code, game assets or keys are included in this repository or its release archives.
 
-Current release: **v1.07** (`dist/ttpc.elf`). Release notes: [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md);
+Current release: **v1.08** (`dist/ttpc.elf`). Release notes: [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md);
 full per-version evidence log: [`docs/PORT_STATUS.md`](docs/PORT_STATUS.md); backlog / limitations:
 [`docs/FUTURE_CONSIDERATIONS.md`](docs/FUTURE_CONSIDERATIONS.md); verification state:
 [`docs/VERIFY_CHECKLIST.md`](docs/VERIFY_CHECKLIST.md).

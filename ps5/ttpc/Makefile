@@ -7,9 +7,11 @@ ELF     := ttpc.elf
 
 all: $(OUT_DIR)/$(ELF)
 
-$(OUT_DIR)/$(ELF): main.cpp ../../core/camera_math.h
+PKG_INC := -I../../packages/ps5-mod-kit/include -I../../packages/bg3-ps5-camera/include
+CAM_SRC := ../../packages/bg3-ps5-camera/src/bg3ps5_camera.cpp
+$(OUT_DIR)/$(ELF): main.cpp ../../core/camera_math.h $(CAM_SRC) ../../packages/bg3-ps5-camera/include/bg3ps5_camera.h ../../packages/ps5-mod-kit/include/ps5kit_mem.h ../../packages/ps5-mod-kit/include/ps5kit_hook.h
 	@mkdir -p $(OUT_DIR)
-	$(CC) -O2 -Wall -Wextra -std=c++17 -o $@ main.cpp
+	$(CC) -O2 -Wall -Wextra -std=c++17 $(PKG_INC) -o $@ main.cpp $(CAM_SRC)
 
 clean:
 	rm -f $(OUT_DIR)/$(ELF)
