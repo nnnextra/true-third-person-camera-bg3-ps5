@@ -171,6 +171,7 @@ typedef struct {
     int pitch_valid;
     float pitch_target;
     int pitch_has_target;
+    int pitch_follow_vanilla; /* far view + VanillaFarCamera: track native zoom-dependent default pitch until stick input */
     double pitch_last_t;
     float pitch_dt, pitch_trans_speed, pitch_last_log;
     float run_fov, run_zoom, run_horiz, run_vert;
@@ -208,6 +209,7 @@ typedef struct {
     int zoom_pre_valid;
     /* upstream AfterUpdateCameraZoom anchor/floor-clip state (CameraZoomHook.cpp) */
     float floor_clip_eased_zoom;
+    int close_enter_zoom_active; /* far->close toggle: ease zoom in from the previous far zoom instead of snapping */
     float last_locked_anchor[3], eased_anchor[3], idle_pin_anchor[3], cursor_activation_ramp;
     int has_last_locked_anchor, has_eased_anchor, was_cursor_active;
     uint64_t last_cam;
@@ -287,6 +289,7 @@ static ttpc::PlayerSlotMap g_slot_map;
 #define g_pitch_valid (g_cur->pitch_valid)
 #define g_pitch_target (g_cur->pitch_target)
 #define g_pitch_has_target (g_cur->pitch_has_target)
+#define g_pitch_follow_vanilla (g_cur->pitch_follow_vanilla)
 #define g_pitch_last_t (g_cur->pitch_last_t)
 #define g_pitch_dt (g_cur->pitch_dt)
 #define g_pitch_trans_speed (g_cur->pitch_trans_speed)
@@ -3328,7 +3331,10 @@ static void pre_update(uint64_t a1, void *ctx)
     }
     if (!g_pspeed_overridden) {
         const int unlocked_p = ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
-        if (g_cfg.pitch_unlock && (unlocked_p || g_pitch_valid) && !is_vanilla_far_active()) {
+        /* Our pitch control now also runs in far view when VanillaFarCamera is on (free look must still work), so
+         * override the pitch-follow speed there too - except while following the native zoom-dependent default
+         * pitch, which needs the vanilla smoothing. */
+        if (g_cfg.pitch_unlock && (unlocked_p || g_pitch_valid) && !g_cur->pitch_follow_vanilla) {
             for (int d = 0; d < 4; ++d) {
                 const uint64_t def = singleton + g_pspeed_defs[d];
                 for (int f = 0; f < 3; ++f) {
@@ -3366,6 +3372,7 @@ static void pre_update(uint64_t a1, void *ctx)
             wrf(cam + CAM_CURRENT_ZOOM, g_cfg.close_zoom);
             g_pitch = rdf(cam + CAM_CURRENT_PITCH);
             g_pitch_valid = 1;
+            g_pitch_follow_vanilla = 0;
             set_pitch_target_t(g_cfg.pitch_center_deg, g_cfg.pitch_transition_speed);
         }
         apply_close_view_defs(singleton, flags);
@@ -3378,13 +3385,22 @@ static void pre_update(uint64_t a1, void *ctx)
     if (!g_cur->close_view && g_active) {
         g_active = 0;
         g_view_applied = 0;
+        g_cur->close_enter_zoom_active = 0;
         restore_baselines(singleton);
         if (cam_ok) {
             wrf(cam + CAM_DESIRED_ZOOM, g_cfg.far_zoom);
             wrf(cam + CAM_CURRENT_ZOOM, g_cfg.far_zoom);
             g_pitch = rdf(cam + CAM_CURRENT_PITCH);
             g_pitch_valid = 1;
-            set_pitch_target_t(g_cfg.pitch_far_deg, g_cfg.pitch_transition_speed);
+            if (is_vanilla_far_active()) {
+                /* VanillaFarCamera: let the pitch glide to the game's native zoom-dependent default (as vanilla
+                 * does on zoom-out), then track it until the player tilts the camera with the right stick. */
+                g_pitch_follow_vanilla = 1;
+                g_pitch_has_target = 0;
+            } else {
+                g_pitch_follow_vanilla = 0;
+                set_pitch_target_t(g_cfg.pitch_far_deg, g_cfg.pitch_transition_speed);
+            }
         }
         reset_filters();
         g_cur->floor_lift = 0.f;
@@ -3476,14 +3492,22 @@ static void pre_update(uint64_t a1, void *ctx)
         g_height_resample_pending = 1;
         if (want_view) {
             if (cam_ok) {
+                /* far -> close: remember the zoom we are leaving so the zoom-in eases instead of snapping (the
+                 * native spring gives the close -> far direction its smooth zoom-out). */
+                float start_zoom = rdf(cam + CAM_CURRENT_ZOOM_A);
+                if (!(start_zoom > 0.05f && start_zoom < 500.f)) start_zoom = g_cfg.far_zoom;
+                g_cur->floor_clip_eased_zoom = start_zoom;
+                g_cur->close_enter_zoom_active = 1;
                 wrf(cam + CAM_DESIRED_ZOOM, g_cfg.close_zoom);
                 wrf(cam + CAM_CURRENT_ZOOM, g_cfg.close_zoom);
                 g_pitch = rdf(cam + CAM_CURRENT_PITCH);
                 g_pitch_valid = 1;
+                g_pitch_follow_vanilla = 0;
                 set_pitch_target_t(g_cfg.pitch_center_deg, g_cfg.pitch_transition_speed);
             }
             tlog("close-view framing RESUMED (flags=%#x)", flags);
         } else if (cursor_selector_mode) {
+            g_cur->close_enter_zoom_active = 0;
             restore_baselines(singleton);
             if (cam_ok) {
                 wrf(cam + CAM_DESIRED_ZOOM, g_cfg.far_zoom);
@@ -3493,13 +3517,20 @@ static void pre_update(uint64_t a1, void *ctx)
             g_pitch_has_target = 0;
             tlog("close-view framing SUSPENDED (cursor/selector mode, flags=%#x)", flags);
         } else {
+            g_cur->close_enter_zoom_active = 0;
             restore_baselines(singleton);
             if (cam_ok) {
                 wrf(cam + CAM_DESIRED_ZOOM, g_cfg.far_zoom);
                 wrf(cam + CAM_CURRENT_ZOOM, g_cfg.far_zoom);
                 g_pitch = rdf(cam + CAM_CURRENT_PITCH);
                 g_pitch_valid = 1;
-                set_pitch_target_t(g_cfg.pitch_far_deg, g_cfg.pitch_transition_speed);
+                if (is_vanilla_far_active()) {
+                    g_pitch_follow_vanilla = 1;
+                    g_pitch_has_target = 0;
+                } else {
+                    g_pitch_follow_vanilla = 0;
+                    set_pitch_target_t(g_cfg.pitch_far_deg, g_cfg.pitch_transition_speed);
+                }
             }
             tlog("close-view framing SUSPENDED (flags=%#x combat=%d tactical=%d rawCombat=%d ftb=%d immersive=%d)",
                  flags, (flags & 1u) != 0, (flags & 4u) != 0, raw_combat_or_tb(flags), g_eff_ftb, g_cfg.immersive_mode);
@@ -3701,6 +3732,7 @@ extern "C" void ttpc_after_zoom_update(unsigned long long cam)
     const uint32_t fl = rdu32(cam + CAM_FLAGS);
     if (is_vanilla_far_active()) {
         g_cur->floor_clip_eased_zoom = -1.f;
+        g_cur->close_enter_zoom_active = 0;
         return;
     }
     const int close_view_mode = g_active && !g_action_suspend && !is_combat_tb_tactical(fl);
@@ -3718,10 +3750,19 @@ extern "C" void ttpc_after_zoom_update(unsigned long long cam)
         if (target_zoom > 0.05f && target_zoom < 500.f) {
             if (g_cur->floor_clip_eased_zoom < 0.f) {
                 g_cur->floor_clip_eased_zoom = target_zoom;
+                g_cur->close_enter_zoom_active = 0;
             } else {
                 const float adt = ttpc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
-                const float alpha = ttpc::ZoomEaseAlpha(adt, 0.12f);
+                /* Slow ease while entering close view (matches the native zoom-out time); after that the normal
+                 * 0.12 s floor-clip/zoom-lock ease applies. */
+                const float tau = g_cur->close_enter_zoom_active ? ttpc::kCloseEnterZoomEaseTau
+                                                                 : ttpc::kCloseFloorClipEaseTau;
+                const float alpha = ttpc::ZoomEaseAlpha(adt, tau);
                 g_cur->floor_clip_eased_zoom += (target_zoom - g_cur->floor_clip_eased_zoom) * alpha;
+                if (g_cur->close_enter_zoom_active && fabsf(target_zoom - g_cur->floor_clip_eased_zoom) < 0.01f) {
+                    g_cur->floor_clip_eased_zoom = target_zoom;
+                    g_cur->close_enter_zoom_active = 0;
+                }
             }
             /* v1.02: port-side improvement beyond upstream - also keep the close/selector view camera above the
              * floor by pulling the zoom in (upstream TTPC only runs AdjustCameraZoomForPitch in far view, so the
@@ -3764,6 +3805,7 @@ extern "C" void ttpc_after_zoom_update(unsigned long long cam)
         /* far view / non-close: upstream AdjustCameraZoomForPitch when Prevent Floor Clipping is enabled */
         if (g_cfg.unlocked_pitch_clipping) far_floor_clip_update(cam);
         g_cur->floor_clip_eased_zoom = rdf(cam + CAM_CURRENT_ZOOM_A);
+        g_cur->close_enter_zoom_active = 0;
     }
 }
 
@@ -4308,12 +4350,10 @@ static float pitch_control(void *camv, float vanilla)
     const uint64_t cam = (uint64_t)camv;
     const uint32_t flags = rdu32(cam + CAM_FLAGS);
     if (g_pitch_passthrough) { g_pitch_valid = 0; g_pitch_has_target = 0; return vanilla; }
-    if (is_vanilla_far_active()) {
-        /* upstream IsVanillaFarCameraActive: close view off + VanillaFarCamera -> vanilla pitch untouched */
-        g_pitch_valid = 0;
-        g_pitch_has_target = 0;
-        return vanilla;
-    }
+    /* VanillaFarCamera: the close-view framing/zoom are vanilla, but free look (right-stick pitch) stays active.
+     * The native default pitch (vanilla) depends on zoom; follow it until the player moves the pitch stick, then
+     * hand over to the normal player-controlled pitch (and back to following on the next toggle). */
+    const int vanilla_far = is_vanilla_far_active();
     /* upstream GetCurrentCameraMode + CanAdjustPitch: locked only for combat+tactical, or combat without immersive mode */
     const int unlocked = ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
 
@@ -4372,6 +4412,22 @@ static float pitch_control(void *camv, float vanilla)
     const float rot_speed = rdf(cam + CAM_ROTATION_SPEED);
     const float pitchDelta = pd * dt * rot_speed * g_cfg.controller_pitch_mult;
 
+    if (vanilla_far) {
+        if (!g_pitch_valid) g_pitch_follow_vanilla = 1;
+        if (g_pitch_follow_vanilla) {
+            if (pitchDelta == 0.f) {
+                g_pitch = vanilla;
+                g_pitch_valid = 1;
+                g_pitch_has_target = 0;
+                return vanilla;
+            }
+            /* first manual pitch input: free look starts from the pitch currently on screen */
+            g_pitch = rdf(cam + CAM_CURRENT_PITCH);
+            g_pitch_valid = 1;
+            g_pitch_follow_vanilla = 0;
+        }
+    }
+
     if (g_pitch_has_target && pitchDelta != 0.f) g_pitch_has_target = 0;
 
     const float pmin = g_cfg.pitch_min_deg, pmax = g_cfg.pitch_max_deg;
@@ -4386,7 +4442,7 @@ static float pitch_control(void *camv, float vanilla)
         if (cmin > pmin_eff) pmin_eff = cmin;
     }
     if (!g_pitch_valid) {
-        g_pitch = ttpc::Clamp(25.f, pmin, pmax);
+        g_pitch = ttpc::Clamp(vanilla_far ? vanilla : 25.f, pmin, pmax);
         g_pitch_valid = 1;
     } else if (g_pitch_has_target) {
         g_pitch = ttpc::InterpTo(g_pitch, g_pitch_target, dt, g_pitch_trans_speed);
@@ -4972,7 +5028,7 @@ int main(void)
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     g_singleton_slot = g_base + OFF_SINGLETON_SLOT;
-    tlog("=== TTPC-PS5 v1.08 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
+    tlog("=== TTPC-PS5 v1.09 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
          pid, (unsigned long long)g_base, had_cfg ? "yes" : "defaults", g_cfg.close_view, g_cfg.close_zoom, g_cfg.far_zoom,
          g_cfg.close_fov, g_cfg.combat_fov, g_cfg.close_horiz, g_cfg.close_vert, g_cfg.position_lock,
          g_cfg.one_euro_min_cutoff, g_cfg.one_euro_beta, g_cfg.one_euro_d_cutoff);
@@ -5186,7 +5242,7 @@ int main(void)
         }
         tlog("pad: probe done");
     }
-    tlog("=== TTPC-PS5 v1.08 installed (waiting for UpdateCamera)");
-    send_toast("v1.08 loaded", "hold L3+R3 0.6s for menu");
+    tlog("=== TTPC-PS5 v1.09 installed (waiting for UpdateCamera)");
+    send_toast("v1.09 loaded", "hold L3+R3 0.6s for menu");
     return 0;
 }

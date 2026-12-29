@@ -2382,3 +2382,31 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   the headers and links bg3ps5_camera.cpp via ps5/ttpc/Makefile (-I package include dirs).
 - Build: dist/ttpc.elf 241400 bytes, version strings v1.08; all host tests pass; release tarball
   dist/ttpc-ps5-v1.08-src.tar.gz (267 files). Behaviour unchanged. Staged to console; live sanity on next relaunch.
+
+## 2026-12-29 ~21:35: v1.09 - far->close zoom ease + free look in far view with VanillaFarCamera
+
+- **Far view -> close view zoom snap fixed:** `ttpc_after_zoom_update` now eases `floor_clip_eased_zoom` from the
+  previous far zoom into the close zoom with `kCloseEnterZoomEaseTau` (0.28 s) when close-view framing activates
+  (`close_enter_zoom_active` set in the `want_view` rising edge, cleared when settled or when leaving close view),
+  then falls back to the normal 0.12 s floor-clip/zoom-lock ease. `floor_clip_eased_zoom` is seeded from
+  `CAM_CURRENT_ZOOM_A` (not from target) so both vanilla-far and modded-far starts ease in. The native close->far
+  spring already eased zoom-out via `0x54/0x58`; FOV follows `0x58` natively.
+- **Far-view free look with VanillaFarCamera fixed:** `pitch_control` no longer returns the raw native default pitch
+  when `is_vanilla_far_active()`. It runs the normal player pitch controller and adds
+  `SlotState.pitch_follow_vanilla`: on toggling to far view with VanillaFarCamera on (or when far view starts), pitch
+  follows the native zoom-dependent `vanilla` default until the player moves the pitch stick/trigger, then switches to
+  player-controlled pitch. `pspeed` override is skipped only while following the native default (so the close->far
+  pitch glide keeps vanilla smoothing). Normal far view (VanillaFarCamera off) is unchanged.
+- Overlay row description for "Use Vanilla Camera in Far View" now notes free look still works. Plugin version
+  strings -> v1.09; installer version 1.2 (embeds plugin v1.09, docs r1.11).
+- Live test (PID 413, PS5 firmware 14.42, nexHEN v1.50 build 240, Shattered Sanctum save, config close_view=0,
+  vanilla_far_camera=1, log_period=2):
+  * far view free look: virtual-pad right stick up 0.7 s -> pitch164 31.72 -> -32.68; stick down -> -32.68 -> 35.93
+    (previously frozen at 31.72 with VanillaFarCamera on).
+  * far -> close toggle: clipZ/zb eased 10.00 -> 9.53 -> 8.39 -> 7.90 -> ... -> 2.0 -> 1.90 over ~1.2 s (no snap);
+    pitch eased 35.93 -> 8.00.
+  * close -> far toggle: native zoom-out clipZ 1.90 -> 4.73 -> 6.69 -> 8.03 -> ... -> 10.00, pitch followed native
+    default 19 -> ... -> 31.72, then free look worked again (31.72 -> -14.79).
+  * crash.log unchanged/empty; 60 fps; config log_period restored to 0 and game left in far view at 31.72.
+- Host tests: test_camera_math, test_floor_clip, test_input_remap, test_anchor, test_glide, test_slots,
+  test_script_bridge, test_pad_routing, test_preset_manifest, test_installer_ini ALL PASS.

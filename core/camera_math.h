@@ -151,6 +151,11 @@ inline float ZoomEaseAlpha(float dt, float tau)
     return 1.f - expf(-dt / tau);
 }
 
+// Zoom ease time constants. kCloseEnterZoomEaseTau makes the far-view -> close-view zoom-in take about as long
+// as the native close-view -> far-view zoom-out spring (roughly 1 s to settle), so both toggle directions glide.
+inline constexpr float kCloseFloorClipEaseTau = 0.12f;
+inline constexpr float kCloseEnterZoomEaseTau = 0.28f;
+
 // ---------------------------------------------------------------------------------------------
 // Far-view floor clip (upstream CameraController::AdjustCameraZoomForPitch, PitchControl.cpp 160-202)
 // Steps currentZoom down in 0.01 increments (min 0.5) from desiredZoom until

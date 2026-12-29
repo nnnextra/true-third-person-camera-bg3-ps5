@@ -1,9 +1,14 @@
 # Release notes
 
-## v1.08 (docs r1.10) — current release
+## v1.09 (docs r1.11) — current release
 
-Plugin version: `TTPC-PS5 v1.08`.
+Plugin version: `TTPC-PS5 v1.09`.
 
+- **Far view → close view transition:** the zoom now eases in smoothly instead of snapping, matching the smooth
+  close-view → far-view zoom-out.
+- **Free look in far view:** the right stick now tilts the camera up/down in far view even with **Use Vanilla Camera
+  in Far View** enabled. That option still uses the stock far-camera framing and zoom, and returns to the stock pitch
+  when you switch back to far view.
 - Close over-the-shoulder camera, free look, combat camera, presets and in-game settings menu for Baldur's Gate 3 on
   PS5 (`PPSA14002 v01.800.905`).
 - **Requirements:** a jailbroken PS5 with **nexHEN running** — specifically nexHEN, tested with **v1.50 build 240**;

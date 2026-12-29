@@ -390,7 +390,7 @@
       "type": "toggle",
       "key": "VanillaFarCamera",
       "label": "Use Vanilla Camera in Far View",
-      "desc": "Use the game's default far camera without mod tweaks.",
+      "desc": "Use the game's default far camera framing and zoom; right-stick free look still works.",
       "default": false
     },
     {

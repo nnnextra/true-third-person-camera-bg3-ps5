@@ -178,7 +178,8 @@ Hold **L3 + R3** while playing. Four tabs:
   L2/R2 pitch remap, the close up-look limit, and whether the little "view changed" popup appears.
 - **Close Camera** — close distance, field of view, horizontal/vertical framing, running/crouch/cast adjustments.
 - **Combat Camera** — combat zoom/FOV and aiming-camera options.
-- **Far Camera** — normal-view zoom/FOV and "Use Vanilla Camera in Far View".
+- **Far Camera** — normal-view zoom/FOV and "Use Vanilla Camera in Far View" (stock far-camera framing and zoom;
+  right-stick free look still works).
 
 Changes apply immediately and are saved automatically to `/data/ttpc/settings.json`. While the menu is open the game
 ignores the controller. Close it with **Circle**.
