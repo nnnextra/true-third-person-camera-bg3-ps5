@@ -69,37 +69,52 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 
 ## What you need
 
-- A **jailbroken PS5** with a way to load ELF plugins into a running game — the project was developed on **firmware
-  14.42** with **nexHEN** (other loaders that inject ELF files should work too).
+- A **jailbroken PS5** with a way to send ELF payloads to it (for example an ELF loader on port 9021 or ps5upload).
+  The project was developed on **firmware 14.42** with **nexHEN**; other loaders may work too.
 - **Baldur's Gate 3 on PS5, title `PPSA14002`, game version `v01.800.905`.** This exact version is required — other
   versions have different code addresses, and the mod safely refuses to load rather than risk breaking anything.
   A future game patch will need an updated release.
-- For the fancy in-game menu: a way to inject an ELF into the PS5's system UI (`SceShellUI`) — the included
-  `ttpc_overlay_host.elf` does that for you once launched with a compatible loader. Without it the mod still works
-  using the simple hold-R3 menu.
+- For the full in-game menu, the overlay must be injected into `SceShellUI` — the one-file installer does this
+  automatically. Without it the mod still works using the simple hold-R3 menu.
 - **No game files are included or needed** — just your own copy of the game.
 
 ## Install (for players)
 
-You need the files from the [latest release](https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest) (the
-`-src.tar.gz` contains everything below) and a way to move files to your PS5 (FTP or a file-manager app).
+Everything is installed from the [latest release](https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest)
+(`-src.tar.gz`). Close Baldur's Gate 3 before installing.
 
-1. **Copy the plugin** — put `dist/ttpc.elf` on your PS5 at `/data/nexHEN/plugins/ttpc.elf`
-   (or anywhere you like if you use a different loader).
-2. **Copy the menu layout** (for the in-game menu) — put
-   `packages/shellui-mod-menu/overlay/rows.json` at `/data/ttpc/overlay/rows.json`.
-3. **Optional:** copy the `presets/*.json` files to `/data/ttpc/presets/` if you want to swap presets quickly.
-4. **Start the game**, load a save, then load the plugin:
-   - with nexHEN: `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf` from a PC on the same network
-     (set `TTC_PS5_IP=<your PS5's IP>` first; or load it from nexHEN's plugin manager if yours supports that), or
-   - any other ELF injector: inject `ttpc.elf` into the running game process.
-5. **(Fancy menu only)** With the game running, launch `ttpc_overlay_host.elf` from
-   `packages/shellui-mod-menu/host_loader/bin/` using the loader you use for system-UI ELFs (the project's own
-   instructions are in the [developer guide](docs/DEVELOPER_GUIDE.md)).
-6. Done! Controls are listed below in [Controls](#controls).
+### Easy install (one payload)
 
-**Updating:** close the game, replace `/data/nexHEN/plugins/ttpc.elf` with the new release, relaunch and inject again.
-One plugin per game session — relaunching is how you unload it.
+1. **Send `dist/ttpc_install.elf`** to your PS5 with the ELF loader or payload sender you already use (for example
+   elfldr on port 9021, or a payload sender app). The payload is self-contained: it writes the plugin, menu layout,
+   presets and overlay to `/data`, adds the plugin to nexHEN's autoload list for `PPSA14002`, injects the overlay into
+   `SceShellUI`, and shows a PS5 notification. Its log is `/data/ttpc/install.log`.
+2. **Start Baldur's Gate 3** (restart it if it was already running). The plugin loads automatically at game start.
+3. Done! Controls are listed below in [Controls](#controls).
+
+From a PC on the same network, `python3 scripts/install.py <ps5-ip>` sends `dist/ttpc_install.elf` and prints the
+result.
+
+After a PS5 reboot, send `dist/ttpc_install.elf` once again (or add `ttpc_overlay_host.elf` to your boot payloads) to
+restore the menu overlay. Without the overlay the mod still works: hold **R3** for the simple menu.
+
+### Manual install (advanced)
+
+If you prefer to copy files yourself or use separate loaders:
+
+1. Copy `dist/ttpc.elf` to `/data/nexHEN/plugins/ttpc.elf`.
+2. Copy `packages/shellui-mod-menu/overlay/rows.json` to `/data/ttpc/overlay/rows.json`.
+3. Optional: copy `presets/*.json` to `/data/ttpc/presets/`.
+4. Load the plugin into the running game with `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf`
+   (set `TTC_PS5_IP` first; needs FTP on port 2121 and the payload port 9021), or use any ELF injector. To load it
+   automatically at game start instead, add `/data/nexHEN/plugins/ttpc.elf?autoload` under `[PPSA14002]` in
+   `/data/nexHEN/plugins.ini`.
+5. Optional overlay: launch `packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` with your ShellUI ELF
+   loader while the game is running.
+6. Start the game and play.
+
+**Updating:** close the game, send the new `dist/ttpc_install.elf` (or replace the files manually), then start the
+game again. One plugin per game session — relaunching is how you unload it.
 
 ## Controls
 
@@ -137,11 +152,13 @@ There is also an optional web panel (`scripts/ttpc_settings_ui.py`) for editing 
 
 - **Nothing happens / the log says "prologue mismatch":** your game isn't version `v01.800.905` (or an update moved
   the code). The mod detects this and stops without touching the game. Update the mod when a new release exists.
-- **The plugin won't load:** it must be injected into the *running game* after it has started; a new build needs a
-  game relaunch first. Look at `/data/ttpc/ttpc.log` and `/data/ttpc/crash.log`.
-- **L3+R3 menu doesn't open:** the optional `ttpc_overlay_host.elf` must be running (it's injected into the PS5 shell
-  process, not the game). Meanwhile, hold **R3** for the simple built-in menu. The overlay's log is
-  `/data/ttpc/overlay.log`.
+  Check `/data/ttpc/install.log` if you used the one-file installer.
+- **The plugin won't load:** with the installer, the plugin loads on the next game launch — restart Baldur's Gate 3
+  after installing. For manual installs it must be injected into the running game. Logs: `/data/ttpc/ttpc.log`,
+  `/data/ttpc/crash.log`.
+- **L3+R3 menu doesn't open:** the overlay host must be running in the PS5 shell process. Send `dist/ttpc_install.elf`
+  again (it skips re-injecting if the overlay is already alive) or use the manual overlay step. Meanwhile, hold **R3**
+  for the simple built-in menu. Logs: `/data/ttpc/install.log`, `/data/ttpc/overlay.log`.
 - **Menu closed / controller not reaching the game:** the mod releases the controller automatically ~6 s after the
   menu stops responding. You can also request a clean unload by creating the file `/system_tmp/ttpc_overlay_unload`
   (or just restart the game).
@@ -151,8 +168,8 @@ There is also an optional web panel (`scripts/ttpc_settings_ui.py`) for editing 
   Launch the overlay host again to get the full menu back.
 - **Textures load in slowly:** this happens without the mod too (we tested a vanilla launch) — it's the game/install
   environment, not this mod.
-- **Camera clips or does something odd?** Log files are at `/data/ttpc/` (`ttpc.log`, `overlay.log`); include them when
-  reporting an issue.
+- **Camera clips or does something odd?** Log files are at `/data/ttpc/` (`ttpc.log`, `overlay.log`, `install.log`);
+  include them when reporting an issue.
 
 ## Known limitations
 
@@ -187,15 +204,16 @@ development/verification log), [docs/GATE1_FINDINGS.md](docs/GATE1_FINDINGS.md) 
 
 ```
 true-third-person-camera-bg3-ps5/   (you are here)
-├── dist/                      built files: ttpc.elf (plugin), ttpc_overlay_host.elf (menu loader)
+├── dist/                      built files: ttpc.elf (plugin), ttpc_install.elf (one-file installer), ttpc_overlay_host.elf (menu loader)
 ├── packages/                  reusable pieces (also published as the three repos above)
 │   ├── shellui-mod-menu/      overlay payload + host loader + rows.json + examples
 │   ├── ps5-mod-kit/           include/ps5kit_mem.h, ps5kit_hook.h, tools/, examples/updatecamera_log/
 │   └── bg3-ps5-camera/        camera offsets, floor query, floor clip (headers + source)
 ├── ps5/ttpc/main.cpp          the plugin itself (camera behaviour, settings, detection)
+├── ps5/ttpc_install/          one-file installer payload (embeds plugin, overlay, menu layout and presets)
 ├── core/                      shared camera math (host-testable)
 ├── host_tests/                unit tests (run with any C++17 compiler)
-├── scripts/                   build / deploy / web settings panel helpers
+├── scripts/                   build / deploy / install / web settings panel helpers
 ├── docs/                      developer guide, release notes, evidence log, verification checklist
 ├── presets/                   the eight built-in camera presets
 └── third_party/               third-party sources (GPL-3.0 notices in THIRD_PARTY_NOTICES.md)
@@ -208,7 +226,10 @@ true-third-person-camera-bg3-ps5/   (you are here)
 ./scripts/overlay-build.sh                                  # menu payload -> packages/shellui-mod-menu/overlay/bin/
 cp packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf packages/shellui-mod-menu/host_loader/bin/overlay_payload.elf
 ./scripts/sdk-build.sh make -C packages/shellui-mod-menu/host_loader clean all
+./scripts/sdk-build.sh make -C ps5/ttpc_install clean all   # one-file installer -> dist/ttpc_install.elf
 make -C packages/shellui-mod-menu/overlay host-test         # menu model unit test (host C++17)
+cc -c -std=c99 ps5/ttpc_install/autoload_ini.c -o /tmp/autoload_ini.o
+c++ -std=c++17 host_tests/test_installer_ini.cpp /tmp/autoload_ini.o -o host_tests/test_installer_ini && host_tests/test_installer_ini
 ./scripts/make-release.sh v1.10                             # clean source+binary tarball -> dist/
 ```
 

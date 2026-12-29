@@ -10,6 +10,7 @@ OUT="$ROOT/dist/ttpc-ps5-${VER}-src.tar.gz"
 cd "$ROOT"
 [ -f dist/ttpc.elf ] || { echo "missing dist/ttpc.elf (build plugin first)"; exit 1; }
 [ -f packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf ] || { echo "missing packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf"; exit 1; }
+[ -f dist/ttpc_install.elf ] || { echo "missing dist/ttpc_install.elf (build with: scripts/sdk-build.sh make -C ps5/ttpc_install)"; exit 1; }
 tar -czf "$OUT" \
   --exclude='__pycache__' --exclude='*.pyc' --exclude='.DS_Store' \
   --exclude='host_tests/fn_38e1000.bin' \
@@ -19,6 +20,6 @@ tar -czf "$OUT" \
   --exclude='host_tests/test_hook_38e1210' --exclude='host_tests/test_hook_stub' \
   --exclude='ps5/*/build' --exclude='ps5/padprobe' --exclude='tools/*.asm' --exclude='tools/*.txt' \
   README.md COPYING THIRD_PARTY_NOTICES.md docs presets core ps5 packages scripts third_party docker \
-  dist/ttpc.elf packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf
+  dist/ttpc.elf dist/ttpc_install.elf packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf
 echo "wrote $OUT ($(du -h "$OUT" | cut -f1))"
 tar -tzf "$OUT" | wc -l | awk '{print $1 " files"}'

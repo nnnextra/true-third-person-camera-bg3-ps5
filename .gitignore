@@ -14,6 +14,7 @@
 /host_tests/test_pad_routing
 /host_tests/test_hook_38e1210
 /host_tests/test_hook_stub
+/host_tests/test_installer_ini
 # build outputs (built by scripts; release tarballs attached to GitHub Releases)
 /dist/
 /packages/shellui-mod-menu/overlay/bin/
