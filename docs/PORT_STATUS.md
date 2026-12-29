@@ -2358,3 +2358,15 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   /system_tmp/ttpc_overlay_ready present. Relaunched game + injected: TTPC-PS5 v1.07 start pid=3319 cfg_file=yes
   close_view=1, crash.log 0 bytes.
 - Builds/host tests: plugin 241288 B, overlay payload 724880 B, host loader 892800 B, overlay host-test rows=40 PASS.
+
+## 2026-12-29 ~13:10: v1.07 live sanity PASSED + overlay row-limit fix + legacy /data/ttc removed
+
+- User live test on PID 3319 (v1.07, /data/ttpc): L3+R3 menu opens/closes (Circle), presets list 9 intact after data
+  migration, View Mode Popup ON -> Square popup shown on close/far toggle, OFF -> no popup; settings written to
+  /data/ttpc/settings.json (StatusPopup=false, FpsPanel=true, ClosePitchMinDeg=-45); 10x overlay capture ON/OFF in
+  ttpc.log; overlay.log open/close via capture lease; 59.9 fps mean 16.68 ms max 17.24 ms; crash.log 0 bytes.
+- Bug found during test: Global tab has 24 entries (20 rows + 4 section headers) but PUI widget pool kMaxRows was 20
+  -> last 4 rows (Far/Aim Pitch, FPS Panel, Close Up-Look Limit, View Mode Popup) were not drawn. Fixed kMaxRows
+  20 -> 32, rebuilt overlay payload/host, unloaded+re-injected live (rows=40), committed 1460d79, tag v1.07 updated,
+  release asset replaced (ttpc-ps5-v1.07-src.tar.gz 1709952 B md5 3e59fde7...).
+- Legacy /data/ttc (incl. old 89 MB ttcp.log) deleted via FTP after verification; only /data/ttpc remains.
