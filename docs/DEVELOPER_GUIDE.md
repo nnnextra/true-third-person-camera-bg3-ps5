@@ -120,4 +120,4 @@ offsets, hook sites and the camera query helper were located).
 - **Share fixes upstream:** issues/PRs welcome on the GitHub repo; if you build something with these packages, link
   back so others can find them.
 
-*Questions / ideas: open an issue on the [ttpc-ps5 GitHub repo](https://github.com/nnnextra/ttpc-ps5).*
+*Questions / ideas: open an issue on the [project GitHub repo](https://github.com/nnnextra/true-third-person-camera-bg3-ps5).*

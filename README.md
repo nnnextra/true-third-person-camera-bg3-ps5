@@ -8,7 +8,7 @@ Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game 
 *Rosymorn Monastery Trail.*
 
 [Install](#install-for-players) · [Controls](#controls) · Web version with videos:
-**[nnnextra.github.io/ttpc-ps5](https://nnnextra.github.io/ttpc-ps5/)**.
+**[nnnextra.github.io/true-third-person-camera-bg3-ps5](https://nnnextra.github.io/true-third-person-camera-bg3-ps5/)**.
 
 ## Visuals
 
@@ -81,7 +81,7 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 
 ## Install (for players)
 
-You need the files from the [latest release](https://github.com/nnnextra/ttpc-ps5/releases/latest) (the
+You need the files from the [latest release](https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest) (the
 `-src.tar.gz` contains everything below) and a way to move files to your PS5 (FTP or a file-manager app).
 
 1. **Copy the plugin** — put `dist/ttpc.elf` on your PS5 at `/data/nexHEN/plugins/ttpc.elf`
@@ -184,7 +184,7 @@ development/verification log), [docs/GATE1_FINDINGS.md](docs/GATE1_FINDINGS.md) 
 ## Project layout
 
 ```
-ttpc-ps5/                     (you are here)
+true-third-person-camera-bg3-ps5/   (you are here)
 ├── dist/                      built files: ttpc.elf (plugin), ttpc_overlay_host.elf (menu loader)
 ├── packages/                  reusable pieces (also published as the three repos above)
 │   ├── shellui-mod-menu/      overlay payload + host loader + rows.json + examples

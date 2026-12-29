@@ -135,7 +135,7 @@
       <a href="#install">Install</a>
       <a href="#controls">Controls</a>
       <a href="#modders">Modders</a>
-      <a href="https://github.com/nnnextra/ttpc-ps5">GitHub</a>
+      <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5">GitHub</a>
     </nav>
   </div>
 </div>
@@ -147,9 +147,9 @@
     <h1>True Third-Person Camera <span>for Baldur's Gate 3 on PS5</span></h1>
     <p class="lead">A close, over-the-shoulder camera for Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game settings menu. Runs on the console; no PC needed while playing.</p>
     <div class="btns">
-      <a class="btn primary" href="https://github.com/nnnextra/ttpc-ps5/releases/latest">Download latest release</a>
+      <a class="btn primary" href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest">Download latest release</a>
       <a class="btn" href="#install">Install</a>
-      <a class="btn" href="https://github.com/nnnextra/ttpc-ps5">Source on GitHub</a>
+      <a class="btn" href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5">Source on GitHub</a>
     </div>
     <p class="small">Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> · Tested on PS5 firmware 14.42 · GPL-3.0-or-later · No game files included.</p>
   </div>
@@ -269,7 +269,7 @@
 
 <section id="install" class="wrap">
   <h2>Install</h2>
-  <p class="sub">Files are in the <a href="https://github.com/nnnextra/ttpc-ps5/releases/latest">latest release</a>. Full instructions are in the <a href="https://github.com/nnnextra/ttpc-ps5#install-for-players">README</a>.</p>
+  <p class="sub">Files are in the <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest">latest release</a>. Full instructions are in the <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#install-for-players">README</a>.</p>
   <div class="install">
     <div class="card">
       <ol class="steps">
@@ -289,7 +289,7 @@
         <strong>Updating.</strong> Close the game, replace <code>/data/nexHEN/plugins/ttpc.elf</code>, relaunch and inject again. One plugin per game session; relaunching unloads it.
       </div>
       <div class="callout">
-        <strong>Photo Mode.</strong> BG3 Photo Mode also uses <kbd>L3</kbd> + <kbd>R3</kbd>. While the menu overlay is running it owns that combo, so Photo Mode won't open. Unload the overlay (see <a href="https://github.com/nnnextra/ttpc-ps5#if-something-goes-wrong">troubleshooting</a>) to use Photo Mode; close/far view and the hold-<kbd>R3</kbd> fallback menu still work.
+        <strong>Photo Mode.</strong> BG3 Photo Mode also uses <kbd>L3</kbd> + <kbd>R3</kbd>. While the menu overlay is running it owns that combo, so Photo Mode won't open. Unload the overlay (see <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#if-something-goes-wrong">troubleshooting</a>) to use Photo Mode; close/far view and the hold-<kbd>R3</kbd> fallback menu still work.
       </div>
     </div>
   </div>
@@ -318,7 +318,7 @@
     <div class="card"><h3>L3 + R3 menu doesn't open</h3><p>The optional <code>ttpc_overlay_host.elf</code> must be running in the PS5 system shell. Without it, hold <kbd>R3</kbd> for the fallback menu. Overlay log: <code>/data/ttpc/overlay.log</code>.</p></div>
     <div class="card"><h3>Controller not responding</h3><p>The mod releases the controller about 6 seconds after the menu stops responding. To unload the overlay manually, create <code>/system_tmp/ttpc_overlay_unload</code>, or restart the game.</p></div>
   </div>
-  <p class="note">Not yet verified on PS5: high-level druid wild shapes (Lv10+), planar ally summons, the "Steeped in Bliss" status and two-controller split-screen. Enemy-turn camera moves and the "Commence Battle!" intro use the game's camera. PC-only extras don't apply. Details: <a href="https://github.com/nnnextra/ttpc-ps5#known-limitations">Known limitations</a>.</p>
+  <p class="note">Not yet verified on PS5: high-level druid wild shapes (Lv10+), planar ally summons, the "Steeped in Bliss" status and two-controller split-screen. Enemy-turn camera moves and the "Commence Battle!" intro use the game's camera. PC-only extras don't apply. Details: <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#known-limitations">Known limitations</a>.</p>
 </section>
 
 <section id="modders" class="wrap">
@@ -338,7 +338,7 @@
       <p>BG3 PS5 camera addresses, camera read/write helpers and the real floor-height query.</p>
     </a>
   </div>
-  <p class="note">The same code lives in <a href="https://github.com/nnnextra/ttpc-ps5/tree/main/packages">packages/</a>. The <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/DEVELOPER_GUIDE.md">developer guide</a> covers building and injecting a plugin, using the camera layer and building a menu. More: <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/RELEASE_NOTES.md">release notes</a>, <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/PORT_STATUS.md">development log</a>, <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/GATE1_FINDINGS.md">reverse-engineering notes</a>.</p>
+  <p class="note">The same code lives in <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/tree/main/packages">packages/</a>. The <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/blob/main/docs/DEVELOPER_GUIDE.md">developer guide</a> covers building and injecting a plugin, using the camera layer and building a menu. More: <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/blob/main/docs/RELEASE_NOTES.md">release notes</a>, <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/blob/main/docs/PORT_STATUS.md">development log</a>, <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5/blob/main/docs/GATE1_FINDINGS.md">reverse-engineering notes</a>.</p>
 </section>
 </main>
 
@@ -346,7 +346,7 @@
   <div class="wrap">
     <p><strong>Credits &amp; license.</strong> GPL-3.0-or-later. Derived from <a href="https://github.com/TheRelysia/BG3-True-Third-Person-Camera">True Third-Person Camera</a> by Relysia (GPL-3.0), building on <a href="https://github.com/ersh1/BG3_NativeCameraTweaks">Native Camera Tweaks</a> by Ershin (GPL-3.0). The ShellUI host loader derives from <a href="https://github.com/smoxa/ps5-new-overlay">ps5-new-overlay</a> (GPL-3.0, smoxa / John Tornblom). Full attribution: <code>THIRD_PARTY_NOTICES.md</code> and <code>COPYING</code> in the repo.</p>
     <p>No game files are included. Baldur's Gate 3 and related trademarks and game content belong to their owners. Unofficial fan project, not affiliated with or endorsed by Larian.</p>
-    <p><a href="https://github.com/nnnextra/ttpc-ps5">Source and releases on GitHub</a></p>
+    <p><a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5">Source and releases on GitHub</a></p>
   </div>
 </footer>
 </body>
