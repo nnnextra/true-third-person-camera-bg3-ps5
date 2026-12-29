@@ -18,8 +18,9 @@ Plugin version: `TTPC-PS5 v1.08`.
   watcher loads the plugin into `PPSA14002` via nexHEN's `SET_PLUGIN` IPC (working around nexHEN v1.50's `plugins.ini`
   autoload bug for plain ELF plugins), and the overlay host retries until `SceShellUI` is ready and injects the menu
   unless it is already running. **Nothing needs to be re-run after a reboot.**
-- Manual install remains available in the README. Player README covers requirements, install, controls, menu,
-  troubleshooting and known limitations.
+- Manual install remains available in the README, including a short guide for using the mod with another HEN (manual
+  injection only; the one-payload installer and autoload require nexHEN). Player README covers requirements, install,
+  controls, menu, troubleshooting and known limitations.
 - Reusable packages published separately: shellui-mod-menu, ps5-mod-kit, bg3-ps5-camera.
 
 Install and controls: https://github.com/nnnextra/true-third-person-camera-bg3-ps5#readme

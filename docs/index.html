@@ -295,6 +295,7 @@
           <li>Inject the plugin into the running game with <code>python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf</code> (set <code>TTC_PS5_IP</code> first; once per game launch). For automatic loading instead, copy <code>dist/ttpc_watch.elf</code> to <code>/data/nexHEN/payloads/ttpc_watch.elf</code> and add <code>ttpc_watch.elf?autoload</code> to <code>/data/nexHEN/payloads.ini</code>.</li>
           <li>For automatic loading and the menu, copy <code>ttpc_watch.elf</code> and <code>ttpc_overlay_host.elf</code> to <code>/data/nexHEN/payloads/</code> and add both names with <code>?autoload</code> to <code>/data/nexHEN/payloads.ini</code>. Or send <code>ttpc_overlay_host.elf</code> with your ELF loader while the game is running to inject the menu once.</li>
         </ol>
+        <p class="small"><strong>Using another HEN (not nexHEN)?</strong> The installer and autoload are nexHEN-specific and other HENs are untested. If your HEN can inject an ELF into the running game process: copy <code>ttpc.elf</code> to <code>/data/ttpc/ttpc.elf</code>, <code>rows.json</code> to <code>/data/ttpc/overlay/rows.json</code> and <code>presets/*.json</code> to <code>/data/ttpc/presets/</code>; inject <code>ttpc.elf</code> into the running game each launch; and send <code>ttpc_overlay_host.elf</code> with your payload loader for the menu (otherwise hold <kbd>R3</kbd> for the simple menu). No one-payload install or game-start autoload for other HENs yet.</p>
       </details>
     </div>
     <div class="aside">

@@ -138,6 +138,26 @@ this plain ELF plugin — nexHEN's early loader tries to load it as a PS4 module
 **Updating:** close the game, send the new `dist/ttpc_install.elf` (or replace the files manually), then start the
 game again. One plugin per game session — relaunching is how you unload it.
 
+### Using another HEN (not nexHEN)
+
+The one-payload installer, autoload watcher and overlay autoload currently require **nexHEN v1.50 build 240**; other
+HENs are untested. You can still use the mod manually if your setup lets you inject an ELF into the running game
+process:
+
+1. Copy the files over FTP or with a file manager:
+   - `dist/ttpc.elf` → `/data/ttpc/ttpc.elf` (or any path your loader can read)
+   - `packages/shellui-mod-menu/overlay/rows.json` → `/data/ttpc/overlay/rows.json`
+   - `presets/*.json` → `/data/ttpc/presets/`
+2. Start Baldur's Gate 3, load a save, then inject `ttpc.elf` into the running game process with your HEN's plugin
+   loader. Do this again each time the game launches (or use your HEN's own autoload).
+3. For the L3 + R3 menu, send `packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` with your payload loader
+   (elfldr, Payload Manager, etc.) while the console is running; it injects the menu into `SceShellUI` and can be sent
+   again after a reboot. Without it, hold **R3** for the simple fallback menu.
+4. There is no one-payload installer or automatic game-start loading for other HENs yet.
+
+If your HEN cannot inject an ELF into a running game process, the mod cannot load on it at the moment. Feedback from
+other HEN setups is welcome.
+
 ## Controls
 
 | Action | Control |
