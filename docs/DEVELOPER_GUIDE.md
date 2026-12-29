@@ -133,5 +133,8 @@ offsets, hook sites and the camera query helper were located).
   pattern to copy: ring buffer in the game thread, write from a background thread).
 - **Share fixes upstream:** issues/PRs welcome on the GitHub repo; if you build something with these packages, link
   back so others can find them.
+- **Keep release notes short:** only list what changed in that version (a few user-facing bullets). Do not repeat
+  requirements, install steps, controls, package lists or the feature summary — those live in the README/site;
+  link to them instead.
 
 *Questions / ideas: open an issue on the [project GitHub repo](https://github.com/nnnextra/true-third-person-camera-bg3-ps5).*
