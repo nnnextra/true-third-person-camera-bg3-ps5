@@ -1,6 +1,6 @@
 # True Third-Person Camera for Baldur's Gate 3 on PS5
 
-A PS5 port of the popular PC camera mod **True Third-Person Camera**. It gives Baldur's Gate 3 a close,
+A PS5 port of the PC camera mod **True Third-Person Camera**. It gives Baldur's Gate 3 a close,
 over-the-shoulder camera that follows your character the way modern action games do — with free look, a dynamic combat
 camera, presets, and a proper in-game settings menu — all controlled with the DualSense and no PC needed while playing.
 
