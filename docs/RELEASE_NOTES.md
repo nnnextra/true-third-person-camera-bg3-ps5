@@ -1,3 +1,23 @@
+# ttpс-ps5 v1.12 — selected visuals, honest BEFORE/AFTER, camera tracking, native 1080p menu shots
+
+- New **BEFORE / AFTER** comparison: stock camera zoomed in as far as it goes (left) vs True Third-Person Camera after
+  holding Square (right), same trail and spot, labelled in the style of the PC mod's demonstrations.
+- New **one-tap toggle clip** (`docs/visuals/toggle.mp4` / `.gif`): AFTER (True Third-Person Camera) → one tap of
+  Square → BEFORE (stock camera), 4 seconds, 1080p60, silent.
+- New **camera tracking demo** (`camera-tracking.mp4` / `.gif`): BEFORE stock camera walking vs AFTER True Third-Person
+  Camera walking — close view stays locked behind the character instead of floating high and loosely following.
+- **Free look** section now includes the Rosymorn cliff pan clip (`free-look-pan.mp4` / `.gif`) alongside the two
+  Moonrise Towers look-up stills (stairway updated to the selected "ceiling shot").
+- New **shoulder swap** pair (4K + 1080): over the left shoulder vs over the right shoulder after holding Triangle.
+- **In-game menu screenshots** replaced with native 1920×1080 PNG captures (`menu-global.png`,
+  `menu-close-camera.png`) from a 1080p Remote Play stream — no upscaling or sharpening. (The overlay is not part of
+  PS5 gallery screenshots, and Remote Play tops out at 1080p, so 4K menu captures aren't possible.)
+- README and the GitHub Pages site (https://nnnextra.github.io/ttpc-ps5/) updated with all of the above;
+  `scripts/build_visuals.py` rebuilds every file from the selected captures.
+- Plugin binary unchanged (still reports `TTPC-PS5 v1.08`).
+
+---
+
 # ttpс-ps5 v1.11 — visual tour + GitHub Pages site
 
 - New visual site: **https://nnnextra.github.io/ttpc-ps5/** — hero still, stock-vs-mod comparison, 10-second

@@ -14,29 +14,53 @@ Prefer a web page? There is a visual site with the screenshots and clips at
 
 ## See it in action
 
-**Same save. Same spot. Press Square.** The stock Baldur's Gate 3 camera (left) and True Third-Person Camera
-(right), captured one after the other without moving:
+**Before and after — at the closest the stock camera gets.** Left: Baldur's Gate 3's own camera, zoomed in as far as
+it goes. Right: True Third-Person Camera after holding Square, on the same trail and spot. No trick angles — the stock
+camera simply sits high and can't tilt up.
 
-![Stock camera compared to True Third-Person Camera on the Rosymorn Monastery Trail](docs/visuals/stock-vs-ttpc.jpg)
+![BEFORE: stock camera zoomed in as far as it goes. AFTER: True Third-Person Camera close view on the same trail](docs/visuals/stock-vs-ttpc.jpg)
 
-Press Square again and the normal camera is back. Here is the switch in motion
-([full 1080p60 clip, 10 seconds](docs/visuals/toggle.mp4) — no sound):
+**One button.** Hold **Square** for a moment and the camera drops in behind your character; press it again and the
+stock camera is back. In this clip the mod is on first (AFTER), then one tap returns to the stock camera (BEFORE) —
+no sound:
 
-![Switching between the stock camera and True Third-Person Camera with Square](docs/visuals/toggle.gif)
+![One tap toggles from True Third-Person Camera (AFTER) back to the stock camera (BEFORE)](docs/visuals/toggle.gif)
 
-**Indoors too.** Free look isn't just for vistas — tilt the camera up at the vaulted ceilings and statue knights of
-Moonrise Towers:
+[Full 1080p60 clip, 4 seconds](docs/visuals/toggle.mp4).
+
+**It sticks to your character.** The stock camera floats high and loosely follows; True Third-Person Camera stays
+locked close behind your character while you move. BEFORE: stock camera walking the trail. AFTER: the mod on the same
+kind of walk:
+
+![Camera tracking comparison: BEFORE stock camera walking far above; AFTER True Third-Person Camera locked behind the character](docs/visuals/camera-tracking.gif)
+
+[Full 1080p60 clip, 12 seconds](docs/visuals/camera-tracking.mp4).
+
+**Free look — tilt up and pan around.** Use the right stick to look up at the sky or pan across the valley, outdoors
+and indoors. Here is a pan across the Rosymorn Monastery vista:
+
+![Free look pan across the Rosymorn Monastery vista with True Third-Person Camera](docs/visuals/free-look-pan.gif)
+
+[Full 1080p60 pan clip, 13 seconds, no sound](docs/visuals/free-look-pan.mp4). And indoors, looking up at Moonrise
+Towers:
 
 ![Hera looking up at the vaulted ceiling and statue knights in Moonrise Towers](docs/visuals/moonrise-stairway-1080.jpg)
 
 *Same save: [the vaulted ceiling and Moonrise gates](docs/visuals/moonrise-vault-1080.jpg).*
 
+**Swap shoulders whenever you like.** Hold **Triangle** to flip the camera to the other shoulder — here left and right
+at the same spot:
+
+| Over the left shoulder | Over the right shoulder |
+|---|---|
+| ![True Third-Person Camera over Hera's left shoulder](docs/visuals/shoulder-left-1080.jpg) | ![True Third-Person Camera over Hera's right shoulder](docs/visuals/shoulder-right-1080.jpg) |
+
 **Everything is adjustable in-game.** Hold **L3 + R3** to open the menu; the game ignores the controller while it is
-open, and changes apply instantly:
+open, and changes apply instantly (native 1920×1080 captures):
 
 | Global settings | Close Camera settings |
 |---|---|
-| ![Global settings tab](docs/visuals/menu-global.jpg) | ![Close Camera settings tab](docs/visuals/menu-close-camera.jpg) |
+| ![Global settings tab](docs/visuals/menu-global.png) | ![Close Camera settings tab](docs/visuals/menu-close-camera.png) |
 
 Full-size stills and how they were captured: [docs/visuals](docs/visuals/README.md).
 
@@ -44,6 +68,8 @@ Full-size stills and how they were captured: [docs/visuals](docs/visuals/README.
 
 - **Close third-person view** — press and hold **Square** to move the camera in close behind your character; hold again
   to return to the normal wide view. The game's normal camera is still there whenever you want it.
+- **Sticks to your character** — close view stays locked right behind your character while you move, instead of
+  floating high and loosely following like the stock camera.
 - **Free look** — tilt the camera up and down with the right stick instead of being stuck at the game's fixed angles.
 - **Combat camera** — on your turn it stays close and over the shoulder; while aiming/targeting it pulls back for a
   clear view. Enemy turns use the game's own cameras, then glide smoothly back to you.
