@@ -1,19 +1,14 @@
-# ttpс-ps5 v1.13 — selected visuals, BEFORE/AFTER, walking comparison, native 1080p menu shots
+# ttpс-ps5 v1.14 — comparison labels and Moonrise Towers pan clip
 
-- **BEFORE / AFTER** comparison still: stock camera (BEFORE) and True Third-Person Camera (AFTER) at the same spot on
-  the Rosymorn Monastery Trail.
-- **Close Camera Toggle** clip (`docs/visuals/toggle.mp4` / `.gif`): close view, then the wider view. 4 s, 1080p60,
-  no text overlays, silent.
-- **Walking comparison** (`docs/visuals/walking-comparison.mp4` / `.gif`): stock camera walking, then True Third-Person
-  Camera walking. No text overlays, silent.
-- **Free look**: Rosymorn cliff pan clip (`docs/visuals/free-look-pan.mp4` / `.gif`) and the two Moonrise Towers
-  look-up stills.
-- **Shoulder swap** stills (4K + 1080): over the left shoulder and over the right shoulder at the same spot.
-- **In-game menu** captures replaced with native 1920×1080 PNGs (`docs/visuals/menu-global.png`,
-  `menu-close-camera.png`) from a 1080p Remote Play stream — no upscaling or sharpening. A lossless 4K menu capture is
-  not possible: PS5 gallery screenshots don't include the ShellUI overlay, and Remote Play tops out at 1080p.
-- README, GitHub Pages site and controls list trimmed to what is relevant to the mod; plugin binary unchanged
-  (still reports `TTPC-PS5 v1.08`).
+- The comparison still is labelled **STOCK CAMERA** / **TRUE THIRD-PERSON CAMERA** (no BEFORE/AFTER wording), and the
+  captions say "Left: stock camera. Right: True Third-Person Camera, same spot."
+- **Free Look** now includes the Moonrise Towers interior clip (`docs/visuals/moonrise-pan.mp4` / `.gif` /
+  `moonrise-pan-poster.jpg`, 15 s, 1080p60, silent, no text overlays) above the Moonrise stills. The Rosymorn Monastery
+  Trail pan clip stays as a second clip in the same section.
+- Other files unchanged from v1.13: `toggle.mp4` / `.gif` (Close Camera Toggle, 4 s, no text overlays),
+  `walking-comparison.mp4` / `.gif` (stock camera walking, then True Third-Person Camera walking, no text overlays),
+  shoulder-swap stills, and native 1080p PNG menu captures.
+- Plugin binary unchanged (still reports `TTPC-PS5 v1.08`).
 
 ---
 

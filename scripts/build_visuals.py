@@ -9,10 +9,11 @@ Inputs (not committed; see .gitignore), all under screenshots/:
 
 Outputs (committed in docs/visuals/):
   hero.jpg / hero-1080.jpg                 hero vista (unchanged)
-  stock-vs-ttpc.jpg                        BEFORE (stock camera) vs AFTER (True Third-Person Camera) still, labels only
+  stock-vs-ttpc.jpg                        stock camera vs True Third-Person Camera still, labelled STOCK CAMERA / TRUE THIRD-PERSON CAMERA
   toggle.mp4 / toggle.gif / toggle-poster.jpg   Close Camera Toggle clip, no overlay text, silent
   walking-comparison.mp4 / .gif / -poster.jpg   stock camera walking, then True Third-Person Camera walking, no text
   free-look-pan.mp4 / .gif / -poster.jpg   free-look pan at the Rosymorn cliff, no text, silent
+  moonrise-pan.mp4 / .gif / -poster.jpg    Moonrise Towers interior pan / look-up clip, tone-mapped, no text, silent
   moonrise-vault*.jpg, moonrise-stairway*.jpg     Moonrise look-up stills (stairway from the selected ceiling shot)
   shoulder-left*.jpg, shoulder-right*.jpg  shoulder-swap pair (4K + 1080)
   menu-global.png, menu-close-camera.png   native 1920x1080 captures of the in-game menu (no upscaling)
@@ -92,8 +93,8 @@ def build_comparison():
     canvas = Image.new("RGB", (2560, 720), (8, 8, 10))
     canvas.paste(left, (0, 0))
     canvas.paste(right, (1280, 0))
-    big_label(canvas, "BEFORE", 640, top=24, big_size=80)
-    big_label(canvas, "AFTER", 1280 + 640, top=24, big_size=80)
+    big_label(canvas, "STOCK CAMERA", 640, top=26, big_size=58)
+    big_label(canvas, "TRUE THIRD-PERSON CAMERA", 1280 + 640, top=26, big_size=58)
     ImageDraw.Draw(canvas).rectangle((1277, 0, 1282, 720), fill=(8, 8, 10))
     save_jpeg(canvas, os.path.join(OUT, "stock-vs-ttpc.jpg"), 92)
 
@@ -222,6 +223,22 @@ def build_free_look_pan():
     make_gif(mp4, os.path.join(OUT, "free-look-pan.gif"), start=0.8, dur=4.6, width=640, fps=9, colors=128)
 
 
+def build_moonrise_pan():
+    """Moonrise Towers interior clip (HDR10 gallery recording): tone-map to SDR, silent, no text overlays."""
+    ff = ffmpeg()
+    src = os.path.join(SRC, "sel_moonrise_pan.webm")
+    mp4 = os.path.join(OUT, "moonrise-pan.mp4")
+    vf = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+          "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,"
+          "crop=1920:1080:0:0,eq=saturation=1.12:contrast=1.04")
+    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", src, "-vf", vf,
+                    "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-movflags", "+faststart", "-an", mp4], check=True)
+    print("wrote %-34s %6.1f MB" % (os.path.relpath(mp4, ROOT), os.path.getsize(mp4) / 1e6))
+    poster_from(mp4, os.path.join(OUT, "moonrise-pan-poster.jpg"), 12.2)
+    make_gif(mp4, os.path.join(OUT, "moonrise-pan.gif"), start=8.0, dur=6.4, width=600, fps=8, colors=128)
+
+
 def build_all():
     os.makedirs(OUT, exist_ok=True)
     build_hero()
@@ -231,6 +248,7 @@ def build_all():
     build_toggle()
     build_walking_comparison()
     build_free_look_pan()
+    build_moonrise_pan()
 
 
 if __name__ == "__main__":

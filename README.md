@@ -14,7 +14,7 @@ Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game 
 
 **Stock camera vs True Third-Person Camera.** Same spot on the Rosymorn Monastery Trail.
 
-![BEFORE: stock camera. AFTER: True Third-Person Camera, same spot.](docs/visuals/stock-vs-ttpc.jpg)
+![Left: stock camera. Right: True Third-Person Camera, same spot.](docs/visuals/stock-vs-ttpc.jpg)
 
 **Close Camera Toggle** — close view, then the wider view ([MP4, 4 s](docs/visuals/toggle.mp4)):
 
@@ -25,14 +25,17 @@ Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game 
 
 ![Walking comparison: stock camera, then True Third-Person Camera](docs/visuals/walking-comparison.gif)
 
-**Free look** — a pan at the Rosymorn Monastery Trail ([MP4, 13 s](docs/visuals/free-look-pan.mp4)), and looking up at
-Moonrise Towers:
+**Free look — Moonrise Towers** ([MP4, 15 s](docs/visuals/moonrise-pan.mp4)):
 
-![Free look pan at the Rosymorn Monastery Trail](docs/visuals/free-look-pan.gif)
+![Free look inside Moonrise Towers](docs/visuals/moonrise-pan.gif)
 
 | Moonrise Towers — staircase | Moonrise Towers — ceiling and gates |
 |---|---|
 | ![Hera at the Moonrise Towers staircase, looking up at the ceiling and statue knights](docs/visuals/moonrise-stairway-1080.jpg) | ![Hera looking up at the vaulted ceiling and gates in Moonrise Towers](docs/visuals/moonrise-vault-1080.jpg) |
+
+**Free look — Rosymorn Monastery Trail** ([MP4, 13 s](docs/visuals/free-look-pan.mp4)):
+
+![Free look pan at the Rosymorn Monastery Trail](docs/visuals/free-look-pan.gif)
 
 **Shoulder swap** — left and right shoulder at the same spot:
 
