@@ -210,6 +210,7 @@ typedef struct {
     /* upstream AfterUpdateCameraZoom anchor/floor-clip state (CameraZoomHook.cpp) */
     float floor_clip_eased_zoom;
     int close_enter_zoom_active; /* far->close toggle: ease zoom in from the previous far zoom instead of snapping */
+    float close_enter_blend;     /* 0..1 shoulder/framing blend during the far->close zoom-in (eases horizontal/vertical offsets) */
     float last_locked_anchor[3], eased_anchor[3], idle_pin_anchor[3], cursor_activation_ramp;
     int has_last_locked_anchor, has_eased_anchor, was_cursor_active;
     uint64_t last_cam;
@@ -1863,11 +1864,17 @@ static void apply_close_view_defs(uint64_t singleton, uint32_t cam_flags)
     const float beast_v = eff_beast_vert_push(g_eff_height_ratio);
     const float horiz = (g_cfg.close_horiz + g_run_horiz + planar_h) * (g_flip_horiz ? -1.f : 1.f);
     const float vert = (g_cfg.close_vert + g_crouch_cur + g_run_vert) * g_eff_height_ratio + beast_v + g_elemental_idle + planar_v;
+    /* Far -> close: ease the shoulder/vertical framing offsets in with the zoom so the camera slides sideways to the
+     * shoulder instead of snapping there on the first frame. Normal close view (and after the transition) uses 1. */
+    const float enter_blend = g_cur->close_enter_zoom_active ? ttpc::Clamp(g_cur->close_enter_blend, 0.f, 1.f) : 1.f;
     uint64_t defs[4] = {singleton + DEF_EXP, singleton + DEF_COMBAT, singleton + DEF_ALT, singleton + DEF_B3};
+    const def_baseline *far_bs[4] = {&g_base_defs.exp, &g_base_defs.combat, &g_base_defs.alt, &g_base_defs.b3};
     for (int i = 0; i < 4; ++i) {
+        const float far_h = far_bs[i]->horizOffsetMult;
+        const float far_v = far_bs[i]->vertOffsetMult;
         wrf(defs[i] + DEF_FOV_CLOSE, fov);
-        wrf(defs[i] + DEF_HORIZ_MULT, horiz);
-        wrf(defs[i] + DEF_VERT_MULT, vert);
+        wrf(defs[i] + DEF_HORIZ_MULT, far_h + (horiz - far_h) * enter_blend);
+        wrf(defs[i] + DEF_VERT_MULT, far_v + (vert - far_v) * enter_blend);
     }
     apply_zoom_limits(singleton);
 }
@@ -3317,6 +3324,14 @@ static void pre_update(uint64_t a1, void *ctx)
         prev_ftb = ftb; prev_combat = cf;
     }
     if (g_cur == &g_dummy_slot) return; /* upstream playerId 0: vanilla camera untouched */
+    /* Far -> close transition: advance the framing blend (horizontal/vertical offsets) in lockstep with the zoom
+     * ease. Initialized to 0 on the transition's first frame in the want_view block below, so it stays exactly 0
+     * on the toggle frame and starts easing on the next one. */
+    if (g_cur->close_enter_zoom_active && g_cur->close_enter_blend < 1.f) {
+        const float adt = ttpc::Clamp(pre_dt, 0.f, 0.1f);
+        g_cur->close_enter_blend += (1.f - g_cur->close_enter_blend) * ttpc::ZoomEaseAlpha(adt, ttpc::kCloseEnterZoomEaseTau);
+        if (g_cur->close_enter_blend > 0.995f) g_cur->close_enter_blend = 1.f;
+    }
     /* v0.16: cave hook (inlined UpdateCamera input dispatch) zeroes native ZoomIn/ZoomOut (ids 0x68/0x69)
      * whenever we own zoom/pitch: close view (zoom locked) or pitch unlocked in exploration (upstream
      * HandleCameraInput turns ZoomIn/ZoomOut into pitch on the stick/triggers, zeroing the zoom input). */
@@ -3498,6 +3513,7 @@ static void pre_update(uint64_t a1, void *ctx)
                 if (!(start_zoom > 0.05f && start_zoom < 500.f)) start_zoom = g_cfg.far_zoom;
                 g_cur->floor_clip_eased_zoom = start_zoom;
                 g_cur->close_enter_zoom_active = 1;
+                g_cur->close_enter_blend = 0.f;
                 wrf(cam + CAM_DESIRED_ZOOM, g_cfg.close_zoom);
                 wrf(cam + CAM_CURRENT_ZOOM, g_cfg.close_zoom);
                 g_pitch = rdf(cam + CAM_CURRENT_PITCH);
@@ -3762,6 +3778,7 @@ extern "C" void ttpc_after_zoom_update(unsigned long long cam)
                 if (g_cur->close_enter_zoom_active && fabsf(target_zoom - g_cur->floor_clip_eased_zoom) < 0.01f) {
                     g_cur->floor_clip_eased_zoom = target_zoom;
                     g_cur->close_enter_zoom_active = 0;
+                    g_cur->close_enter_blend = 1.f;
                 }
             }
             /* v1.02: port-side improvement beyond upstream - also keep the close/selector view camera above the
@@ -5028,7 +5045,7 @@ int main(void)
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     g_singleton_slot = g_base + OFF_SINGLETON_SLOT;
-    tlog("=== TTPC-PS5 v1.09 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
+    tlog("=== TTPC-PS5 v1.10 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
          pid, (unsigned long long)g_base, had_cfg ? "yes" : "defaults", g_cfg.close_view, g_cfg.close_zoom, g_cfg.far_zoom,
          g_cfg.close_fov, g_cfg.combat_fov, g_cfg.close_horiz, g_cfg.close_vert, g_cfg.position_lock,
          g_cfg.one_euro_min_cutoff, g_cfg.one_euro_beta, g_cfg.one_euro_d_cutoff);
@@ -5242,7 +5259,7 @@ int main(void)
         }
         tlog("pad: probe done");
     }
-    tlog("=== TTPC-PS5 v1.09 installed (waiting for UpdateCamera)");
-    send_toast("v1.09 loaded", "hold L3+R3 0.6s for menu");
+    tlog("=== TTPC-PS5 v1.10 installed (waiting for UpdateCamera)");
+    send_toast("v1.10 loaded", "hold L3+R3 0.6s for menu");
     return 0;
 }

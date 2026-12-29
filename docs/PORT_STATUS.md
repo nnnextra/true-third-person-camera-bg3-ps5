@@ -2410,3 +2410,24 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   * crash.log unchanged/empty; 60 fps; config log_period restored to 0 and game left in far view at 31.72.
 - Host tests: test_camera_math, test_floor_clip, test_input_remap, test_anchor, test_glide, test_slots,
   test_script_bridge, test_pad_routing, test_preset_manifest, test_installer_ini ALL PASS.
+
+## 2026-12-29 ~21:42: v1.10 - ease shoulder framing during far->close transition (no sideways jump)
+
+- Cause of the remaining far->close sideways jump: the zoom/pitch eased, but `apply_close_view_defs` switched
+  `camHorizontalOffsetMult_64` (and `camVerticalOffsetMult_68`) from the far baseline (exploration 0.0 / 0.8) to the
+  close values (0.50 / 0.79) on the first transition frame, so the camera snapped sideways toward the shoulder while
+  still zoomed out.
+- Fix: `SlotState.close_enter_blend` (0..1) advances with the same `kCloseEnterZoomEaseTau` (0.28 s) while
+  `close_enter_zoom_active` is set; `apply_close_view_defs` now interpolates each definition's HORIZ/VERT mult from
+  its captured far baseline to the close target by that blend, and uses blend 1 outside the transition. FOV continues
+  to interpolate natively from `currentZoomB` (0x58).
+- Live test (PID 538, Shattered Sanctum save, `vanilla_far_camera=1`, `log_period=2`):
+  * far -> close: `defE` horizontal eased `0.00 -> 0.00 -> 0.08 -> 0.12 -> 0.15 -> 0.19 -> ... -> 0.45 -> 0.49 -> 0.50`
+    (vertical `0.80 -> 0.79`) in lockstep with zoom `clipZ 10.00 -> 9.53 -> 8.35 -> 7.77 -> ... -> 1.93 -> 1.90`;
+    root moved continuously alongside `droot`; pitch eased `31.72 -> 8.00`. Close -> far: defE returned to
+    `55.00, 0.00, 0.80`, pitch followed native default `19 -> ... -> 31.72`, zoom `1.90 -> ... -> 10.00`.
+  * far-view free look after the round trip: stick up moved pitch to `4.68` (from 31.72); toggled close/far again to
+    restore far view at pitch 31.72. crash.log 0 bytes, 59.9-60 fps.
+  * Plugin version -> v1.10, installer 1.3; config restored to log_period=0 / close_view=0, camera_state close_view=0;
+    RP stopped. Final plugin dropped in by watcher on next launch (test build PID 538 was the same code with v1.09
+    version strings).

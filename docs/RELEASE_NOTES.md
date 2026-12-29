@@ -1,12 +1,13 @@
 # Release notes
 
-## v1.09 (docs r1.11) — current release
+## v1.10 (docs r1.12) — current release
 
-Plugin version: `TTPC-PS5 v1.09`.
+Plugin version: `TTPC-PS5 v1.10`.
 
-- **Far view → close view transition:** the zoom now eases in smoothly instead of snapping, matching the smooth
-  close-view → far-view zoom-out.
-- **Free look in far view:** the right stick now tilts the camera up/down in far view even with **Use Vanilla Camera
+- **Far view → close view transition:** zoom, pitch and the horizontal/vertical shoulder framing offsets all ease in
+  together, so the camera glides from the centered far view into the over-the-shoulder close view without snapping
+  sideways. Close-view → far-view remains the native smooth zoom-out.
+- **Free look in far view:** the right stick tilts the camera up/down in far view, including with **Use Vanilla Camera
   in Far View** enabled. That option still uses the stock far-camera framing and zoom, and returns to the stock pitch
   when you switch back to far view.
 - Close over-the-shoulder camera, free look, combat camera, presets and in-game settings menu for Baldur's Gate 3 on

@@ -35,7 +35,7 @@
 #include "log.h"
 #include "autoload_ini.h"
 
-#define INSTALLER_VERSION "1.2"
+#define INSTALLER_VERSION "1.3"
 
 #define PLUGIN_PATH   "/data/nexHEN/plugins/ttpc.elf"
 #define WATCH_PATH    "/data/nexHEN/payloads/ttpc_watch.elf"
@@ -329,7 +329,7 @@ int main(int argc, char const *argv[])
     /* start a fresh install log */
     unlink("/data/ttpc/install.log");
     overlay_log_init();
-    LOG_INFO("TTPC installer %s (plugin TTPC-PS5 v1.09, docs r1.11)", INSTALLER_VERSION);
+    LOG_INFO("TTPC installer %s (plugin TTPC-PS5 v1.10, docs r1.12)", INSTALLER_VERSION);
     LOG_INFO("pid=%d embedded: plugin=%zu watch=%zu overlay_host=%zu rows=%zu presets=%zu",
              (int)self, emb_size(emb_plugin_start, emb_plugin_end),
              emb_size(emb_watch_start, emb_watch_end),
