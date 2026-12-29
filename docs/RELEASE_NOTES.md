@@ -1,3 +1,18 @@
+# ttpс-ps5 v1.11 — visual tour + GitHub Pages site
+
+- New visual site: **https://nnnextra.github.io/ttpc-ps5/** — hero still, stock-vs-mod comparison, 10-second
+  camera-toggle clip (MP4 + GIF), in-game menu tabs, Moonrise Towers look-up stills, install steps and controls on one
+  page.
+- README opens with a "See it in action" section: the same-spot stock camera vs True Third-Person Camera comparison,
+  the Square toggle clip/GIF, indoor look-up stills and the in-game menu.
+- Visual assets live in `docs/visuals/`; capture and processing helpers are in `scripts/visuals.py` (PS5 gallery JXR →
+  tone-mapped SDR, Remote Play frames) and `scripts/build_visuals.py` (rebuilds every published visual).
+- README troubleshooting now notes that while the in-game menu overlay is running it owns **L3 + R3**, so BG3 Photo
+  Mode does not open on that chord; unload the overlay to hand L3 + R3 back to the game.
+- Plugin binary unchanged (still reports `TTPC-PS5 v1.08`).
+
+---
+
 # ttpс-ps5 v1.10 — plain-language docs + standalone package repositories
 
 - The main README is rewritten for players first: what the mod does in plain words, what you need, step-by-step
