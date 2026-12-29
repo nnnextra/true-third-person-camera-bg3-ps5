@@ -1,23 +1,12 @@
 # Release notes
 
-## v1.10 — documentation update
+## v1.10 — current release
 
-Plugin binary unchanged (reports `TTPC-PS5 v1.08`).
+Plugin version: `TTPC-PS5 v1.08`.
 
-- Player-first README: what it does, requirements, install, controls, in-game menu, troubleshooting and known limitations.
+- Close over-the-shoulder camera, free look, combat camera, presets and in-game settings menu for Baldur's Gate 3 on
+  PS5 (`PPSA14002 v01.800.905`).
+- Player README with requirements, install, controls, menu, troubleshooting and known limitations.
 - Reusable packages published separately: shellui-mod-menu, ps5-mod-kit, bg3-ps5-camera.
 
-## v1.09 — developer resources
-
-Plugin binary unchanged (reports `TTPC-PS5 v1.08`).
-
-- `docs/DEVELOPER_GUIDE.md` and two small examples: a buildable camera-logging plugin and a minimal menu layout.
-
-## v1.08 — package cleanup
-
-- Extracted shared helpers and the BG3 camera module (`bg3-ps5-camera`) into reusable packages. No behaviour change.
-
-## v1.07 — renamed to ttpс-ps5
-
-- Renamed files and folders to `ttpc` (`ttpc.elf`, `/data/ttpc`, overlay files).
-- Existing `/data/ttc` config, settings and presets are migrated automatically on first start.
+Install and controls: https://github.com/nnnextra/true-third-person-camera-bg3-ps5#readme
