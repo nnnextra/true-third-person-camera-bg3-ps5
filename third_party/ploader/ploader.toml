@@ -1,0 +1,17 @@
+[loader]
+timeout_s = 60
+expose_data = true
+
+[[plugin]]
+title = "CUSA00000"
+path = "example.sprx"
+delay_ms = 1000
+inject = true
+blocking = false
+
+[[plugin]]
+title = "PPSA00000"
+path = "example.prx"
+delay_ms = 1000
+inject = true
+blocking = false

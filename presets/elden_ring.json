@@ -1,0 +1,21 @@
+{
+ "name": "elden_ring",
+ "preset": {
+  "ZoomToggleCloseValue": 3.5,
+  "ZoomToggleCloseFOV": 52.0,
+  "ZoomToggleRunningFOVIncrease": 4.0,
+  "ZoomToggleCloseHorizontalOffset": 0.0,
+  "ZoomToggleCloseVerticalOffset": 0.8,
+  "ZoomToggleCrouchVerticalOffset": -0.17,
+  "ZoomToggleRunningZoomIncrease": 0.5,
+  "ZoomToggleRunningHorizontalOffsetIncrease": 0.0,
+  "ZoomToggleRunningVerticalOffsetIncrease": 0.0,
+  "ZoomToggleSelectorCloseValue": 2.9,
+  "ZoomToggleCombatFOV": 40.0,
+  "ZoomToggleCastMinZoom": 5.0,
+  "ZoomToggleCombatActionFOV": 50.0,
+  "ZoomToggleCombatActionZoom": 5.0,
+  "ZoomToggleFarValue": 10.0,
+  "ZoomToggleFarFOV": 55.0
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "name": "witcher3",
+ "preset": {
+  "ZoomToggleCloseValue": 2.4,
+  "ZoomToggleCloseFOV": 48.0,
+  "ZoomToggleRunningFOVIncrease": 4.0,
+  "ZoomToggleCloseHorizontalOffset": 0.8,
+  "ZoomToggleCloseVerticalOffset": 0.69,
+  "ZoomToggleCrouchVerticalOffset": -0.175,
+  "ZoomToggleRunningZoomIncrease": 0.2,
+  "ZoomToggleRunningHorizontalOffsetIncrease": -0.1,
+  "ZoomToggleRunningVerticalOffsetIncrease": 0.0,
+  "ZoomToggleSelectorCloseValue": 2.9,
+  "ZoomToggleCombatFOV": 40.0,
+  "ZoomToggleCastMinZoom": 5.0,
+  "ZoomToggleCombatActionFOV": 50.0,
+  "ZoomToggleCombatActionZoom": 5.0,
+  "ZoomToggleFarValue": 10.0,
+  "ZoomToggleFarFOV": 55.0
+ }
+}

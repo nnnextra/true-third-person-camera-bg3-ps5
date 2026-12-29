@@ -1,0 +1,21 @@
+{
+ "name": "avatar",
+ "preset": {
+  "ZoomToggleCloseValue": 2.5,
+  "ZoomToggleCloseFOV": 44.0,
+  "ZoomToggleRunningFOVIncrease": 4.0,
+  "ZoomToggleCloseHorizontalOffset": 0.55,
+  "ZoomToggleCloseVerticalOffset": 0.74,
+  "ZoomToggleCrouchVerticalOffset": -0.17,
+  "ZoomToggleRunningZoomIncrease": 0.3,
+  "ZoomToggleRunningHorizontalOffsetIncrease": -0.15,
+  "ZoomToggleRunningVerticalOffsetIncrease": 0.0,
+  "ZoomToggleSelectorCloseValue": 2.9,
+  "ZoomToggleCombatFOV": 40.0,
+  "ZoomToggleCastMinZoom": 5.0,
+  "ZoomToggleCombatActionFOV": 50.0,
+  "ZoomToggleCombatActionZoom": 5.0,
+  "ZoomToggleFarValue": 10.0,
+  "ZoomToggleFarFOV": 55.0
+ }
+}

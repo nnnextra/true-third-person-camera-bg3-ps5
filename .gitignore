@@ -1,0 +1,26 @@
+# local development captures / logs (not part of the release source)
+/logs/
+/screenshots/
+# local test sample of game code + compiled host-test binaries
+/host_tests/fn_38e1000.bin
+/host_tests/test_anchor
+/host_tests/test_camera_math
+/host_tests/test_floor_clip
+/host_tests/test_glide
+/host_tests/test_input_remap
+/host_tests/test_preset_manifest
+/host_tests/test_slots
+/host_tests/test_script_bridge
+/host_tests/test_pad_routing
+/host_tests/test_hook_38e1210
+/host_tests/test_hook_stub
+# build outputs (built by scripts; release tarballs attached to GitHub Releases)
+/dist/
+/shellui_overlay/bin/
+/host_loader/bin/
+/packages/shellui-mod-menu/overlay/bin/
+/packages/shellui-mod-menu/host_loader/bin/
+/ps5/*/build/
+__pycache__/
+*.pyc
+.DS_Store

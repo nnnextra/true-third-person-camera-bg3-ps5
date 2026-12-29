@@ -1,0 +1,58 @@
+/*
+ * TTPC-PS5 probe v4 (pure page-protection check, no memory reads of .text).
+ * Logs kernel_get_vmem_protection() for representative eboot pages + /proc-like maps via sysctl
+ * so we can see whether FSELF+NOXO gave .text R/W (prot 7), RX (5) or left it XO (4).
+ */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <ps5/kernel.h>
+#include <ps5/klog.h>
+
+static int g_fd = -1;
+static void plog(const char *fmt, ...)
+{
+    char line[512]; va_list ap; int n;
+    va_start(ap, fmt); n = vsnprintf(line, sizeof(line), fmt, ap); va_end(ap);
+    if (n <= 0) return;
+    if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
+    klog_printf("[ttc-probe] %.*s\n", n, line);
+    if (g_fd >= 0) { (void)write(g_fd, line, (size_t)n); (void)write(g_fd, "\n", 1); }
+}
+
+int main(void)
+{
+    const int pid = (int)getpid();
+    mkdir("/data/ttc", 0777);
+    g_fd = open("/data/ttc/probe4.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    plog("=== ttcp_probe v4 start pid=%d", pid);
+
+    uint32_t handle = 0; uint64_t base = 0;
+    if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
+        base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
+    plog("eboot base=%#llx", (unsigned long long)base);
+    if (base < 0x10000ULL) return 1;
+
+    const uint64_t pages[] = { 0x0ULL, 0x4000ULL, 0x100000ULL, 0x1000000ULL, 0x3800000ULL, 0x38B2000ULL, 0x6E50000ULL, 0x6E54000ULL, 0x85EC000ULL, 0x88EC000ULL, 0x8BF5000ULL };
+    for (unsigned i = 0; i < sizeof(pages)/sizeof(pages[0]); ++i) {
+        uint64_t va = base + pages[i];
+        int prot = kernel_get_vmem_protection(pid, (intptr_t)va, 0x1000);
+        plog("page +%#07llx (%#llx): prot=%d", (unsigned long long)pages[i], (unsigned long long)va, prot);
+    }
+    /* try upgrading one text page and read protection back (no memory access) */
+    uint64_t tva = base + 0x38B2000ULL;
+    int kr = kernel_set_vmem_protection(pid, (intptr_t)tva, 0x1000, 7);
+    int ke = errno;
+    int prot_after = kernel_get_vmem_protection(pid, (intptr_t)tva, 0x1000);
+    plog("kernel_set_vmem_protection(+0x38b2000 -> 7): ret=%d errno=%d prot_after=%d", kr, ke, prot_after);
+
+    plog("=== ttcp_probe v4 done");
+    if (g_fd >= 0) close(g_fd);
+    return 0;
+}

@@ -1,0 +1,45 @@
+# ttc-ps5 v1.06 — release notes
+
+PS5 port of **True Third-Person Camera** (BG3 PC mod, Nexus 23959, Relysia, GPL-3.0-or-later) for
+`PPSA14002` v01.800.905 on jailbroken PS5 (verified on firmware 14.42).
+
+## Contents
+
+- `dist/ttcp.elf` — game plugin (inject into the running game via nexHEN or any ELF injector).
+- `host_loader/bin/ttc_overlay_host.elf` — ShellUI host loader embedding the in-game menu payload (GPL-3.0,
+  derived from ps5-new-overlay).
+- `shellui_overlay/rows.json` — in-game menu layout (40 rows, 4 tabs); copy to `/data/ttc/overlay/rows.json`.
+- `presets/*.json` — PC-compatible camera presets; copy to `/data/ttc/presets/`.
+- Source: `ps5/`, `core/`, `shellui_overlay/`, `host_loader/`, `scripts/`, `tools/`, `host_tests/`, `docs/`.
+
+## Highlights
+
+- Close over-the-shoulder camera + far/selector/combat-action camera modes mirroring the PC mod, with
+  One-Euro position lock, pitch unlock, running FOV/zoom ramp, character switch glide, combat intro/action
+  camera bypass + 0.55 s resume glide, FTB/combat auto-detection, wild-shape height/zoom table (all 15 forms).
+- **Real floor clipping** (close and far view) via the game's native camera physics sweep (PS5 `GetFloorLevel`
+  equivalent), iterative AdjustCameraZoomForPitch loop; **close up-look cap** default -45° (`close_pitch_min_deg`).
+- **In-game ShellUI menu** (L3+R3 hold): 4 tabs, 40 rows (MCM settings + port options), preset picker, optional
+  view-mode popup (default off), controller capture lease with heartbeat watchdog, clean unload/reload.
+- **R3 hold fallback menu** (19 rows, kernel toast) when ShellUI menu is not running.
+- Settings/presets hot-reload from `/data/ttc/settings.json`, `config.txt`, `active_preset.txt`, `presets/`;
+  web settings panel in `scripts/ttcp_settings_ui.py`.
+- Logging is asynchronous with low default volume (`log_period=0`, event logs + 1/s frame stats only).
+
+## Fixes since v0.9x
+
+- v0.98-v1.01: decoded native camera query helper (0x38c3bd0) and wired a real floor query into far-view
+  AdjustCameraZoomForPitch; respects native collision-limited zoom and re-queries per step.
+- v1.02-v1.06: floor clip extended to close view; 0x15c position-zoom write; query always starts above camera and
+  character; rotation-vector sanity check fixed (L2 norm) so the clip applies at every yaw (fixes forward/back jump
+  while swivelling at the up-look cap).
+- v1.04-v1.05: close up-look cap (-45° default), overlay idle-fade disabled (menu stays open), optional view-mode
+  popup (default off), overlay heartbeat/stale-lease watchdog, autoStatus2 log noise removed, config log_period=0.
+- v0.94-v0.97: FTB 1->0 debounce, action-window recenter, real-controller pad index, R3 manifest presets, port
+  options moved into the in-game overlay.
+
+## Verified / limitations
+
+See `docs/VERIFY_CHECKLIST.md` and `docs/FUTURE_CONSIDERATIONS.md`. Not verifiable here: Lv10+ druid forms, planar
+ally summons (detection inactive on PS5), Steeped in Bliss status; two-controller split-screen. Combat-intro hold
+option is inactive/default off; enemy-turn camera selection is stock.

@@ -1,0 +1,21 @@
+{
+ "name": "rdr2",
+ "preset": {
+  "ZoomToggleCloseValue": 2.2,
+  "ZoomToggleCloseFOV": 44.0,
+  "ZoomToggleRunningFOVIncrease": 5.0,
+  "ZoomToggleCloseHorizontalOffset": 0.62,
+  "ZoomToggleCloseVerticalOffset": 0.785,
+  "ZoomToggleCrouchVerticalOffset": -0.2,
+  "ZoomToggleRunningZoomIncrease": 0.3,
+  "ZoomToggleRunningHorizontalOffsetIncrease": 0.0,
+  "ZoomToggleRunningVerticalOffsetIncrease": -0.03,
+  "ZoomToggleSelectorCloseValue": 2.9,
+  "ZoomToggleCombatFOV": 40.0,
+  "ZoomToggleCastMinZoom": 5.0,
+  "ZoomToggleCombatActionFOV": 50.0,
+  "ZoomToggleCombatActionZoom": 5.0,
+  "ZoomToggleFarValue": 10.0,
+  "ZoomToggleFarFOV": 55.0
+ }
+}

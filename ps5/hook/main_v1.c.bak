@@ -1,0 +1,134 @@
+/*
+ * TTPC-PS5 hook test v1: detour UpdateCamera candidate (eboot VA 0x38b22d0) and log camera state.
+ *
+ * Entry-patch strategy (no ±2GB constraint):
+ *   entry bytes (12): 55 48 89 e5 41 57 41 56 41 55 41 54   (push rbp; mov rbp,rsp; push r15..r12)
+ *   -> 48 B8 <imm64 hook_update_camera> FF E0               (mov rax, hook; jmp rax)
+ *   trampoline (in our own .bss, made executable): saved 12 bytes + mov rax, entry+12; jmp rax
+ * hook: calls trampoline(a1,a2,a3,ctx) = original UpdateCamera, then logs ctx/camera fields.
+ * Text page gets prot=7 via kernel_set_vmem_protection (proved by probe5).
+ */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+#include <ps5/kernel.h>
+#include <ps5/klog.h>
+
+#define OFF_UPDATE_CAMERA 0x38B22D0ULL
+
+static int g_fd = -1;
+static uint64_t g_base = 0;
+static uint64_t g_tramp_addr = 0;
+static volatile uint64_t g_calls = 0;
+
+static unsigned char g_tramp[256] __attribute__((aligned(64)));
+
+static void hlog(const char *fmt, ...)
+{
+    char line[768];
+    va_list ap;
+    int n;
+    va_start(ap, fmt);
+    n = vsnprintf(line, sizeof(line), fmt, ap);
+    va_end(ap);
+    if (n <= 0) return;
+    if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
+    klog_printf("[ttc-hook] %.*s\n", n, line);
+    if (g_fd >= 0) {
+        (void)write(g_fd, line, (size_t)n);
+        (void)write(g_fd, "\n", 1);
+    }
+}
+
+typedef void (*update_cam_fn)(uint64_t, uint64_t, uint64_t, void *);
+
+static void hook_update_camera(uint64_t a1, uint64_t a2, uint64_t a3, void *ctx)
+{
+    ((update_cam_fn)g_tramp_addr)(a1, a2, a3, ctx);
+
+    uint64_t n = __sync_add_and_fetch(&g_calls, 1);
+    if (n <= 6 || (n % 600) == 0) {
+        void *player = 0, *cam = 0;
+        uint32_t flags = 0;
+        float zoom = 0, pitch = 0, dz = 0, root[3] = {0, 0, 0}, dest[3] = {0, 0, 0}, rot[3] = {0, 0, 0};
+        int16_t pid = -1;
+        if (ctx) {
+            memcpy(&player, (char *)ctx + 0x10, 8);
+            memcpy(&cam, (char *)ctx + 0x30, 8);
+        }
+        if (player)
+            memcpy(&pid, (char *)player + 0x38, 2);
+        if (cam) {
+            memcpy(&flags, (char *)cam + 0xA8, 4);
+            memcpy(&zoom, (char *)cam + 0x160, 4);
+            memcpy(&pitch, (char *)cam + 0x164, 4);
+            memcpy(&dz, (char *)cam + 0x5C, 4);
+            memcpy(root, (char *)cam + 0x18, 12);
+            memcpy(dest, (char *)cam + 0x24, 12);
+            memcpy(rot, (char *)cam + 0x70, 12);
+        }
+        hlog("call #%llu ctx=%p player=%p pid=%d cam=%p flags=%#x zoom160=%.3f pitch164=%.3f desiredZoom=%.3f root=(%.2f,%.2f,%.2f) dest=(%.2f,%.2f,%.2f) rot=(%.3f,%.3f,%.3f)",
+             (unsigned long long)n, ctx, player, (int)pid, cam, flags, zoom, pitch, dz,
+             root[0], root[1], root[2], dest[0], dest[1], dest[2], rot[0], rot[1], rot[2]);
+    }
+}
+
+static void emit_abs_jmp(unsigned char *p, uint64_t target)
+{
+    /* 48 B8 <imm64> FF E0 : mov rax, target ; jmp rax */
+    p[0] = 0x48; p[1] = 0xB8;
+    memcpy(p + 2, &target, 8);
+    p[10] = 0xFF; p[11] = 0xE0;
+}
+
+int main(void)
+{
+    const int pid = (int)getpid();
+    mkdir("/data/ttc", 0777);
+    g_fd = open("/data/ttc/hook.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+
+    uint32_t handle = 0;
+    if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
+        g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
+    hlog("=== ttcp_hook v1 start pid=%d base=%#llx", pid, (unsigned long long)g_base);
+    if (g_base < 0x10000ULL) return 1;
+
+    uint64_t entry = g_base + OFF_UPDATE_CAMERA;
+    uint64_t epage = entry & ~0xFFFULL;
+    static const unsigned char expect[12] = {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54};
+    int prot0 = kernel_get_vmem_protection(pid, (intptr_t)epage, 0x1000);
+    int kr = kernel_set_vmem_protection(pid, (intptr_t)epage, 0x1000, 7);
+    int prot1 = kernel_get_vmem_protection(pid, (intptr_t)epage, 0x1000);
+    hlog("entry %#llx prot %d -> set(7) ret=%d prot_after=%d", (unsigned long long)entry, prot0, kr, prot1);
+    if (memcmp((const void *)entry, expect, 12) != 0) {
+        hlog("entry bytes mismatch - aborting");
+        return 1;
+    }
+
+    /* trampoline in our own .bss, made executable */
+    memcpy(g_tramp, expect, 12);
+    emit_abs_jmp(g_tramp + 12, entry + 12);
+    g_tramp_addr = (uint64_t)g_tramp;
+    uint64_t tpage = g_tramp_addr & ~0xFFFULL;
+    int tk = kernel_set_vmem_protection(pid, (intptr_t)tpage, 0x1000, 7);
+    int tprot = kernel_get_vmem_protection(pid, (intptr_t)tpage, 0x1000);
+    hlog("trampoline @ %#llx prot set(7) ret=%d prot=%d", (unsigned long long)g_tramp_addr, tk, tprot);
+
+    /* patch entry -> mov rax, hook ; jmp rax */
+    unsigned char patch[12];
+    emit_abs_jmp(patch, (uint64_t)&hook_update_camera);
+    memcpy((void *)entry, patch, 12);
+    __builtin___clear_cache((char *)entry, (char *)entry + 12);
+    unsigned char back[12];
+    memcpy(back, (const void *)entry, 12);
+    hlog("patched entry -> hook %p (readback %02x %02x .. %02x %02x)", (void *)&hook_update_camera, back[0], back[1], back[10], back[11]);
+    hlog("=== ttcp_hook v1 installed, waiting for UpdateCamera calls (g_fd left open)");
+    return 0;
+}

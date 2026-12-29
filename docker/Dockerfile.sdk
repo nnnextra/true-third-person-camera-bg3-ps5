@@ -1,0 +1,39 @@
+# Reproducible Linux/x86-64 build environment for PS5 payloads (ELF) and plugins (PRX).
+# Used from macOS/arm64 via Docker Desktop (Rosetta emulation) — see scripts/sdk-build.sh.
+#
+# Builds ps5-payload-sdk from a pinned commit with the clang-18 / lld-18 toolchain that
+# the PS5 payload-elfldr chain is known to accept (do not upgrade to clang 19+ here).
+FROM --platform=linux/amd64 ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        bash \
+        binutils \
+        ca-certificates \
+        clang-18 \
+        cmake \
+        file \
+        git \
+        lld-18 \
+        llvm-18 \
+        make \
+        python3 \
+        python3-pyelftools \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pinned ps5-payload-sdk commit (master as of 2026-12-27; newer than v0.50 which
+# lacks 14.23+ support according to kstuff-ng's build notes).
+ARG SDK_REPO=https://github.com/ps5-payload-dev/sdk.git
+ARG SDK_COMMIT=ca939c8d983adfce23df9d58d803695452424e3b
+
+RUN git clone "$SDK_REPO" /src/sdk \
+    && cd /src/sdk \
+    && git checkout "$SDK_COMMIT" \
+    && make DESTDIR=/opt/ps5-payload-sdk install \
+    && git rev-parse HEAD > /opt/ps5-payload-sdk/SDK_COMMIT \
+    && rm -rf /src/sdk
+
+ENV PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
+ENV PATH=/opt/ps5-payload-sdk/bin:$PATH
+
+WORKDIR /work
