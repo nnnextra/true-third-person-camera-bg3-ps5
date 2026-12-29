@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>True Third-Person Camera for Baldur's Gate 3 on PS5</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313110e'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23f2b441'/%3E%3C/svg%3E">
 <meta name="description" content="A close, over-the-shoulder camera for Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game settings menu.">
 <meta property="og:title" content="True Third-Person Camera for Baldur's Gate 3 on PS5">
 <meta property="og:description" content="Close over-the-shoulder camera, free look, combat camera, presets and an in-game settings menu for Baldur's Gate 3 on PS5.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="visuals/stock-vs-ttpc.jpg">
+<meta property="og:url" content="https://nnnextra.github.io/true-third-person-camera-bg3-ps5/">
+<meta property="og:image" content="https://nnnextra.github.io/true-third-person-camera-bg3-ps5/visuals/stock-vs-ttpc.jpg">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
     --bg: #13110e;
@@ -185,7 +190,7 @@
   <h2>Walking: Stock Camera vs True Third-Person Camera</h2>
   <p class="sub">Stock camera, then True Third-Person Camera.</p>
   <figure class="frame">
-    <video controls autoplay loop muted playsinline preload="metadata" poster="visuals/walking-comparison-poster.jpg" width="1920" height="1080" aria-label="Walking comparison: stock camera, then True Third-Person Camera">
+    <video controls muted playsinline preload="none" poster="visuals/walking-comparison-poster.jpg" width="1920" height="1080" aria-label="Walking comparison: stock camera, then True Third-Person Camera">
       <source src="visuals/walking-comparison.mp4" type="video/mp4">
       Your browser can't play this video. <a href="visuals/walking-comparison.mp4">Download the MP4</a> or view the <a href="visuals/walking-comparison.gif">GIF preview</a>.
     </video>
@@ -197,7 +202,7 @@
   <h2>Free Look</h2>
   <h3 class="subhead">Moonrise Towers</h3>
   <figure class="frame">
-    <video controls autoplay loop muted playsinline preload="metadata" poster="visuals/moonrise-pan-poster.jpg" width="1920" height="1080" aria-label="Free look inside Moonrise Towers: Hera walks in, pans around and looks up at the arched ceiling">
+    <video controls muted playsinline preload="none" poster="visuals/moonrise-pan-poster.jpg" width="1920" height="1080" aria-label="Free look inside Moonrise Towers: Hera walks in, pans around and looks up at the arched ceiling">
       <source src="visuals/moonrise-pan.mp4" type="video/mp4">
       Your browser can't play this video. <a href="visuals/moonrise-pan.mp4">Download the MP4</a> or view the <a href="visuals/moonrise-pan.gif">GIF preview</a>.
     </video>
@@ -215,7 +220,7 @@
   </div>
   <h3 class="subhead">Rosymorn Monastery Trail</h3>
   <figure class="frame">
-    <video controls autoplay loop muted playsinline preload="metadata" poster="visuals/free-look-pan-poster.jpg" width="1920" height="1080" aria-label="Free look pan at the Rosymorn Monastery Trail">
+    <video controls muted playsinline preload="none" poster="visuals/free-look-pan-poster.jpg" width="1920" height="1080" aria-label="Free look pan at the Rosymorn Monastery Trail">
       <source src="visuals/free-look-pan.mp4" type="video/mp4">
       Your browser can't play this video. <a href="visuals/free-look-pan.mp4">Download the MP4</a> or view the <a href="visuals/free-look-pan.gif">GIF preview</a>.
     </video>
@@ -259,9 +264,9 @@
     <li>Close over-the-shoulder camera, with the normal wider view one press away.</li>
     <li>Free look: the right stick turns the camera and tilts it up and down.</li>
     <li>Combat camera: stays close on your turn, pulls back while aiming or casting, and returns afterwards. Enemy turns use the game's cameras.</li>
-    <li>Switches automatically for turn-based mode and combat; height and zoom adjust for all 15 wild-shape forms; works while walking, running, crouching or at camp.</li>
+    <li>Switches automatically for turn-based mode and combat. The height/zoom table covers all 15 wild-shape forms (higher-level forms are not yet verified on PS5); works while walking, running, crouching or at camp.</li>
     <li>Floor clipping using the game's floor height, so the camera stays above the ground when you look up; close view stops at −45°.</li>
-    <li>Nine built-in camera presets plus custom presets.</li>
+    <li>Eight built-in camera presets (Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2, Elden Ring, Batman: Arkham Knight, Avatar, Split Screen) plus custom presets.</li>
     <li>In-game settings menu (40 options, 4 tabs) and a simple hold-<kbd>R3</kbd> fallback menu if the overlay isn't installed.</li>
     <li>Shoulder swap, FOV, offsets, zoom limits, sensitivity, L2/R2 pitch remap and other options.</li>
   </ul>
@@ -276,7 +281,7 @@
         <li>Copy <code>dist/ttpc.elf</code> to <code>/data/nexHEN/plugins/ttpc.elf</code> on the PS5.</li>
         <li>Copy <code>packages/shellui-mod-menu/overlay/rows.json</code> to <code>/data/ttpc/overlay/rows.json</code>.</li>
         <li>Optional: copy <code>presets/*.json</code> to <code>/data/ttpc/presets/</code>.</li>
-        <li>Start the game, load a save, and inject the plugin (with nexHEN: <code>python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf</code>).</li>
+        <li>Start the game, load a save, and inject the plugin (with nexHEN: <code>python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf</code>; set <code>TTC_PS5_IP</code> to your console's IP).</li>
         <li>For the in-game menu, launch <code>ttpc_overlay_host.elf</code> with your ShellUI ELF loader while the game is running.</li>
         <li>Play. Controls are listed below.</li>
       </ol>
@@ -318,7 +323,7 @@
     <div class="card"><h3>L3 + R3 menu doesn't open</h3><p>The optional <code>ttpc_overlay_host.elf</code> must be running in the PS5 system shell. Without it, hold <kbd>R3</kbd> for the fallback menu. Overlay log: <code>/data/ttpc/overlay.log</code>.</p></div>
     <div class="card"><h3>Controller not responding</h3><p>The mod releases the controller about 6 seconds after the menu stops responding. To unload the overlay manually, create <code>/system_tmp/ttpc_overlay_unload</code>, or restart the game.</p></div>
   </div>
-  <p class="note">Not yet verified on PS5: high-level druid wild shapes (Lv10+), planar ally summons, the "Steeped in Bliss" status and two-controller split-screen. Enemy-turn camera moves and the "Commence Battle!" intro use the game's camera. PC-only extras don't apply. Details: <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#known-limitations">Known limitations</a>.</p>
+  <p class="note">Not yet verified on PS5: high-level druid wild shapes (Lv10+), planar ally summons, the "Steeped in Bliss" status and two-controller split-screen. Tiny or very large wild-shape forms can also put the close camera inside the character at the default close zoom (observed with cat and polar bear), especially near walls or when looking up. Enemy-turn camera moves and the "Commence Battle!" intro use the game's camera. PC-only extras don't apply. Details: <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#known-limitations">Known limitations</a>.</p>
 </section>
 
 <section id="modders" class="wrap">
@@ -344,7 +349,7 @@
 
 <footer>
   <div class="wrap">
-    <p><strong>Credits &amp; license.</strong> GPL-3.0-or-later. Derived from <a href="https://github.com/TheRelysia/BG3-True-Third-Person-Camera">True Third-Person Camera</a> by Relysia (GPL-3.0), building on <a href="https://github.com/ersh1/BG3_NativeCameraTweaks">Native Camera Tweaks</a> by Ershin (GPL-3.0). The ShellUI host loader derives from <a href="https://github.com/smoxa/ps5-new-overlay">ps5-new-overlay</a> (GPL-3.0, smoxa / John Tornblom). Full attribution: <code>THIRD_PARTY_NOTICES.md</code> and <code>COPYING</code> in the repo.</p>
+    <p><strong>Credits &amp; license.</strong> GPL-3.0-or-later. Derived from <a href="https://www.nexusmods.com/baldursgate3/mods/23959">True Third-Person Camera</a> by Relysia (GPL-3.0; <a href="https://github.com/TheRelysia/BG3-True-Third-Person-Camera">source</a>), building on <a href="https://github.com/ersh1/BG3_NativeCameraTweaks">Native Camera Tweaks</a> by Ershin (GPL-3.0). The ShellUI host loader derives from <a href="https://github.com/smoxa/ps5-new-overlay">ps5-new-overlay</a> (GPL-3.0, smoxa / John Tornblom). Full attribution: <code>THIRD_PARTY_NOTICES.md</code> and <code>COPYING</code> in the repo.</p>
     <p>No game files are included. Baldur's Gate 3 and related trademarks and game content belong to their owners. Unofficial fan project, not affiliated with or endorsed by Larian.</p>
     <p><a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5">Source and releases on GitHub</a></p>
   </div>

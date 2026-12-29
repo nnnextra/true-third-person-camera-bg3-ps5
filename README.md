@@ -57,12 +57,12 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 - Free look: the right stick turns the camera and tilts it up and down.
 - Combat camera: stays close on your turn, pulls back while aiming or casting, and returns afterwards. Enemy turns
   use the game's cameras.
-- Switches automatically for turn-based mode and combat; height and zoom adjust for all 15 wild-shape forms; works
-  while walking, running, crouching or at camp.
+- Switches automatically for turn-based mode and combat. The height/zoom table covers all 15 wild-shape forms
+  (higher-level forms are not yet verified on PS5); works while walking, running, crouching or at camp.
 - Floor clipping using the game's floor height, so the camera stays above the ground when you look up; close view
   stops at -45°.
-- Nine built-in camera presets, plus custom presets: Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2,
-  Elden Ring, Batman: Arkham Knight, Avatar, Split Screen and Wide Angle.
+- Eight built-in camera presets, plus custom presets: Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2,
+  Elden Ring, Batman: Arkham Knight, Avatar and Split Screen.
 - In-game settings menu: 4 tabs, 40 options, presets and instant apply. A simple hold-R3 fallback menu is available if
   the overlay isn't installed.
 - Shoulder swap, FOV, offsets, zoom limits, sensitivity, L2/R2 pitch remap and other options.
@@ -160,6 +160,8 @@ There is also an optional web panel (`scripts/ttpc_settings_ui.py`) for editing 
 - Not yet testable with the saves available here: high-level druid wild shapes (Lv10+), planar ally summons (their
   auto-detection is inactive on PS5), and the "Steeped in Bliss" status effect; two-controller split-screen. These are
   coded but unverified — if you have the saves, feedback is welcome!
+- Tiny or very large wild-shape forms can put the close camera inside the character at the default close zoom
+  (observed with cat and polar bear), especially near walls or when looking up.
 - The "Commence Battle!" combat intro is still the game's own cinematic (an optional experimental setting exists but
   is inactive); the camera then smoothly returns to you.
 - Enemy turn camera moves are the game's stock behaviour.
@@ -195,7 +197,7 @@ true-third-person-camera-bg3-ps5/   (you are here)
 ├── host_tests/                unit tests (run with any C++17 compiler)
 ├── scripts/                   build / deploy / web settings panel helpers
 ├── docs/                      developer guide, release notes, evidence log, verification checklist
-├── presets/                   the nine built-in camera presets
+├── presets/                   the eight built-in camera presets
 └── third_party/               third-party sources (GPL-3.0 notices in THIRD_PARTY_NOTICES.md)
 ```
 
