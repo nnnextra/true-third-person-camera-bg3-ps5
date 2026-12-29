@@ -1,3 +1,16 @@
+# ttpс-ps5 v1.09 — developer resources release
+
+Plugin binary unchanged from v1.08 (still reports `TTPC-PS5 v1.08`); this release adds the community/developer material:
+- `docs/DEVELOPER_GUIDE.md` — build and inject your first PS5 plugin, trampoline hook pattern, using `bg3-ps5-camera`
+  (floor query / floor clip), using `shellui-mod-menu` (rows.json schema, capture-lease protocol, unload/reload),
+  RE tools, versioning/pitfalls.
+- `packages/ps5-mod-kit/examples/updatecamera_log/` — ~100-line buildable example plugin (hooks UpdateCamera, logs the
+  camera root, aborts safely on prologue mismatch). Build: `./scripts/sdk-build.sh make -C packages/ps5-mod-kit/examples/updatecamera_log`.
+- `packages/shellui-mod-menu/examples/minimal_rows.json` — minimal 3-row menu example.
+- README "For modders" section linking the packages + developer guide.
+
+---
+
 # ttpс-ps5 v1.08 — release notes
 
 Package extraction (refactor, no behaviour change):
