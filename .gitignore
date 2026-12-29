@@ -22,3 +22,6 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# leftover test payload from the host-loader bring-up
+/packages/shellui-mod-menu/host_loader/min_payload.elf
