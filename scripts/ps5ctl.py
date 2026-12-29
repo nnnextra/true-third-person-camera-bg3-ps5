@@ -67,7 +67,8 @@ def pad_steps(buttons_list, duration_ms=120, gap_ms=180, keep_s=60):
 
 def newest_shot(after_unix):
     d = call("/api/ps5/screenshots/list?addr=" + IP)
-    items = [i for i in d.get("items", []) if i.get("mtime", 0) >= after_unix]
+    items = [i for i in d.get("items", []) if i.get("mtime", 0) >= after_unix
+             and "/thumbnails/" not in i.get("path", "") and i.get("path", "").endswith(".jxr")]
     items.sort(key=lambda x: x.get("mtime", 0))
     return items[-1] if items else None
 

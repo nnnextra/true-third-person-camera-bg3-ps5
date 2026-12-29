@@ -4,7 +4,39 @@ A PS5 port of the PC camera mod **True Third-Person Camera**. It gives Baldur's 
 over-the-shoulder camera that follows your character the way modern action games do — with free look, a dynamic combat
 camera, presets, and a proper in-game settings menu — all controlled with the DualSense and no PC needed while playing.
 
+![Hera looking out over the Rosymorn Monastery Trail with True Third-Person Camera](docs/visuals/hero-1080.jpg)
+
+*In-game on PS5, close view on the Rosymorn Monastery Trail.*
+
 New here? Read [Install](#install-for-players) and [Controls](#controls), then you're set.
+
+## See it in action
+
+**Same save. Same spot. Press Square.** The stock Baldur's Gate 3 camera (left) and True Third-Person Camera
+(right), captured one after the other without moving:
+
+![Stock camera compared to True Third-Person Camera on the Rosymorn Monastery Trail](docs/visuals/stock-vs-ttpc.jpg)
+
+Press Square again and the normal camera is back. Here is the switch in motion
+([full 1080p60 clip, 10 seconds](docs/visuals/toggle.mp4) — no sound):
+
+![Switching between the stock camera and True Third-Person Camera with Square](docs/visuals/toggle.gif)
+
+**Indoors too.** Free look isn't just for vistas — tilt the camera up at the vaulted ceilings and statue knights of
+Moonrise Towers:
+
+![Hera looking up at the vaulted ceiling and statue knights in Moonrise Towers](docs/visuals/moonrise-stairway-1080.jpg)
+
+*Same save: [the vaulted ceiling and Moonrise gates](docs/visuals/moonrise-vault-1080.jpg).*
+
+**Everything is adjustable in-game.** Hold **L3 + R3** to open the menu; the game ignores the controller while it is
+open, and changes apply instantly:
+
+| Global settings | Close Camera settings |
+|---|---|
+| ![Global settings tab](docs/visuals/menu-global.jpg) | ![Close Camera settings tab](docs/visuals/menu-close-camera.jpg) |
+
+Full-size stills and how they were captured: [docs/visuals](docs/visuals/README.md).
 
 ## What it does
 
