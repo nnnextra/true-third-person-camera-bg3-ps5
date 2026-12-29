@@ -1,88 +1,68 @@
 # True Third-Person Camera for Baldur's Gate 3 on PS5
 
-A PS5 port of the PC camera mod **True Third-Person Camera**. It gives Baldur's Gate 3 a close,
-over-the-shoulder camera that follows your character the way modern action games do — with free look, a dynamic combat
-camera, presets, and a proper in-game settings menu — all controlled with the DualSense and no PC needed while playing.
+A PS5 port of the PC camera mod **True Third-Person Camera**. It adds a close, over-the-shoulder camera to
+Baldur's Gate 3 on PS5, with free look, a combat camera, presets and an in-game settings menu.
 
 ![Hera looking out over the Rosymorn Monastery Trail with True Third-Person Camera](docs/visuals/hero-1080.jpg)
 
-*In-game on PS5, close view on the Rosymorn Monastery Trail.*
+*Rosymorn Monastery Trail.*
 
-New here? Read [Install](#install-for-players) and [Controls](#controls), then you're set.
-Prefer a web page? There is a visual site with the screenshots and clips at
+[Install](#install-for-players) · [Controls](#controls) · Web version with videos:
 **[nnnextra.github.io/ttpc-ps5](https://nnnextra.github.io/ttpc-ps5/)**.
 
-## See it in action
+## Visuals
 
-**Before and after — at the closest the stock camera gets.** Left: Baldur's Gate 3's own camera, zoomed in as far as
-it goes. Right: True Third-Person Camera after holding Square, on the same trail and spot. No trick angles — the stock
-camera simply sits high and can't tilt up.
+**Stock camera vs True Third-Person Camera.** Same spot on the Rosymorn Monastery Trail.
 
-![BEFORE: stock camera zoomed in as far as it goes. AFTER: True Third-Person Camera close view on the same trail](docs/visuals/stock-vs-ttpc.jpg)
+![BEFORE: stock camera. AFTER: True Third-Person Camera, same spot.](docs/visuals/stock-vs-ttpc.jpg)
 
-**One button.** Hold **Square** for a moment and the camera drops in behind your character; press it again and the
-stock camera is back. In this clip the mod is on first (AFTER), then one tap returns to the stock camera (BEFORE) —
-no sound:
+**Close Camera Toggle** — close view, then the wider view ([MP4, 4 s](docs/visuals/toggle.mp4)):
 
-![One tap toggles from True Third-Person Camera (AFTER) back to the stock camera (BEFORE)](docs/visuals/toggle.gif)
+![Close Camera Toggle](docs/visuals/toggle.gif)
 
-[Full 1080p60 clip, 4 seconds](docs/visuals/toggle.mp4).
+**Walking: stock camera vs True Third-Person Camera** — stock camera first, then True Third-Person Camera
+([MP4, 17 s](docs/visuals/walking-comparison.mp4)):
 
-**It sticks to your character.** The stock camera floats high and loosely follows; True Third-Person Camera stays
-locked close behind your character while you move. BEFORE: stock camera walking the trail. AFTER: the mod on the same
-kind of walk:
+![Walking comparison: stock camera, then True Third-Person Camera](docs/visuals/walking-comparison.gif)
 
-![Camera tracking comparison: BEFORE stock camera walking far above; AFTER True Third-Person Camera locked behind the character](docs/visuals/camera-tracking.gif)
+**Free look** — a pan at the Rosymorn Monastery Trail ([MP4, 13 s](docs/visuals/free-look-pan.mp4)), and looking up at
+Moonrise Towers:
 
-[Full 1080p60 clip, 12 seconds](docs/visuals/camera-tracking.mp4).
+![Free look pan at the Rosymorn Monastery Trail](docs/visuals/free-look-pan.gif)
 
-**Free look — tilt up and pan around.** Use the right stick to look up at the sky or pan across the valley, outdoors
-and indoors. Here is a pan across the Rosymorn Monastery vista:
-
-![Free look pan across the Rosymorn Monastery vista with True Third-Person Camera](docs/visuals/free-look-pan.gif)
-
-[Full 1080p60 pan clip, 13 seconds, no sound](docs/visuals/free-look-pan.mp4). And indoors, looking up at Moonrise
-Towers:
-
-![Hera looking up at the vaulted ceiling and statue knights in Moonrise Towers](docs/visuals/moonrise-stairway-1080.jpg)
-
-*Same save: [the vaulted ceiling and Moonrise gates](docs/visuals/moonrise-vault-1080.jpg).*
-
-**Swap shoulders whenever you like.** Hold **Triangle** to flip the camera to the other shoulder — here left and right
-at the same spot:
-
-| Over the left shoulder | Over the right shoulder |
+| Moonrise Towers — staircase | Moonrise Towers — ceiling and gates |
 |---|---|
-| ![True Third-Person Camera over Hera's left shoulder](docs/visuals/shoulder-left-1080.jpg) | ![True Third-Person Camera over Hera's right shoulder](docs/visuals/shoulder-right-1080.jpg) |
+| ![Hera at the Moonrise Towers staircase, looking up at the ceiling and statue knights](docs/visuals/moonrise-stairway-1080.jpg) | ![Hera looking up at the vaulted ceiling and gates in Moonrise Towers](docs/visuals/moonrise-vault-1080.jpg) |
 
-**Everything is adjustable in-game.** Hold **L3 + R3** to open the menu; the game ignores the controller while it is
-open, and changes apply instantly (native 1920×1080 captures):
+**Shoulder swap** — left and right shoulder at the same spot:
 
-| Global settings | Close Camera settings |
+| Left shoulder | Right shoulder |
+|---|---|
+| ![Close view over the left shoulder](docs/visuals/shoulder-left-1080.jpg) | ![Close view over the right shoulder](docs/visuals/shoulder-right-1080.jpg) |
+
+**In-game menu.** Native 1920×1080 captures:
+
+| Global tab | Close Camera tab |
 |---|---|
 | ![Global settings tab](docs/visuals/menu-global.png) | ![Close Camera settings tab](docs/visuals/menu-close-camera.png) |
 
-Full-size stills and how they were captured: [docs/visuals](docs/visuals/README.md).
+Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 
-## What it does
+## Features
 
-- **Close third-person view** — press and hold **Square** to move the camera in close behind your character; hold again
-  to return to the normal wide view. The game's normal camera is still there whenever you want it.
-- **Sticks to your character** — close view stays locked right behind your character while you move, instead of
-  floating high and loosely following like the stock camera.
-- **Free look** — tilt the camera up and down with the right stick instead of being stuck at the game's fixed angles.
-- **Combat camera** — on your turn it stays close and over the shoulder; while aiming/targeting it pulls back for a
-  clear view. Enemy turns use the game's own cameras, then glide smoothly back to you.
-- **Always knows what's going on** — switches automatically for turn-based/combat mode, wild shapes (all 15 forms have
-  their own height/zoom tuning), and works whether you're walking, running, crouching or back at camp.
-- **Never sinks into the ground** — it asks the game for the real floor height and pulls the camera in when you look
-  up, plus close view stops at a comfortable -45° so the camera doesn't swing under your feet.
-- **Nine ready-made camera styles** — Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2, Elden Ring,
-  Batman: Arkham Knight, Avatar, Split Screen and Wide Angle — plus any custom presets you add.
-- **Proper in-game menu** — hold **L3 + R3** to open a four-tab settings panel (Global, Close Camera, Combat Camera,
-  Far Camera) with 40 options, a preset picker and plain-English descriptions. Everything applies instantly.
-- **Optional extras** — choose how the game looks/feels with settings like FOV, offsets, zoom limits, sensitivity,
-  shoulder swap and more. A basic built-in menu is also available if you don't install the fancy one.
+- Close over-the-shoulder camera, with the normal wider view one press away.
+- Free look: the right stick turns the camera and tilts it up and down.
+- Combat camera: stays close on your turn, pulls back while aiming or casting, and returns afterwards. Enemy turns
+  use the game's cameras.
+- Switches automatically for turn-based mode and combat; height and zoom adjust for all 15 wild-shape forms; works
+  while walking, running, crouching or at camp.
+- Floor clipping using the game's floor height, so the camera stays above the ground when you look up; close view
+  stops at -45°.
+- Nine built-in camera presets, plus custom presets: Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2,
+  Elden Ring, Batman: Arkham Knight, Avatar, Split Screen and Wide Angle.
+- In-game settings menu: 4 tabs, 40 options, presets and instant apply. A simple hold-R3 fallback menu is available if
+  the overlay isn't installed.
+- Shoulder swap, FOV, offsets, zoom limits, sensitivity, L2/R2 pitch remap and other options.
 
 ## What you need
 
@@ -113,7 +93,7 @@ You need the files from the [latest release](https://github.com/nnnextra/ttpc-ps
 5. **(Fancy menu only)** With the game running, launch `ttpc_overlay_host.elf` from
    `packages/shellui-mod-menu/host_loader/bin/` using the loader you use for system-UI ELFs (the project's own
    instructions are in the [developer guide](docs/DEVELOPER_GUIDE.md)).
-6. Done! In game, **hold Square** to switch the close camera on/off, and **hold L3 + R3** for the settings menu.
+6. Done! Controls are listed below in [Controls](#controls).
 
 **Updating:** close the game, replace `/data/nexHEN/plugins/ttpc.elf` with the new release, relaunch and inject again.
 One plugin per game session — relaunching is how you unload it.
@@ -122,15 +102,13 @@ One plugin per game session — relaunching is how you unload it.
 
 | Action | Control |
 |---|---|
-| Switch close view ↔ normal view | hold **Square** (~0.25 s) |
-| Swap shoulder (left/right side) | hold **Triangle** (~0.25 s) |
-| Turn / tilt the camera | **right stick** (left/right turns, up/down tilts freely) |
-| Zoom in normal (far) view | hold **L3** + **L2/R2** |
-| Action wheel (as usual) | **R2** |
-| Cursor / target selection | tap **L3** (as in the base game) |
-| Open/close the settings menu | hold **L3 + R3** (~0.6 s) |
+| Switch close view / normal wider view | hold **Square** (~0.25 s) |
+| Swap shoulder | hold **Triangle** (~0.25 s) |
+| Turn and tilt the camera | **right stick** |
+| Zoom in the wider view | hold **L3** + **L2/R2** |
+| Open / close the settings menu | hold **L3 + R3** (~0.6 s) |
 | Menu navigation | **D-pad** move, **L1/R1** change tab, **left/right** change a value, **Cross** opens the preset picker, **Circle** closes |
-| Simple fallback menu | hold **R3** (~0.45 s) — only needed if the fancy menu isn't installed |
+| Simple fallback menu (overlay not installed) | hold **R3** (~0.45 s) |
 
 ## The in-game menu
 
@@ -142,9 +120,8 @@ Hold **L3 + R3** while playing. Four tabs:
 - **Combat Camera** — combat zoom/FOV and aiming-camera options.
 - **Far Camera** — normal-view zoom/FOV and "Use Vanilla Camera in Far View".
 
-Changes apply **immediately** and are saved automatically to `/data/ttpc/settings.json`. The menu also remembers where
-you left off, and while it's open the game ignores the controller so you don't accidentally move your character. Close
-it with **Circle** (it no longer disappears on its own).
+Changes apply immediately and are saved automatically to `/data/ttpc/settings.json`. While the menu is open the game
+ignores the controller. Close it with **Circle**.
 
 **Presets:** select the **Preset** row and press **Cross** to pick from the built-in styles. To add your own, drop a
 JSON file in `/data/ttpc/presets/` shaped like the included ones (`{ "name": "...", "preset": { "key": value, ... } }`).

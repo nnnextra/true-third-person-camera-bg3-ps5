@@ -9,10 +9,10 @@ Inputs (not committed; see .gitignore), all under screenshots/:
 
 Outputs (committed in docs/visuals/):
   hero.jpg / hero-1080.jpg                 hero vista (unchanged)
-  stock-vs-ttpc.jpg                        BEFORE (stock camera, closest zoom) vs AFTER (True Third-Person Camera)
-  toggle.mp4 / toggle.gif / toggle-poster.jpg   one-tap toggle clip (AFTER -> BEFORE), labelled, silent
-  camera-tracking.mp4 / .gif / -poster.jpg BEFORE stock walking vs AFTER TTPC walking, labelled
-  free-look-pan.mp4 / .gif / -poster.jpg   free-look pan at the Rosymorn cliff, silent
+  stock-vs-ttpc.jpg                        BEFORE (stock camera) vs AFTER (True Third-Person Camera) still, labels only
+  toggle.mp4 / toggle.gif / toggle-poster.jpg   Close Camera Toggle clip, no overlay text, silent
+  walking-comparison.mp4 / .gif / -poster.jpg   stock camera walking, then True Third-Person Camera walking, no text
+  free-look-pan.mp4 / .gif / -poster.jpg   free-look pan at the Rosymorn cliff, no text, silent
   moonrise-vault*.jpg, moonrise-stairway*.jpg     Moonrise look-up stills (stairway from the selected ceiling shot)
   shoulder-left*.jpg, shoulder-right*.jpg  shoulder-swap pair (4K + 1080)
   menu-global.png, menu-close-camera.png   native 1920x1080 captures of the in-game menu (no upscaling)
@@ -70,15 +70,12 @@ def save_pair(im, name, quality=93):
     save_jpeg(im.resize((1920, 1080), Image.LANCZOS), os.path.join(OUT, name + "-1080.jpg"), 92)
 
 
-def big_label(im, big, sub, cx, top=30, big_size=76, sub_size=34):
-    """PC-mod-style BEFORE/AFTER label: big white Arial Black with black outline, small subline below, centred."""
+def big_label(im, text, cx, top=30, big_size=76):
+    """PC-mod-style BEFORE/AFTER label: big white Arial Black with black outline, centred."""
     d = ImageDraw.Draw(im)
     fb = font(big_size, "black")
-    wb = d.textlength(big, font=fb)
-    d.text((cx - wb / 2, top), big, font=fb, fill=(255, 255, 255), stroke_width=7, stroke_fill=(0, 0, 0))
-    fs = font(sub_size, "bold")
-    ws = d.textlength(sub, font=fs)
-    d.text((cx - ws / 2, top + big_size + 14), sub, font=fs, fill=(255, 255, 255), stroke_width=4, stroke_fill=(0, 0, 0))
+    wb = d.textlength(text, font=fb)
+    d.text((cx - wb / 2, top), text, font=fb, fill=(255, 255, 255), stroke_width=7, stroke_fill=(0, 0, 0))
 
 
 # --------------------------------------------------------------------------- stills
@@ -95,8 +92,8 @@ def build_comparison():
     canvas = Image.new("RGB", (2560, 720), (8, 8, 10))
     canvas.paste(left, (0, 0))
     canvas.paste(right, (1280, 0))
-    big_label(canvas, "BEFORE", "Stock camera - zoomed in as far as it goes", 640, top=22, big_size=76, sub_size=32)
-    big_label(canvas, "AFTER", "True Third-Person Camera - hold Square", 1280 + 640, top=22, big_size=76, sub_size=32)
+    big_label(canvas, "BEFORE", 640, top=24, big_size=80)
+    big_label(canvas, "AFTER", 1280 + 640, top=24, big_size=80)
     ImageDraw.Draw(canvas).rectangle((1277, 0, 1282, 720), fill=(8, 8, 10))
     save_jpeg(canvas, os.path.join(OUT, "stock-vs-ttpc.jpg"), 92)
 
@@ -167,18 +164,12 @@ def poster_from(mp4, jpg, t):
 
 
 def build_toggle():
-    """Single tap of Square: AFTER (True Third-Person Camera) -> one tap -> BEFORE (stock camera)."""
+    """Close Camera Toggle: raw selected clip (True Third-Person Camera close view -> one press -> wider view). No text."""
     ff = ffmpeg()
     src = os.path.join(SRC, "sel_single_tap_toggle.mp4")
     mp4 = os.path.join(OUT, "toggle.mp4")
-    # switch in the source happens between 1.70 and 1.83 s
-    vf = ",".join([
-        "fps=60", "scale=1920:1080:flags=lanczos", "setsar=1",
-        pc_labels("AFTER", "True Third-Person Camera - one-button toggle", 0.12, 1.64),
-        pc_labels("BEFORE", "Stock camera", 1.98, 3.72),
-        "fade=t=in:st=0:d=0.15", "fade=t=out:st=3.72:d=0.14",
-    ])
-    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", src, "-t", "3.86", "-vf", vf,
+    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", src,
+                    "-vf", "fps=60,scale=1920:1080:flags=lanczos,setsar=1",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart", "-an", mp4], check=True)
     print("wrote %-34s %6.1f MB" % (os.path.relpath(mp4, ROOT), os.path.getsize(mp4) / 1e6))
@@ -186,37 +177,35 @@ def build_toggle():
     make_gif(mp4, os.path.join(OUT, "toggle.gif"), width=640, fps=12, colors=144)
 
 
-def build_tracking():
-    """BEFORE stock walking (far above, soft follow) -> AFTER TTPC close walking (locked behind)."""
+def build_walking_comparison():
+    """Stock camera walking (full clip), then True Third-Person Camera walking (full clip). No text overlays."""
     ff = ffmpeg()
     a = os.path.join(SRC, "sel_stock_walking.mp4")   # 10.34 s stock camera walking
-    b = os.path.join(SRC, "sel_ttpc_walking.mp4")    # 6.87 s TTPC close walking
-    mp4 = os.path.join(OUT, "camera-tracking.mp4")
+    b = os.path.join(SRC, "sel_ttpc_walking.mp4")    # 6.87 s True Third-Person Camera walking
+    mp4 = os.path.join(OUT, "walking-comparison.mp4")
     fc = (
-        "[0:v]trim=start=0.8:end=6.8,setpts=PTS-STARTPTS,fps=60,scale=1920:1080:flags=lanczos,setsar=1[a];"
-        "[1:v]trim=start=0.4:end=6.4,setpts=PTS-STARTPTS,fps=60,scale=1920:1080:flags=lanczos,setsar=1[b];"
-        "[a][b]concat=n=2:v=1:a=0[c];"
-        "[c]" + ",".join([
-            dt("CAMERA TRACKING", F_BOLD, 28, 38, borderw=5, x="48"),
-            pc_labels("BEFORE", "Stock camera - far above, soft follow", 0.18, 5.82, sub_size=36, top=92),
-            pc_labels("AFTER", "True Third-Person Camera - locked behind you", 6.18, 11.80, sub_size=36, top=92),
-            "fade=t=in:st=0:d=0.2", "fade=t=out:st=11.78:d=0.2",
-        ]) + "[v]"
+        "[0:v]fps=60,scale=1920:1080:flags=lanczos,setsar=1,setpts=PTS-STARTPTS[a];"
+        "[1:v]fps=60,scale=1920:1080:flags=lanczos,setsar=1,setpts=PTS-STARTPTS[b];"
+        "[a][b]concat=n=2:v=1:a=0[v]"
     )
     subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", a, "-i", b,
                     "-filter_complex", fc, "-map", "[v]", "-an",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart", mp4], check=True)
     print("wrote %-34s %6.1f MB" % (os.path.relpath(mp4, ROOT), os.path.getsize(mp4) / 1e6))
-    poster_from(mp4, os.path.join(OUT, "camera-tracking-poster.jpg"), 8.2)
-    # GIF preview: a tighter 7.8 s cut (BEFORE 0.5-3.9 s + AFTER 6.2-10.6 s) keeps the file around 7 MB
-    short = os.path.join(ROOT, "screenshots", "visuals_src", "_tracking_gif_src.mp4")
+    poster_from(mp4, os.path.join(OUT, "walking-comparison-poster.jpg"), 12.5)
+    # GIF preview: 5 s stock walking + 5 s TTPC walking (the full MP4 keeps both full clips)
+    short = os.path.join(ROOT, "screenshots", "visuals_src", "_walking_gif_src.mp4")
     subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", mp4, "-filter_complex",
-                    "[0:v]trim=start=0.5:end=3.9,setpts=PTS-STARTPTS[a];"
-                    "[0:v]trim=start=6.2:end=10.6,setpts=PTS-STARTPTS[b];"
+                    "[0:v]trim=start=0.8:end=5.8,setpts=PTS-STARTPTS[a];"
+                    "[0:v]trim=start=11.0:end=16.0,setpts=PTS-STARTPTS[b];"
                     "[a][b]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-an",
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", short], check=True)
-    make_gif(short, os.path.join(OUT, "camera-tracking.gif"), width=640, fps=8, colors=96, bayer=4)
+    make_gif(short, os.path.join(OUT, "walking-comparison.gif"), width=560, fps=7, colors=96, bayer=3)
+    for old in ("camera-tracking.mp4", "camera-tracking.gif", "camera-tracking-poster.jpg"):
+        q = os.path.join(OUT, old)
+        if os.path.exists(q):
+            os.remove(q)
 
 
 def build_free_look_pan():
@@ -240,7 +229,7 @@ def build_all():
     build_moonrise_and_shoulders()
     build_menus()
     build_toggle()
-    build_tracking()
+    build_walking_comparison()
     build_free_look_pan()
 
 
