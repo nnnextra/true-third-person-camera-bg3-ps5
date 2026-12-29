@@ -1,6 +1,6 @@
 # Build the TTPC-PS5 hello plugin (hello.prx) with the ps5-payload-sdk.
 # Run inside the SDK container:
-#   ttc-ps5/scripts/sdk-build.sh make -C ps5/hello
+#   ttpc-ps5/scripts/sdk-build.sh make -C ps5/hello
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 

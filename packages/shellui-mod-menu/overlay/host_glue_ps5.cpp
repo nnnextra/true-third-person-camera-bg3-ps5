@@ -1,12 +1,13 @@
 // TTPC compact ShellUI overlay - PS5 host glue implementation (strong definitions of the weak seam in main.cpp).
 // Runs inside the SceShellUI process (injected payload):
 //   * Mono resolver: libmonosgen-2.0.sprx exports resolved via kernel_dynlib_handle / kernel_dynlib_dlsym
-//     (same API the TTCP game plugin uses for libScePad), then attaches the worker thread to the Mono root domain.
+//     (same API the TTPC game plugin uses for libScePad), then attaches the worker thread to the Mono root domain.
 //   * Pad read: libScePad.sprx scePadGetHandle + scePadReadState for the foreground user.
 //   * Capture lease: file handshake with the TTPC game plugin (v0.60+): request file -> plugin creates ack file
 //     and neutralises the game's pad while the request exists. Fail-closed if no ack within 1000 ms.
 // License: GPL-3.0-or-later.
 #include "host_glue.h"
+#include <string>
 #include "pui_overlay.h"
 
 #include <fcntl.h>
@@ -20,11 +21,11 @@
 
 extern "C" int mprotect(void*, unsigned long, int);
 
-namespace ttcov {
+namespace ttpcov {
 
 static void glue_log(const char* fmt, ...) {
-    int fd = open("/user/data/ttc/overlay.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
-    if (fd < 0) fd = open("/system_tmp/ttc_overlay.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    int fd = open((std::string(ttpcov::data_root()) + "/overlay.log").c_str(), O_WRONLY | O_CREAT | O_APPEND, 0666);
+    if (fd < 0) fd = open("/system_tmp/ttpc_overlay.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     if (fd < 0) return;
     char buf[384];
     va_list ap;
@@ -55,15 +56,15 @@ static bool resolve_one(pid_t pid, uint32_t h, const char* name, T* out) {
 // Mono resolver
 // ---------------------------------------------------------------------------------------------
 static bool g_mono_ready = false;
-static const TtcBootstrap* g_boot = nullptr;
+static const TtpcBootstrap* g_boot = nullptr;
 
-} // namespace ttcov
+} // namespace ttpcov
 
-extern "C" void ttcov_set_bootstrap(void* arg) {
-    ttcov::g_boot = static_cast<const ttcov::TtcBootstrap*>(arg);
+extern "C" void ttpcov_set_bootstrap(void* arg) {
+    ttpcov::g_boot = static_cast<const ttpcov::TtpcBootstrap*>(arg);
 }
 
-namespace ttcov {
+namespace ttpcov {
 // ps5-new-overlay parity: Sce.PlayStation.PUI checks Sce.PlayStation.Core.Runtime.Diagnostics.CheckRunningOnMainThread
 // and aborts the ShellUI process when PUI is called from the injected worker thread. Patch that method to `ret`.
 static void patch_main_thread_check(MonoApi* api, void* domain) {
@@ -95,10 +96,10 @@ static void patch_main_thread_check(MonoApi* api, void* domain) {
     }
     glue_log("host_glue: CheckRunningOnMainThread patched to ret (%#lx)\n", addr);
 }
-} // namespace ttcov
+} // namespace ttpcov
 
-extern "C" bool ttcov_host_resolve_mono(ttcov::MonoApi* api) {
-    using namespace ttcov;
+extern "C" bool ttpcov_host_resolve_mono(ttpcov::MonoApi* api) {
+    using namespace ttpcov;
     if (!api) return false;
     if (g_mono_ready) return true;
     if (g_boot && g_boot->mono_get_root_domain && g_boot->mono_class_from_name && g_boot->mono_runtime_invoke && g_boot->mono_thread_attach) {
@@ -163,7 +164,7 @@ extern "C" bool ttcov_host_resolve_mono(ttcov::MonoApi* api) {
 // ---------------------------------------------------------------------------------------------
 // libScePad
 // ---------------------------------------------------------------------------------------------
-namespace ttcov {
+namespace ttpcov {
 struct PadStateRaw {
     uint32_t buttons;
     uint8_t lx, ly, rx, ry;
@@ -258,10 +259,10 @@ static bool pad_setup(void) {
     glue_log("host_glue: pad handle=%d\n", g_pad_handle);
     return true;
 }
-} // namespace ttcov
+} // namespace ttpcov
 
-extern "C" bool ttcov_host_pad_read(ttcov::PadState* out) {
-    using namespace ttcov;
+extern "C" bool ttpcov_host_pad_read(ttpcov::PadState* out) {
+    using namespace ttpcov;
     if (!out || !pad_setup()) return false;
     PadStateRaw raw;
     memset(&raw, 0, sizeof(raw));
@@ -280,31 +281,31 @@ static void write_marker(const char* path) {
     if (fd >= 0) { ssize_t w = write(fd, "1\n", 2); (void)w; close(fd); }
 }
 
-extern "C" bool ttcov_host_pad_capture_acquire(void) {
-    using namespace ttcov;
-    unlink(TTC_OVERLAY_CAPTURE_ACK);
-    write_marker(TTC_OVERLAY_CAPTURE_REQUEST);
+extern "C" bool ttpcov_host_pad_capture_acquire(void) {
+    using namespace ttpcov;
+    unlink(capture_ack_path());
+    write_marker(capture_request_path());
     for (int i = 0; i < 200; ++i) { /* up to 1000 ms; game plugin polls every 8 UpdateCamera calls (~133 ms) */
-        if (access(TTC_OVERLAY_CAPTURE_ACK, F_OK) == 0) {
+        if (access(capture_ack_path(), F_OK) == 0) {
             glue_log("host_glue: capture lease acquired (plugin ack)\n");
             return true;
         }
         struct timespec ts = {0, 5 * 1000 * 1000};
         nanosleep(&ts, nullptr);
     }
-    unlink(TTC_OVERLAY_CAPTURE_REQUEST);
-    unlink(TTC_OVERLAY_CAPTURE_ACK);
+    unlink(capture_request_path());
+    unlink(capture_ack_path());
     glue_log("host_glue: capture lease refused (no plugin ack)\n");
     return false;
 }
 
-extern "C" void ttcov_host_pad_capture_release(void) {
-    using namespace ttcov;
-    unlink(TTC_OVERLAY_CAPTURE_REQUEST);
-    unlink(TTC_OVERLAY_CAPTURE_ACK);
+extern "C" void ttpcov_host_pad_capture_release(void) {
+    using namespace ttpcov;
+    unlink(capture_request_path());
+    unlink(capture_ack_path());
 }
 
-extern "C" long long ttcov_host_now_ms(void) {
+extern "C" long long ttpcov_host_now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (long long)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;

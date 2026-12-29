@@ -9,7 +9,7 @@
  * sceKernelLoadStartModule).  Proves:
  *   1. a homebrew PRX runs inside the retail game process on 14.42,
  *   2. it can show a PS5 system notification,
- *   3. it can write /data/ttc/hello.log (exposed into the game sandbox by
+ *   3. it can write /data/ttpc/hello.log (exposed into the game sandbox by
  *      ShadowMountPlus / nexHEN / etc.),
  *   4. it can emit klog lines (sceKernelDebugOutText, klog forwarder port 3232).
  *
@@ -109,7 +109,7 @@ static size_t append_i64(char *dst, size_t pos, size_t cap, int64_t val) {
 
 /* ---- Notification and logging helpers ---- */
 
-static const char kLogPath[] = "/data/ttc/hello.log";
+static const char kLogPath[] = "/data/ttpc/hello.log";
 static const char kLogFallback[] = "/data/hello.log";
 
 static void send_notification(const char *msg) {
@@ -125,7 +125,7 @@ static void log_line(const char *msg) {
   size_t len = 0;
   uint64_t now_us = sceKernelGetProcessTime();
 
-  len = append_str(line, len, sizeof(line), "[ttc t=");
+  len = append_str(line, len, sizeof(line), "[ttpc t=");
   len = append_u64(line, len, sizeof(line), now_us / 1000ULL);
   len = append_str(line, len, sizeof(line), "ms] ");
   len = append_str(line, len, sizeof(line), msg);
@@ -195,7 +195,7 @@ int module_start(size_t argc, const void *argp) {
   pos = append_str(msg, pos, sizeof(msg), __TIME__);
   log_line(msg);
 
-  log_line("if you can read this in /data/ttc/hello.log, Gate G0 is OPEN");
+  log_line("if you can read this in /data/ttpc/hello.log, Gate G0 is OPEN");
 
   int rc = scePthreadCreate(&g_worker, NULL, worker_thread,
                             (void *)(intptr_t)pid, "TtpcHelloPrx");

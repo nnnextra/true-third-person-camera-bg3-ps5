@@ -2,7 +2,7 @@
 """Automated hook-isolation experiment on PS5 BG3.
 
 Usage: exp_hook.py <hook_mask> <plugin_path_on_console> <tag>
-  1. kills current BG3 (if any), writes /data/ttc/hook_mask.txt, launches BG3 via ps5upload engine
+  1. kills current BG3 (if any), writes /data/ttpc/hook_mask.txt, launches BG3 via ps5upload engine
   2. waits for the new PID, waits for the main menu
   3. injects the plugin, drives Continue -> Jupiter save -> dismiss popups
   4. screenshots + checks game survival + reports hook.log lines for the new PID
@@ -21,7 +21,7 @@ def write_remote_text(text, remote):
 
 
 def hook_log_for(pid):
-    out = subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttc/hook.log" % c.IP],
+    out = subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttpc/hook.log" % c.IP],
                          capture_output=True, text=True, timeout=15).stdout
     lines = out.splitlines()
     res = []
@@ -47,7 +47,7 @@ def main():
                 break
     old = c._daemon_last_pid()
     print("old daemon pid:", old)
-    assert write_remote_text(mask, "/data/ttc/hook_mask.txt"), "mask upload failed"
+    assert write_remote_text(mask, "/data/ttpc/hook_mask.txt"), "mask upload failed"
     print("mask ->", mask)
     # 2. launch
     print("launch:", c.call("/api/ps5/app/launch", {"addr": c.IP, "title_id": "PPSA14002"}, timeout=40))

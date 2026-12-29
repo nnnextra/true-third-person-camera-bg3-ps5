@@ -1,15 +1,31 @@
-# ttc-ps5 v1.06 — release notes
+# ttpс-ps5 v1.07 — release notes
+
+Naming release: everything is now consistently **ttpc** (`True Third-Person Camera`):
+- repo/folder `ttpc-ps5`; plugin source `ps5/ttpc/` → `dist/ttpc.elf`; console plugin path `/data/nexHEN/plugins/ttpc.elf`.
+- data directory `/data/ttpc/` (config, settings, presets, `ttpc.log`, overlay rows); legacy `/data/ttc/` is auto-detected
+  and the plugin copies existing config/settings/presets/overlay rows into `/data/ttpc/` on first start (old folder is
+  left untouched, existing files in the new dir are never overwritten).
+- overlay files `ttpc_overlay_payload.elf` / `ttpc_overlay_host.elf`, markers `/system_tmp/ttpc_overlay_ready` /
+  `_unload`, capture lease files in `/data/ttpc/`, log strings `TTPC`.
+- scripts/tools/docs renamed accordingly; `scripts/ttcp_settings_ui.py` → `ttpc_settings_ui.py`; SDK image `ttpc-ps5-sdk`.
+- No behaviour change vs v1.06 (same camera logic, settings keys, presets, offsets). Host tests pass.
+- Upgrade note: update both plugin and ShellUI overlay together; copy existing `/data/ttc` to `/data/ttpc` if you want
+  the new name immediately (otherwise first plugin start migrates the files automatically).
+
+---
+
+# ttpc-ps5 v1.06 — release notes
 
 PS5 port of **True Third-Person Camera** (BG3 PC mod, Nexus 23959, Relysia, GPL-3.0-or-later) for
 `PPSA14002` v01.800.905 on jailbroken PS5 (verified on firmware 14.42).
 
 ## Contents
 
-- `dist/ttcp.elf` — game plugin (inject into the running game via nexHEN or any ELF injector).
-- `packages/shellui-mod-menu/host_loader/bin/ttc_overlay_host.elf` — ShellUI host loader embedding the in-game menu
+- `dist/ttpc.elf` — game plugin (inject into the running game via nexHEN or any ELF injector).
+- `packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` — ShellUI host loader embedding the in-game menu
   payload (GPL-3.0, derived from ps5-new-overlay).
-- `packages/shellui-mod-menu/overlay/rows.json` — in-game menu layout (40 rows, 4 tabs); copy to `/data/ttc/overlay/rows.json`.
-- `presets/*.json` — PC-compatible camera presets; copy to `/data/ttc/presets/`.
+- `packages/shellui-mod-menu/overlay/rows.json` — in-game menu layout (40 rows, 4 tabs); copy to `/data/ttpc/overlay/rows.json`.
+- `presets/*.json` — PC-compatible camera presets; copy to `/data/ttpc/presets/`.
 - Source: `ps5/`, `core/`, `packages/` (`shellui-mod-menu`, `ps5-mod-kit`, `bg3-ps5-camera`), `scripts/`,
   `host_tests/`, `docs/`. See `packages/README.md` for the reusable pieces.
 
@@ -23,8 +39,8 @@ PS5 port of **True Third-Person Camera** (BG3 PC mod, Nexus 23959, Relysia, GPL-
 - **In-game ShellUI menu** (L3+R3 hold): 4 tabs, 40 rows (MCM settings + port options), preset picker, optional
   view-mode popup (default off), controller capture lease with heartbeat watchdog, clean unload/reload.
 - **R3 hold fallback menu** (19 rows, kernel toast) when ShellUI menu is not running.
-- Settings/presets hot-reload from `/data/ttc/settings.json`, `config.txt`, `active_preset.txt`, `presets/`;
-  web settings panel in `scripts/ttcp_settings_ui.py`.
+- Settings/presets hot-reload from `/data/ttpc/settings.json`, `config.txt`, `active_preset.txt`, `presets/`;
+  web settings panel in `scripts/ttpc_settings_ui.py`.
 - Logging is asynchronous with low default volume (`log_period=0`, event logs + 1/s frame stats only).
 
 ## Fixes since v0.9x

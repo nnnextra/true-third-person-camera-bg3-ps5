@@ -1,4 +1,4 @@
-// Host-side unit tests for ttc::core camera math (compiled with host clang++, not prospero).
+// Host-side unit tests for ttpc::core camera math (compiled with host clang++, not prospero).
 // Build & run:  clang++ -std=c++17 -O2 -Wall -Wextra -I core host_tests/test_camera_math.cpp -o /tmp/ttc_core_tests && /tmp/ttc_core_tests
 #include "camera_math.h"
 
@@ -28,7 +28,7 @@ static int g_failures = 0;
 
 int main()
 {
-    using namespace ttc;
+    using namespace ttpc;
 
     // --- InterpTo / SmoothStep
     CHECK_NEAR(InterpTo(0.f, 10.f, 0.1f, 4.f), 4.f, 1e-5);          // 10 * clamp(0.4)

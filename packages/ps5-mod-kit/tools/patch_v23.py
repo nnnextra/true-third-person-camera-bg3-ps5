@@ -1,11 +1,11 @@
 import sys
-p = '/work/ttc-ps5/ps5/ttcp/main.cpp'
+p = '/work/ttpc-ps5/ps5/ttpc/main.cpp'
 s = open(p).read()
 
 # A) settings field/default/parse/save
 old = "    int fps_overlay;               /* 1: send periodic FPS toasts (v0.22 debug/overlay aid) */"
 assert s.count(old) == 1
-s = s.replace(old, old + "\n    int frame_log;                 /* 1: write per-frame pacing CSV /data/ttc/frames.csv */", 1)
+s = s.replace(old, old + "\n    int frame_log;                 /* 1: write per-frame pacing CSV /data/ttpc/frames.csv */", 1)
 old = "    s->fps_overlay = 0;"
 assert s.count(old) == 1
 s = s.replace(old, old + "\n    s->frame_log = 0;", 1)
@@ -29,7 +29,7 @@ static int g_menu_active = 0;
 assert s.count(old_vars) == 1, s.count(old_vars)
 new_vars = '''/* v0.22/v0.23: frame pacing telemetry (FPS = UpdateCamera call rate, one call per rendered frame).
  * Per 1 s window: frame-time histogram + max, and our own wrapper cost (pre / vanilla UpdateCamera / post).
- * Writes /data/ttc/fps.txt (live readout for the local web UI) and optional per-frame CSV /data/ttc/frames.csv. */
+ * Writes /data/ttpc/fps.txt (live readout for the local web UI) and optional per-frame CSV /data/ttpc/frames.csv. */
 static double g_fps_t0 = 0.0;
 static int g_fps_frames = 0;
 static float g_fps = 0.f;
@@ -72,13 +72,13 @@ static void fps_csv_sync(void)
     if (want == g_fps_csv_enabled) return;
     g_fps_csv_enabled = want;
     if (want) {
-        g_fps_csv_fd = open("/data/ttc/frames.csv", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        g_fps_csv_fd = open("/data/ttpc/frames.csv", O_WRONLY | O_CREAT | O_TRUNC, 0666);
         g_fps_csv_len = 0;
         if (g_fps_csv_fd >= 0) {
             const char *hdr = "t_ms,dt_ms,pre_us,upd_us,post_us,cam,flags,dz,pitch\n";
             ssize_t w = write(g_fps_csv_fd, hdr, strlen(hdr)); (void)w;
         }
-        tlog("frame_log: csv -> /data/ttc/frames.csv fd=%d", g_fps_csv_fd);
+        tlog("frame_log: csv -> /data/ttpc/frames.csv fd=%d", g_fps_csv_fd);
     } else if (g_fps_csv_fd >= 0) {
         fps_csv_flush();
         close(g_fps_csv_fd);
@@ -127,7 +127,7 @@ static void fps_frame_begin(void)
             int fl = snprintf(fb, sizeof(fb), "fps=%.1f ms=%.2f max=%.1f hist=%u,%u,%u,%u,%u pre_us=%.0f upd_us=%.0f post_us=%.0f calls=%llu\n",
                               (double)g_fps, (double)g_fps_ms, (double)g_fps_max_ms, g_fps_hist[0], g_fps_hist[1], g_fps_hist[2], g_fps_hist[3], g_fps_hist[4],
                               (double)g_wrap_pre_avg, (double)g_wrap_upd_avg, (double)g_wrap_post_avg, (unsigned long long)g_calls);
-            int ffd = open("/data/ttc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+            int ffd = open("/data/ttpc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (ffd >= 0) { ssize_t w = write(ffd, fb, (size_t)fl); (void)w; close(ffd); }
             tlog("frame stats: fps=%.1f mean=%.2fms max=%.2fms hist(<14/<19/<25/<34/>=34)=%u/%u/%u/%u/%u wrap_us pre=%.0f upd=%.0f post=%.0f",
                  (double)g_fps, (double)g_fps_ms, (double)g_fps_max_ms, g_fps_hist[0], g_fps_hist[1], g_fps_hist[2], g_fps_hist[3], g_fps_hist[4],
@@ -135,7 +135,7 @@ static void fps_frame_begin(void)
             if (g_cfg.fps_overlay && g_fps > 1.f && now - g_fps_last_toast >= 2.0 && !g_menu_active) {
                 g_fps_last_toast = now;
                 char b[64], sub[64];
-                snprintf(b, sizeof(b), "TTCP FPS %.0f  (%.1f ms)", (double)g_fps, (double)g_fps_ms);
+                snprintf(b, sizeof(b), "TTPC FPS %.0f  (%.1f ms)", (double)g_fps, (double)g_fps_ms);
                 snprintf(sub, sizeof(sub), "UpdateCamera %.0f/s max %.1f ms", (double)g_fps, (double)g_fps_max_ms);
                 send_toast(b, sub);
             }
@@ -213,10 +213,10 @@ assert s.count(old) == 1
 s = s.replace(old, '''z64=%.2f z68=%.2f fps=%.1f ms=%.2f fmax=%.1f",''', 1)
 
 # G) version bump
-s = s.replace("=== TTCP-PS5 v0.22 start pid=", "=== TTCP-PS5 v0.23 start pid=")
-s = s.replace("=== TTCP-PS5 v0.22 installed (waiting for UpdateCamera)", "=== TTCP-PS5 v0.23 installed (waiting for UpdateCamera)")
+s = s.replace("=== TTPC-PS5 v0.22 start pid=", "=== TTPC-PS5 v0.23 start pid=")
+s = s.replace("=== TTPC-PS5 v0.22 installed (waiting for UpdateCamera)", "=== TTPC-PS5 v0.23 installed (waiting for UpdateCamera)")
 open(p, 'w').write(s)
-q = '/work/ttc-ps5/scripts/rp_ready.py'
-t = open(q).read().replace('MARK = "=== TTCP-PS5 v0.22 start"', 'MARK = "=== TTCP-PS5 v0.23 start"')
+q = '/work/ttpc-ps5/scripts/rp_ready.py'
+t = open(q).read().replace('MARK = "=== TTPC-PS5 v0.22 start"', 'MARK = "=== TTPC-PS5 v0.23 start"')
 open(q, 'w').write(t)
 print("patched ok")

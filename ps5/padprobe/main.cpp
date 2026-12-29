@@ -36,8 +36,8 @@ struct pad_data_s {
 
 int main(void)
 {
-    mkdir("/data/ttc", 0777);
-    g_fd = open("/data/ttc/padprobe.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    mkdir("/data/ttpc", 0777);
+    g_fd = open("/data/ttpc/padprobe.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     const int pid = (int)getpid();
     plog("=== padprobe start pid=%d", pid);
     const char *modnames[] = {"libScePad", "libScePad.prx", "libScePad.sprx", "libScePad.elf"};

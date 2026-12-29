@@ -1,5 +1,5 @@
 /*
- * True Third-Person Camera for PS5 (TTCP-PS5) - native ELF plugin, v0.1
+ * True Third-Person Camera for PS5 (TTPC-PS5) - native ELF plugin, v0.1
  *
  * Ported from True Third-Person Camera v2.0 (GPL-3.0-or-later, by Relysia; based on Native Camera
  * Tweaks by Ershin). Upstream commit 2e7e7c1.
@@ -13,8 +13,8 @@
  *   - position lock: after UpdateCamera, One-Euro filters desiredCameraRootPos and writes it to
  *     cameraRootPos / unkCameraRootPosA / unkCameraRootPosB, zeroes pan deltas
  *     (upstream CameraUpdateHook.cpp kZoomToggleLockCameraToCharacter block)
- *   - settings read from /data/ttc/config.txt (key=value), reloaded about once a second
- *   - live status log -> /data/ttc/ttcp.log + klog "[ttcp]"
+ *   - settings read from /data/ttpc/config.txt (key=value), reloaded about once a second
+ *   - live status log -> /data/ttpc/ttpc.log + klog "[ttpc]"
  *
  * Hooks (eboot VAs, verified in GATE1_FINDINGS.md):
  *   0x38b22d0 UpdateCamera(rdi, rsi, rdx, rcx=cameraContext)  [C wrapper: pre + original + post]
@@ -22,6 +22,7 @@
  *
  * IMPORTANT: trampolines live ~20 GB from the eboot, so no rel32 jumps inside them (only abs jmps).
  */
+#include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
 #include <signal.h>
@@ -50,9 +51,9 @@
 #define OFF_CAM_QUERY 0x38C3BD0ULL /* v0.98: native camera placement/collision query helper (UpdateCamera calls it at 0x38b87cd/0x38b8aa5/0x38b953f/0x38b9e51) */
 /* v0.60: ShellUI overlay pad-capture lease (host_glue_ps5.cpp): overlay creates request file; plugin neutralises
  * the game pad while it exists and writes the ack file so the overlay only opens with a verified lease. */
-#define OVERLAY_CAPTURE_REQ "/data/ttc/overlay_capture.txt"
-#define OVERLAY_CAPTURE_ACK "/data/ttc/overlay_capture_ack.txt"
-#define OVERLAY_READY_MARKER "/system_tmp/ttc_overlay_ready" /* v0.69: ShellUI overlay thread alive -> guard L3+R3 */
+#define OVERLAY_CAPTURE_REQ "/data/ttpc/overlay_capture.txt"
+#define OVERLAY_CAPTURE_ACK "/data/ttpc/overlay_capture_ack.txt"
+#define OVERLAY_READY_MARKER "/system_tmp/ttpc_overlay_ready" /* v0.69: ShellUI overlay thread alive -> guard L3+R3 */
 #define OFF_SINGLETON_SLOT 0x8BF0098ULL
 
 /* camera singleton member offsets (PS5 layout: PC offset + 0x98 for the definitions) */
@@ -162,7 +163,7 @@ typedef struct {
     int unlocked_pitch_clipping;   /* UnlockedPitchLimitClipping (1) */
     float char_switch_duration;    /* ZoomToggleCharacterSwitchTransitionDuration (0.7) */
     int char_probe;                /* 0=off, 1=dry lookup logging only, 2=full character probe (resolve+vtbl) */
-    int persist_close_view;        /* save/restore close_view in /data/ttc/camera_state.txt (upstream SaveCameraState) */
+    int persist_close_view;        /* save/restore close_view in /data/ttpc/camera_state.txt (upstream SaveCameraState) */
     float controller_zoom_mult;    /* upstream ControllerZoomMult (0.5) */
     float far_zoom_rate;           /* units/second for L3 + L2/R2 zoom in far view */
     int ftb_active;                /* upstream ZoomToggleFTBActive (0) */
@@ -170,7 +171,7 @@ typedef struct {
     int action_probe;              /* 0=off, 1=log inputController probe (character+0xA0) state changes */
     float close_transition_s;      /* upstream closeViewTransitionTimer set by ToggleCloseView (2.0 s) */
     float debug_close_transition_s;/* >0 overrides close_transition_s (diagnostic) */
-    /* runtime flags (upstream state.json companion keys); overridden by /data/ttc/state.json when present */
+    /* runtime flags (upstream state.json companion keys); overridden by /data/ttpc/state.json when present */
     int beast_form;
     int elemental_form;
     int unstable_bounds;
@@ -184,14 +185,14 @@ typedef struct {
     int vanilla_far_camera;        /* upstream VanillaFarCamera (0): far view behaves vanilla (no pitch/zoom remap) */
     int debug_native_player_id;    /* >0: pretend the game reported this native player id (split-screen slot test) */
     int fps_overlay;               /* 1: send periodic FPS toasts (v0.22 debug/overlay aid) */
-    int frame_log;                 /* 1: write per-frame pacing CSV /data/ttc/frames.csv */
+    int frame_log;                 /* 1: write per-frame pacing CSV /data/ttpc/frames.csv */
     int script_bridge;             /* v0.63: native replacement for BootstrapClient.lua recenter/focus tracking (1=on) */
     int auto_ftb;                  /* v0.70: native ECS tag FTB detection (IsInFTB/IsInTurnBasedMode) */
     int auto_forms;                /* v0.71: native ECS RaceComponent GUID detection (beast / elemental) */
-} ttcp_settings;
+} ttpc_settings;
 
-static ttcp_settings g_cfg;
-static ttcp_settings g_defaults;
+static ttpc_settings g_cfg;
+static ttpc_settings g_defaults;
 /* per-player camera state (upstream CameraController::PlayerData + CameraUpdateHook's PerPlayerUpdateState).
  * Two slots keyed by native player id (split-screen); the legacy g_* names below resolve to the active slot. */
 typedef struct {
@@ -246,7 +247,7 @@ typedef struct {
     int prev_immersive_combat_close_view, prev_genuinely_targeting_pitch;
     float combat_selector_entry_delay_timer;
     int delayed_targeting_for_combat;
-    ttc::OneEuroFilter euro_x, euro_y, euro_z;
+    ttpc::OneEuroFilter euro_x, euro_y, euro_z;
     float zoom_pre_desired, zoom_pre_current;
     int zoom_pre_valid;
     /* upstream AfterUpdateCameraZoom anchor/floor-clip state (CameraZoomHook.cpp) */
@@ -304,7 +305,7 @@ static int g_hold_active = 0;
 static uint64_t g_hold_cam = 0;
 static void *g_hold_slot = 0;
 static int g_persisted_close_view = 0;
-static ttc::PlayerSlotMap g_slot_map;
+static ttpc::PlayerSlotMap g_slot_map;
 
 #define g_active (g_cur->active)
 #define g_view_applied (g_cur->view_applied)
@@ -387,7 +388,7 @@ static int g_pitch_passthrough = 0; /* v0.30: cursor/selector mode -> leave pitc
 #define g_euro_y (g_cur->euro_y)
 #define g_euro_z (g_cur->euro_z)
 
-/* external state files (upstream ScriptExtender companion parity): /data/ttc/state.json + client_state.json */
+/* external state files (upstream ScriptExtender companion parity): /data/ttpc/state.json + client_state.json */
 typedef struct {
     int loaded;
     int ftb;
@@ -396,7 +397,7 @@ typedef struct {
     int planar_active;
     float planar_zoom_push, planar_vert_push, planar_horiz_push;
     int planar_elevate_on_fly;
-} ttcp_state_file;
+} ttpc_state_file;
 typedef struct {
     int valid;
     int user_id;
@@ -404,7 +405,7 @@ typedef struct {
     int input_active;
     int enemy_turn;
 } client_snap_t;
-static ttcp_state_file g_state;
+static ttpc_state_file g_state;
 static client_snap_t g_snaps[2] = {{0, -1, 0, 1, 0}, {0, -1, 0, 1, 0}};
 static volatile unsigned long long g_live_cam = 0; /* v0.62: current camera object == ecl::GameCameraBehavior component */
 static volatile int g_live_ftb = 0; /* v0.70: native auto FTB (IsInFTB / IsInTurnBasedMode tag on controlled character) */
@@ -435,7 +436,7 @@ static float g_pre_dt = 1.f / 60.f;
 static float g_run_speed_lp = 0.f;
 /* v0.22/v0.23: frame pacing telemetry (FPS = UpdateCamera call rate, one call per rendered frame).
  * Per 1 s window: frame-time histogram + max, and our own wrapper cost (pre / vanilla UpdateCamera / post).
- * Writes /data/ttc/fps.txt (live readout for the local web UI) and optional per-frame CSV /data/ttc/frames.csv. */
+ * Writes /data/ttpc/fps.txt (live readout for the local web UI) and optional per-frame CSV /data/ttpc/frames.csv. */
 static double g_fps_t0 = 0.0;
 static int g_fps_frames = 0;
 static float g_fps = 0.f;
@@ -575,7 +576,7 @@ unsigned long long g_toggle_slot_ptr = 0;
 unsigned long long g_toggle_back = 0;
 /* v0.33: modal R3 menu - while the menu is open (and until menu buttons are released after close)
  * ALL game input events are swallowed at the dispatcher entry 0xf2e430 and camera input values are zeroed
- * in the UpdateCamera input cave, so D-pad / Circle / R3 navigation only drives the TTCP menu. */
+ * in the UpdateCamera input cave, so D-pad / Circle / R3 navigation only drives the TTPC menu. */
 volatile unsigned char g_menu_block_asm = 0;
 volatile unsigned int g_menu_blocked_events = 0;
 /* v0.38: while our trigger->pitch / L3+trigger far-zoom remap owns L2/R2 in gameplay, the game's pad reads get
@@ -584,16 +585,16 @@ volatile unsigned int g_menu_blocked_events = 0;
 volatile unsigned char g_block_triggers_asm = 0;
 volatile unsigned long long g_block_triggers_ts = 0;
 }
-extern "C" void ttcp_input_cave(void);
-extern "C" void ttcp_toggle_cave(void);
-extern "C" void ttcp_after_zoom_cave(void);
-extern "C" void ttcp_after_zoom_update(unsigned long long cam);
+extern "C" void ttpc_input_cave(void);
+extern "C" void ttpc_toggle_cave(void);
+extern "C" void ttpc_after_zoom_cave(void);
+extern "C" void ttpc_after_zoom_update(unsigned long long cam);
 unsigned long long g_after_zoom_back = 0;
 __asm__(
     ".text\n"
-    ".globl ttcp_input_cave\n"
-    ".type ttcp_input_cave,@function\n"
-    "ttcp_input_cave:\n"
+    ".globl ttpc_input_cave\n"
+    ".type ttpc_input_cave,@function\n"
+    "ttpc_input_cave:\n"
     "  vmovss 0x14(%rax), %xmm2\n"
     "  vmovss 0x18(%rax), %xmm1\n"
     "  cmpb $0, g_menu_block_asm(%rip)\n"
@@ -667,9 +668,9 @@ __asm__(
  * While skip flag is armed, swallow the next ToggleInputMode (0xC0) event by returning 1 ("handled"). */
 __asm__(
     ".text\n"
-    ".globl ttcp_toggle_cave\n"
-    ".type ttcp_toggle_cave,@function\n"
-    "ttcp_toggle_cave:\n"
+    ".globl ttpc_toggle_cave\n"
+    ".type ttpc_toggle_cave,@function\n"
+    "ttpc_toggle_cave:\n"
     "  test %rsi, %rsi\n"
     "  je 8f\n"
     "  cmpb $0, g_menu_block_asm(%rip)\n"
@@ -708,13 +709,13 @@ __asm__(
  * zoom update and before the camera position is computed (position uses cam+0x54 currentZoomA). On the PS5
  * binary the zoom update is inlined into UpdateCamera (0x38ba767..0x38ba952) and the equivalent point is
  * 0x38ba9c1, which we replace with a 19-byte abs jump to this cave. The cave saves all live state, calls
- * ttcp_after_zoom_update(cam) which (in close view / selector mode) eases cam+0x54/0x58 toward desiredZoom
+ * ttpc_after_zoom_update(cam) which (in close view / selector mode) eases cam+0x54/0x58 toward desiredZoom
  * exactly like upstream, then replays the 19 overwritten bytes (droot -> root copy) and jumps back to 0x38ba9d4. */
 __asm__(
     ".text\n"
-    ".globl ttcp_after_zoom_cave\n"
-    ".type ttcp_after_zoom_cave,@function\n"
-    "ttcp_after_zoom_cave:\n"
+    ".globl ttpc_after_zoom_cave\n"
+    ".type ttpc_after_zoom_cave,@function\n"
+    "ttpc_after_zoom_cave:\n"
     "  pushfq\n"
     "  push %rax\n"
     "  push %rcx\n"
@@ -735,7 +736,7 @@ __asm__(
     "  movups %xmm6, 96(%rsp)\n"
     "  movups %xmm7, 112(%rsp)\n"
     "  mov 0xe0(%rsp), %rdi\n"   /* original rsp+0x10: 10 pushes (80) + 128 = 208 = 0xd0; +0x10 = 0xe0 */
-    "  call ttcp_after_zoom_update\n"
+    "  call ttpc_after_zoom_update\n"
     "  movups 0(%rsp), %xmm0\n"
     "  movups 16(%rsp), %xmm1\n"
     "  movups 32(%rsp), %xmm2\n"
@@ -767,7 +768,7 @@ __asm__(
 
 /* v0.34: modal R3 menu input isolation, part 2: the game's own pad reads go through its eboot GOT slots for
  * libScePad scePadReadState/scePadRead. We redirect those GOT slots to wrappers that neutralize the returned
- * pad state while the TTCP menu is open (our own pad_poll calls the original function addresses directly). */
+ * pad state while the TTPC menu is open (our own pad_poll calls the original function addresses directly). */
 static pad_readstate_fn g_pad_readstate_orig = 0;
 typedef int (*pad_read_fn)(int, void *, int);
 static pad_read_fn g_pad_read_orig = 0;
@@ -934,7 +935,7 @@ static uint32_t pad_poll(int log_changes)
 /* logging                                                                                        */
 /* --------------------------------------------------------------------------------------------- */
 /* ---- v0.24 async I/O: the game thread only formats + enqueues; a background thread writes
- * ttcp.log / fps.txt / frames.csv. Direct write()/klog_printf from UpdateCamera cost 12-20 ms per call
+ * ttpc.log / fps.txt / frames.csv. Direct write()/klog_printf from UpdateCamera cost 12-20 ms per call
  * (measured in v0.23 frames.csv: post_us ~20 ms every status log, pre_us ~12-20 ms every frame-stats
  * line -> periodic 24 ms frame hitches / lowered fps). */
 static char g_ring[65536];
@@ -983,7 +984,7 @@ static void *async_io_thread(void *arg)
             memcpy(snap, g_fps_txt_buf, sizeof(snap));
             g_fps_txt_dirty = 0;
             spin_unlock(&g_fps_txt_lock);
-            int ffd = open("/data/ttc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+            int ffd = open("/data/ttpc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (ffd >= 0) { ssize_t w = write(ffd, snap, strlen(snap)); (void)w; close(ffd); }
         }
         if (g_fps_csv_dirty) {
@@ -1006,7 +1007,7 @@ static void *async_io_thread(void *arg)
             memcpy(msnap, g_menu_mirror_buf, sizeof(msnap));
             g_menu_mirror_dirty = 0;
             spin_unlock(&g_menu_mirror_lock);
-            int mfd = open("/data/ttc/menu.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+            int mfd = open("/data/ttpc/menu.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (mfd >= 0) { ssize_t w = write(mfd, msnap, strlen(msnap)); (void)w; close(mfd); }
         }
     }
@@ -1065,7 +1066,7 @@ static inline void wr32v(uint64_t addr, uint32_t v) { memcpy((void *)addr, &v, 4
 static inline void rdvec3(uint64_t addr, float *o) { memcpy(o, (const void *)addr, 12); }
 static inline void wrvec3(uint64_t addr, const float *v) { memcpy((void *)addr, v, 12); }
 
-static void settings_defaults(ttcp_settings *s)
+static void settings_defaults(ttpc_settings *s)
 {
     memset(s, 0, sizeof(*s));
     s->close_view = 0;
@@ -1161,8 +1162,8 @@ static int read_text_file(const char *path, char *buf, int cap)
     return (int)n;
 }
 
-/* native key=value config (/data/ttc/config.txt) */
-static void load_kv_config(ttcp_settings *s, char *buf)
+/* native key=value config (/data/ttpc/config.txt) */
+static void load_kv_config(ttpc_settings *s, char *buf)
 {
     char *p = buf;
     while (*p) {
@@ -1272,7 +1273,7 @@ static int json_num(const char *js, const char *key, double *out)
 }
 
 /* upstream MCM settings.json / preset schema (section nesting is irrelevant; keys are unique) */
-static void apply_mcm_json(ttcp_settings *s, const char *js)
+static void apply_mcm_json(ttpc_settings *s, const char *js)
 {
     double v;
     if (json_num(js, "InvertPitch", &v)) s->invert_pitch = v != 0.0;
@@ -1323,24 +1324,24 @@ static int g_preset_loaded = 0;
  * gets a newer preset-file mtime and wins until settings.json is edited again.
  * apply_close_view: only when config.txt itself changed (preset/settings.json switches keep the runtime
  * close_view state toggled by the Square button) */
-static int reload_all(ttcp_settings *s, int apply_close_view)
+static int reload_all(ttpc_settings *s, int apply_close_view)
 {
-    ttcp_settings ns = g_defaults;
+    ttpc_settings ns = g_defaults;
     char buf[4096];
-    if (read_text_file("/data/ttc/config.txt", buf, sizeof(buf)) > 0) load_kv_config(&ns, buf);
+    if (read_text_file("/data/ttpc/config.txt", buf, sizeof(buf)) > 0) load_kv_config(&ns, buf);
     g_preset_name[0] = 0;
     g_preset_loaded = 0;
     int have_json = 0;
     struct stat st_s, st_a, st_p;
-    const int have_settings = stat("/data/ttc/settings.json", &st_s) == 0;
+    const int have_settings = stat("/data/ttpc/settings.json", &st_s) == 0;
     const long settings_mtime = have_settings ? (long)st_s.st_mtime : -1;
-    if (have_settings && read_text_file("/data/ttc/settings.json", buf, sizeof(buf)) > 0) {
+    if (have_settings && read_text_file("/data/ttpc/settings.json", buf, sizeof(buf)) > 0) {
         apply_mcm_json(&ns, buf);
         have_json = 1;
     }
     char pbuf[128];
-    if (read_text_file("/data/ttc/active_preset.txt", pbuf, sizeof(pbuf)) > 0) {
-        const int have_active = stat("/data/ttc/active_preset.txt", &st_a) == 0;
+    if (read_text_file("/data/ttpc/active_preset.txt", pbuf, sizeof(pbuf)) > 0) {
+        const int have_active = stat("/data/ttpc/active_preset.txt", &st_a) == 0;
         const long active_mtime = have_active ? (long)st_a.st_mtime : -1;
         char *b = pbuf;
         while (*b == ' ' || *b == '\t' || *b == '\r' || *b == '\n') b++;
@@ -1348,7 +1349,7 @@ static int reload_all(ttcp_settings *s, int apply_close_view)
         while (e > b && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0;
         if (*b && strcmp(b, "default") != 0 && !strchr(b, '/') && !strchr(b, '.')) {
             char path[256];
-            snprintf(path, sizeof(path), "/data/ttc/presets/%s.json", b);
+            snprintf(path, sizeof(path), "/data/ttpc/presets/%s.json", b);
             const int have_preset = stat(path, &st_p) == 0;
             /* v0.54: the active_preset.txt marker is what the R3 menu / web UI / overlay write on a preset
              * selection (the preset file itself is static/shipped, so its mtime must not be compared). Preset wins
@@ -1377,12 +1378,12 @@ static int config_files_changed(void)
 {
     struct stat st;
     long sig[4] = {-1, -1, -1, -1};
-    if (stat("/data/ttc/config.txt", &st) == 0) sig[0] = (long)st.st_mtime;
-    if (stat("/data/ttc/settings.json", &st) == 0) sig[1] = (long)st.st_mtime;
-    if (stat("/data/ttc/active_preset.txt", &st) == 0) sig[2] = (long)st.st_mtime;
+    if (stat("/data/ttpc/config.txt", &st) == 0) sig[0] = (long)st.st_mtime;
+    if (stat("/data/ttpc/settings.json", &st) == 0) sig[1] = (long)st.st_mtime;
+    if (stat("/data/ttpc/active_preset.txt", &st) == 0) sig[2] = (long)st.st_mtime;
     if (g_preset_name[0]) {
         char path[256];
-        snprintf(path, sizeof(path), "/data/ttc/presets/%s.json", g_preset_name);
+        snprintf(path, sizeof(path), "/data/ttpc/presets/%s.json", g_preset_name);
         if (stat(path, &st) == 0) sig[3] = (long)st.st_mtime;
     }
     int mask = 0;
@@ -1407,11 +1408,11 @@ static void save_camera_state(void)
         char jb[224];
         int n = snprintf(jb, sizeof(jb), "{\n\t\"CloseViewMode\": %s,\n\t\"CombatFocusTrackingEnabled\": %s,\n\t\"CombatActionPhase\": %s\n}\n",
                          cv ? "true" : "false", combat_focus ? "true" : "false", combat_action_phase ? "true" : "false");
-        int fd = open("/data/ttc/camera_state.json", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        int fd = open("/data/ttpc/camera_state.json", O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (fd >= 0) { if (n > 0) { ssize_t w = write(fd, jb, (size_t)n); (void)w; } close(fd); }
     }
     {
-        int fd = open("/data/ttc/camera_state.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        int fd = open("/data/ttpc/camera_state.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (fd < 0) return;
         char b[48];
         int n = snprintf(b, sizeof(b), "close_view=%d\n", cv);
@@ -1424,11 +1425,11 @@ static int load_camera_state(void)
 {
     if (!g_cfg.persist_close_view) return 0;
     char b[160];
-    if (read_text_file("/data/ttc/camera_state.txt", b, sizeof(b)) > 0) {
+    if (read_text_file("/data/ttpc/camera_state.txt", b, sizeof(b)) > 0) {
         const char *p = strstr(b, "close_view=");
         if (p) return atoi(p + 11) ? 1 : 0;
     }
-    if (read_text_file("/data/ttc/camera_state.json", b, sizeof(b)) > 0) {
+    if (read_text_file("/data/ttpc/camera_state.json", b, sizeof(b)) > 0) {
         double v;
         if (json_num(b, "CloseViewMode", &v)) return v != 0.0;
     }
@@ -1445,12 +1446,12 @@ static uint64_t current_def_for(uint64_t singleton, uint32_t flags)
 
 static void load_state_file(void)
 {
-    ttcp_state_file st;
+    ttpc_state_file st;
     memset(&st, 0, sizeof(st));
     st.beast_zoom_push = -1.f;
     st.beast_vert_push = -1.f;
     char buf[2048];
-    if (read_text_file("/data/ttc/state.json", buf, sizeof(buf)) > 0) {
+    if (read_text_file("/data/ttpc/state.json", buf, sizeof(buf)) > 0) {
         double v;
         if (json_num(buf, "ZoomToggleFTBActive", &v)) st.ftb = v != 0.0;
         if (json_num(buf, "IsControllingBeastForm", &v)) st.beast = v != 0.0;
@@ -1472,7 +1473,7 @@ static void load_client_state_file(void)
 {
     for (int i = 0; i < 2; ++i) { memset(&g_snaps[i], 0, sizeof(g_snaps[i])); g_snaps[i].user_id = -1; g_snaps[i].input_active = 1; }
     char buf[2048];
-    if (read_text_file("/data/ttc/client_state.json", buf, sizeof(buf)) <= 0) return;
+    if (read_text_file("/data/ttpc/client_state.json", buf, sizeof(buf)) <= 0) return;
     const char *p = strstr(buf, "\"Cameras\"");
     if (!p) return;
     p = strchr(p, '[');
@@ -1503,7 +1504,7 @@ static void refresh_state_files(void)
 {
     struct stat st;
     long sm = -1, cm = -1;
-    if (stat("/data/ttc/state.json", &st) == 0) sm = (long)st.st_mtime;
+    if (stat("/data/ttpc/state.json", &st) == 0) sm = (long)st.st_mtime;
     if (sm != g_state_mtime) {
         g_state_mtime = sm;
         load_state_file();
@@ -1511,7 +1512,7 @@ static void refresh_state_files(void)
              g_state.loaded, g_state.ftb, g_state.beast, g_state.elemental, g_state.unstable, g_state.beast_zoom_push, g_state.beast_vert_push,
              g_state.planar_active, g_state.planar_zoom_push, g_state.planar_vert_push, g_state.planar_horiz_push, g_state.planar_elevate_on_fly);
     }
-    if (stat("/data/ttc/client_state.json", &st) == 0) cm = (long)st.st_mtime;
+    if (stat("/data/ttpc/client_state.json", &st) == 0) cm = (long)st.st_mtime;
     if (cm != g_client_mtime) {
         g_client_mtime = cm;
         load_client_state_file();
@@ -1610,7 +1611,7 @@ static int should_release_position_lock(uint32_t flags)
 static float compute_beast_push(int is_beast, float height_ratio, float scale)
 {
     if (!is_beast) return 0.f;
-    return ttc::Max(0.f, height_ratio - 0.85f) * scale;
+    return ttpc::Max(0.f, height_ratio - 0.85f) * scale;
 }
 static float eff_beast_zoom_push(float height_ratio)
 {
@@ -1733,7 +1734,7 @@ static float get_char_height(uint64_t ch, float *out_raw)
     const float height = (maxY - minY) * (scaleY > 0.01f ? scaleY : 1.0f);
     if (g_cfg.char_probe >= 2 && g_cp_log[2] < 3) { ++g_cp_log[2]; tlog("charprobe: cloth=%#llx scaleY=%.4f minY=%.4f maxY=%.4f height=%.3f", (unsigned long long)cloth, scaleY, minY, maxY, height); }
     if (out_raw) *out_raw = height;
-    return ttc::RawHeightToRatio(height, ttc::kBaselineHeightMeters);
+    return ttpc::RawHeightToRatio(height, ttpc::kBaselineHeightMeters);
 }
 
 /* upstream CloseViewFraming.cpp: sneak vertical offset + height-ratio curve (resample = min over 1 s) */
@@ -1754,14 +1755,14 @@ static void update_character_state(uint64_t a1, void *ctx, float dt)
     if (g_eff_elemental != g_was_elemental) { g_was_elemental = g_eff_elemental; g_height_resample_pending = 1; }
     g_sneaking = check_sneaking(g_char);
     const float target_crouch = g_sneaking ? g_cfg.close_crouch_offset : 0.f;
-    g_crouch_cur = ttc::InterpTo(g_crouch_cur, target_crouch, dt, 4.0f);
+    g_crouch_cur = ttpc::InterpTo(g_crouch_cur, target_crouch, dt, 4.0f);
 
     if (g_height_resample_pending && !g_eff_unstable) {
         g_height_resample_pending = 0;
         g_height_resample_timer = 1.0f;
         g_tracked_height = 0.f;
     } else if (g_height_resample_pending && g_tracked_height <= 0.f) {
-        g_tracked_height = ttc::kBaselineHeightMeters;
+        g_tracked_height = ttpc::kBaselineHeightMeters;
     }
     float raw = 0.f;
     (void)get_char_height(g_char, &raw);
@@ -1803,13 +1804,13 @@ static void update_character_state(uint64_t a1, void *ctx, float dt)
         g_height_resample_timer -= dt;
         if (raw > 0.f && (g_tracked_height <= 0.f || raw < g_tracked_height)) g_tracked_height = raw;
     }
-    const float target_ratio = ttc::ApplyHeightRatioCurve(ttc::RawHeightToRatio(g_tracked_height, ttc::kBaselineHeightMeters));
+    const float target_ratio = ttpc::ApplyHeightRatioCurve(ttpc::RawHeightToRatio(g_tracked_height, ttpc::kBaselineHeightMeters));
     if (!g_height_ratio_init) {
         g_height_ratio = target_ratio;
         g_height_ratio_init = 1;
     } else {
         const float hspeed = (now_sec() < g_height_boost_until) ? 12.0f : 4.0f;
-        g_height_ratio = ttc::InterpTo(g_height_ratio, target_ratio, dt, hspeed);
+        g_height_ratio = ttpc::InterpTo(g_height_ratio, target_ratio, dt, hspeed);
     }
 }
 
@@ -2328,11 +2329,11 @@ static uint64_t bridge_entity_component_ptr(uint64_t handle, uint32_t type_word,
  * 0x89cf5b8 is the word global initialised by the descriptor registration function at 0x118dee0, whose slow
  * path registers ls::GetTypeName<eoc::RaceComponent>() ("0x8096744"). Struct layout (bg3se Data.h): Guid Race
  * at +0x00 (16 bytes, Microsoft mixed-endian; Guid::ToString prints p[3..0]-p[5..4]-p[7..6]-p[9..8]-p[11,10,13,12,15,14]). */
-#define TTCP_RACE_TYPE_WORD_ADDR 0x89CF5B8ULL
-#define TTCP_GUID_BEAST_0 0x4C2C1F5C27A5799EULL
-#define TTCP_GUID_BEAST_1 0xA64E0276FE1C9ADFULL
-#define TTCP_GUID_ELEMENTAL_0 0x4DF97D7E24DFAB7BULL
-#define TTCP_GUID_ELEMENTAL_1 0x8980B4EF7212AA23ULL
+#define TTPC_RACE_TYPE_WORD_ADDR 0x89CF5B8ULL
+#define TTPC_GUID_BEAST_0 0x4C2C1F5C27A5799EULL
+#define TTPC_GUID_BEAST_1 0xA64E0276FE1C9ADFULL
+#define TTPC_GUID_ELEMENTAL_0 0x4DF97D7E24DFAB7BULL
+#define TTPC_GUID_ELEMENTAL_1 0x8980B4EF7212AA23ULL
 
 /* v0.73: resolve a 32-bit ls::FixedString index via the PS5 GlobalStringTable.
  * Statically derived from FixedString::DecRef (0x6d5a3e0) + CreateFromString (0x6d59e90):
@@ -2374,8 +2375,8 @@ static int bridge_fixedstring_text(uint32_t id, char* out, int cap)
 }
 
 /* Upstream BootstrapServer.lua WILDSHAPE_SIZE_PUSH + UNSTABLE_BOUNDS_STATUS_IDS. */
-struct ttcp_wildshape_push { const char* key; float zoom; float vert; };
-static const ttcp_wildshape_push g_wildshape_push[] = {
+struct ttpc_wildshape_push { const char* key; float zoom; float vert; };
+static const ttpc_wildshape_push g_wildshape_push[] = {
     { "WILDSHAPE_CAT_PLAYER", 0.20f, 0.04f },
     { "WILDSHAPE_MYRMIDON_AIR_PLAYER", 0.70f, 0.07f },
     { "WILDSHAPE_MYRMIDON_EARTH_PLAYER", 0.70f, 0.07f },
@@ -2395,8 +2396,8 @@ static const ttcp_wildshape_push g_wildshape_push[] = {
 /* v0.79: approximate raw cloth height (metres) per wildshape form for immediate entry framing before the game's
  * cloth bounds refresh. Values follow the form's model size; cat 0.90 and bear/owlbear 4.1 are observed live.
  * If the actual raw height later differs >25%, the normal stable-raw detector refines it automatically. */
-struct ttcp_wild_height { const char* key; float raw_h; };
-static const ttcp_wild_height g_wildshape_height[] = {
+struct ttpc_wild_height { const char* key; float raw_h; };
+static const ttpc_wild_height g_wildshape_height[] = {
     { "WILDSHAPE_CAT_PLAYER", 0.90f },
     { "WILDSHAPE_BADGER_PLAYER", 0.55f },
     { "WILDSHAPE_RAVEN_PLAYER", 0.45f },
@@ -2413,12 +2414,12 @@ static const ttcp_wild_height g_wildshape_height[] = {
     { "WILDSHAPE_MYRMIDON_FIRE_PLAYER", 2.50f },
     { "WILDSHAPE_MYRMIDON_WATER_PLAYER", 2.50f },
 };
-#define TTCP_STATUS_TYPE_WORD_ADDR 0x89D12F8ULL
+#define TTPC_STATUS_TYPE_WORD_ADDR 0x89D12F8ULL
 
 static void update_live_statuses(uint64_t trig)
 {
     if (!g_cfg.auto_forms) { g_live_wild = 0; g_live_unstable = 0; g_live_wild_zoom = 0.f; g_live_wild_vert = 0.f; return; }
-    const uint32_t w_status = rdu32(g_base + TTCP_STATUS_TYPE_WORD_ADDR) & 0x7FFFu;
+    const uint32_t w_status = rdu32(g_base + TTPC_STATUS_TYPE_WORD_ADDR) & 0x7FFFu;
     uint64_t comp = 0;
     uint32_t values_size = 0, keys_size = 0;
     uint64_t values_ptr = 0;
@@ -2626,7 +2627,7 @@ static void update_live_forms(uint64_t cam, int cam_ok)
     if (cam_ok && MAX_PLAUSIBLE_PTR(cam)) {
         trig = rd64(cam + 0x00ULL);
         if (valid_entity_handle(trig)) {
-            w_race = rdu32(g_base + TTCP_RACE_TYPE_WORD_ADDR) & 0x7FFFu;
+            w_race = rdu32(g_base + TTPC_RACE_TYPE_WORD_ADDR) & 0x7FFFu;
             if (w_race != 0 && w_race != 0x7FFFu) comp = bridge_entity_component_ptr(trig, w_race, 16);
             int imm_hit = 0;
             if (!comp && w_race != 0 && w_race != 0x7FFFu) {
@@ -2645,8 +2646,8 @@ static void update_live_forms(uint64_t cam, int cam_ok)
             if (comp) {
                 g0 = rd64(comp);
                 g1 = rd64(comp + 8ULL);
-                beast = (g0 == TTCP_GUID_BEAST_0 && g1 == TTCP_GUID_BEAST_1) ? 1 : 0;
-                elem = (g0 == TTCP_GUID_ELEMENTAL_0 && g1 == TTCP_GUID_ELEMENTAL_1) ? 1 : 0;
+                beast = (g0 == TTPC_GUID_BEAST_0 && g1 == TTPC_GUID_BEAST_1) ? 1 : 0;
+                elem = (g0 == TTPC_GUID_ELEMENTAL_0 && g1 == TTPC_GUID_ELEMENTAL_1) ? 1 : 0;
             }
             update_live_statuses(trig);
             if (g_auto_form_probe_log < 4) {
@@ -2770,7 +2771,7 @@ static int bridge_trigger_position(uint64_t handle, float out[3])
 static void bridge_do_recenter(uint64_t cam, const float pos[3])
 {
     float d[3], c[3];
-    ttc::RecenterTarget(pos, d, c);
+    ttpc::RecenterTarget(pos, d, c);
     wrf(cam + 0x24ULL, d[0]); wrf(cam + 0x28ULL, d[1]); wrf(cam + 0x2CULL, d[2]);
     wrf(cam + 0x48ULL, c[0]); wrf(cam + 0x4CULL, c[1]); wrf(cam + 0x50ULL, c[2]);
     wr8(cam + 0x144ULL, 0); /* behavior.PlayerInControl = false */
@@ -2792,7 +2793,7 @@ static void update_script_bridge(uint64_t cam, int cam_ok, uint32_t flags, doubl
 
     /* 1) recenter during the 500 ms window after leaving SelectMode (BootstrapClient.lua Tick #1) */
     if (was && !sel) {
-        g_cur->sb_sel_until = now + ttc::kRecenterWindowMs / 1000.0;
+        g_cur->sb_sel_until = now + ttpc::kRecenterWindowMs / 1000.0;
         g_cur->sb_sel_logged = 0;
         BRIDGE_ENSURE_TPOS();
         tlog("script bridge: SelectMode exit -> 500 ms recenter window (trig=%#llx pos_ok=%d)", (unsigned long long)trig, tpos_ok);
@@ -2808,7 +2809,7 @@ static void update_script_bridge(uint64_t cam, int cam_ok, uint32_t flags, doubl
             if (!g_cur->sb_sel_logged) {
                 g_cur->sb_sel_logged = 1;
                 tlog("script bridge: recenter (select exit) trigger=(%.2f,%.2f,%.2f) -> target=(%.2f,%.2f,%.2f)",
-                     tpos[0], tpos[1], tpos[2], tpos[0], tpos[1] + ttc::kRecenterHeightOffset, tpos[2]);
+                     tpos[0], tpos[1], tpos[2], tpos[0], tpos[1] + ttpc::kRecenterHeightOffset, tpos[2]);
             }
             bridge_do_recenter(cam, tpos);
             }
@@ -2840,17 +2841,17 @@ static void update_script_bridge(uint64_t cam, int cam_ok, uint32_t flags, doubl
     if (g_cur->sb_action_active) {
         if (!ic_eff) g_cur->sb_action_saw_lock = 1;
         const double elapsed_ms = (now - g_cur->sb_action_started) * 1000.0;
-        if (ttc::ActionRecenterFinished(g_cur->sb_action_saw_lock != 0, ic_eff != 0, elapsed_ms)) {
+        if (ttpc::ActionRecenterFinished(g_cur->sb_action_saw_lock != 0, ic_eff != 0, elapsed_ms)) {
             g_cur->sb_action_active = 0;
         } else {
             BRIDGE_ENSURE_TPOS();
             if (tpos_ok) {
                 const float dest[3] = { rdf(cam + 0x24ULL), rdf(cam + 0x28ULL), rdf(cam + 0x2CULL) };
-                if (ttc::TargetHasDrifted(dest, tpos)) {
+                if (ttpc::TargetHasDrifted(dest, tpos)) {
                 if (!g_cur->sb_action_logged) {
                     g_cur->sb_action_logged = 1;
                     tlog("script bridge: recenter (action window) drift dest=(%.2f,%.2f,%.2f) trigger=(%.2f,%.2f,%.2f) -> target y=%.2f",
-                         dest[0], dest[1], dest[2], tpos[0], tpos[1], tpos[2], tpos[1] + ttc::kRecenterHeightOffset);
+                         dest[0], dest[1], dest[2], tpos[0], tpos[1], tpos[2], tpos[1] + ttpc::kRecenterHeightOffset);
                 }
                     bridge_do_recenter(cam, tpos);
                 }
@@ -2958,7 +2959,7 @@ static void copy_pad_to_cur(void)
     /* v0.59: upstream GetPadIndexForPlayer + ControllerInput::ResolvePadIndex: use the pad index captured from
      * input events when available, else playerId-1 (slot index); fall back to pad 0 when that handle is missing. */
     const int slot_fallback = (g_cur == &g_slots[1]) ? 1 : 0;
-    const int pidx = ttc::ResolvePadIndex(g_cur->input_pad_index, slot_fallback, g_pad_nhandles);
+    const int pidx = ttpc::ResolvePadIndex(g_cur->input_pad_index, slot_fallback, g_pad_nhandles);
     if (g_overlay_release_mask) {
         /* spec 3.1: after overlay close, mask still-held inputs until everything is released */
         const pad_vals_t *pv = &g_pads[pidx];
@@ -3004,7 +3005,7 @@ static void fps_csv_sync(void)
         g_fps_csv_buf[0] = 0;
         g_fps_csv_len = 0;
         g_fps_csv_dirty = 0;
-        g_fps_csv_fd = open("/data/ttc/frames.csv", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        g_fps_csv_fd = open("/data/ttpc/frames.csv", O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (g_fps_csv_fd >= 0) {
             const char *hdr = "t_ms,dt_ms,pre_us,upd_us,post_us,cam,flags,dz,pitch\n";
             ssize_t w = write(g_fps_csv_fd, hdr, strlen(hdr)); (void)w;
@@ -3014,7 +3015,7 @@ static void fps_csv_sync(void)
         g_fps_csv_fd = -1;
     }
     spin_unlock(&g_csv_lock);
-    tlog("frame_log: %s", want ? "csv -> /data/ttc/frames.csv" : "csv closed");
+    tlog("frame_log: %s", want ? "csv -> /data/ttpc/frames.csv" : "csv closed");
 }
 
 static void fps_frame_begin(void)
@@ -3069,7 +3070,7 @@ static void fps_frame_begin(void)
                  (double)g_fps, (double)g_fps_ms, (double)g_fps_max_ms, g_fps_hist[0], g_fps_hist[1], g_fps_hist[2], g_fps_hist[3], g_fps_hist[4],
                  (double)g_wrap_pre_avg, (double)g_wrap_upd_avg, (double)g_wrap_post_avg);
             /* v0.26: no periodic kernel toasts - they never display in-game on PS5 (v0.25 test);
-             * the FPS readout lives in /data/ttc/fps.txt -> web panel http://127.0.0.1:8791 */
+             * the FPS readout lives in /data/ttpc/fps.txt -> web panel http://127.0.0.1:8791 */
         }
         g_fps_frames = 0;
         for (int i = 0; i < 5; ++i) g_fps_hist[i] = 0;
@@ -3223,7 +3224,7 @@ static void pre_update(uint64_t a1, void *ctx)
                 int no = 0;
                 for (int j = 0; j < 2; ++j)
                     if (j != sidx && g_slots[j].assigned) others[no++] = g_slots[j].input_pad_index;
-                if (ttc::AcceptPadIndex(&g_slots[sidx].input_pad_index, others, no, pad)) {
+                if (ttpc::AcceptPadIndex(&g_slots[sidx].input_pad_index, others, no, pad)) {
                     if (g_cfg.pad_verbose || g_slots[sidx].input_pad_index != pad || 1)
                         tlog("pad index: slot %d (native=%d) -> pad %d", sidx + 1, pid, pad);
                 }
@@ -3318,7 +3319,7 @@ static void pre_update(uint64_t a1, void *ctx)
      * (button toggles persist in memory until a file changes) */
     const int check_cfg = ((n % 30) == 0);
     if (check_cfg) {
-        g_cave_force_center = (access("/data/ttc/sim_camera_center.txt", F_OK) == 0) ? 1 : 0;
+        g_cave_force_center = (access("/data/ttpc/sim_camera_center.txt", F_OK) == 0) ? 1 : 0;
         const int mask = config_files_changed();
         refresh_state_files();
         const int old_cfg_close_view = g_cfg.close_view;
@@ -3386,7 +3387,7 @@ static void pre_update(uint64_t a1, void *ctx)
         g_cur->cpos_zero_n = 0;
     }
     if (!g_pspeed_overridden) {
-        const int unlocked_p = ttc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
+        const int unlocked_p = ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
         if (g_cfg.pitch_unlock && (unlocked_p || g_pitch_valid) && !is_vanilla_far_active()) {
             for (int d = 0; d < 4; ++d) {
                 const uint64_t def = singleton + g_pspeed_defs[d];
@@ -3494,11 +3495,11 @@ static void pre_update(uint64_t a1, void *ctx)
     /* v0.16: cave hook (inlined UpdateCamera input dispatch) zeroes native ZoomIn/ZoomOut (ids 0x68/0x69)
      * whenever we own zoom/pitch: close view (zoom locked) or pitch unlocked in exploration. v0.31: not in
      * cursor mode, where native trigger zoom is left untouched like vanilla. */
-    g_zero_zoom_on = (!cursor_selector_mode && (g_cur->close_view || ttc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0))) ? 1 : 0;
+    g_zero_zoom_on = (!cursor_selector_mode && (g_cur->close_view || ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0))) ? 1 : 0;
     /* v0.38: our trigger remap owns L2/R2 in gameplay (close view, or pitch unlocked outside vanilla-far) ->
      * hide L2/R2 from the game's pad reads so holding R2 only pitches (no native radial wheel / native zoom). */
     {
-        const int unlocked_p2 = ttc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
+        const int unlocked_p2 = ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
         const int l3_held = (g_pad_buttons & 0x2) != 0;
         /* v0.39: in close view, hold L3 + R2/L2 passes the triggers through to the game again -> the native radial /
          * character wheel opens (plain R2/L2 still only pitches, wheel stays suppressed). In far view L3+triggers
@@ -3663,7 +3664,7 @@ static void pre_update(uint64_t a1, void *ctx)
         const int combat_action_camera = g_active && g_cfg.immersive_mode && raw_c;
         const float blend_speed = combat_action_camera ? 30.f : 6.f;
         const int targeting_signal = combat_action_camera ? g_delayed_targeting_for_combat : g_genuinely_targeting;
-        g_cast_blend = ttc::InterpTo(g_cast_blend, targeting_signal ? 1.f : 0.f, pre_dt, blend_speed);
+        g_cast_blend = ttpc::InterpTo(g_cast_blend, targeting_signal ? 1.f : 0.f, pre_dt, blend_speed);
         if (g_cast_blend > 0.001f) {
             const float cast_fov = combat_action_camera ? g_cfg.combat_action_fov : g_cfg.close_fov;
             const float cast_vert = 0.7f * g_eff_height_ratio + g_crouch_cur;
@@ -3671,15 +3672,15 @@ static void pre_update(uint64_t a1, void *ctx)
             const float blend = g_cast_blend;
             const uint64_t def = current_def_for(singleton, flags);
             if (def) {
-                wrf(def + DEF_FOV_CLOSE, ttc::InterpTo(rdf(def + DEF_FOV_CLOSE), cast_fov, blend, 1.f));
-                wrf(def + DEF_VERT_MULT, ttc::InterpTo(rdf(def + DEF_VERT_MULT), cast_vert, blend, 1.f));
+                wrf(def + DEF_FOV_CLOSE, ttpc::InterpTo(rdf(def + DEF_FOV_CLOSE), cast_fov, blend, 1.f));
+                wrf(def + DEF_VERT_MULT, ttpc::InterpTo(rdf(def + DEF_VERT_MULT), cast_vert, blend, 1.f));
             }
-            const float lerped = ttc::InterpTo(rdf(cam + CAM_CURRENT_ZOOM), cast_zoom, blend, 1.f);
+            const float lerped = ttpc::InterpTo(rdf(cam + CAM_CURRENT_ZOOM), cast_zoom, blend, 1.f);
             wrf(cam + CAM_DESIRED_ZOOM, lerped);
             wrf(cam + CAM_CURRENT_ZOOM, lerped);
         }
         if (combat_action_camera) {
-            const float max_combat_zoom = ttc::Max(g_cfg.selector_close_value, g_cfg.combat_action_zoom);
+            const float max_combat_zoom = ttpc::Max(g_cfg.selector_close_value, g_cfg.combat_action_zoom);
             if (rdf(cam + CAM_CURRENT_ZOOM) > max_combat_zoom) wrf(cam + CAM_CURRENT_ZOOM, max_combat_zoom);
             if (rdf(cam + CAM_DESIRED_ZOOM) > max_combat_zoom) wrf(cam + CAM_DESIRED_ZOOM, max_combat_zoom);
         }
@@ -3711,7 +3712,7 @@ static void floor_clip_zoom_at(uint64_t cam, float z0, floor_clip_result_t *res)
     rdvec3(cam + 0x70ULL, rot);
     if (!(root[0] > -100000.f && root[0] < 100000.f) || !(root[1] > -10000.f && root[1] < 10000.f) ||
         !(root[2] > -100000.f && root[2] < 100000.f)) return;
-    /* v1.06: validate the rotation vector by its L2 norm. v1.03-05 used the L1 sum |x|+|y|+|z| with a < 1.5
+    /* v1.07: validate the rotation vector by its L2 norm. v1.03-05 used the L1 sum |x|+|y|+|z| with a < 1.5
      * upper bound - for a unit vector that sum ranges 1.0..1.73, so at pitch -45 deg it exceeded 1.5 only near
      * diagonal yaws (|sin|+|cos| large): the floor clip was skipped for most yaw angles and switched on only
      * around diagonals, making the camera bounce between 2.50 and ~2.10 m while swivelling at the up-look cap. */
@@ -3743,7 +3744,7 @@ static void floor_clip_zoom_at(uint64_t cam, float z0, floor_clip_result_t *res)
         floorY = f; src = sn;
         if (z <= minZoom) { z = minZoom; break; }
         if (rot[1] > 1e-4f) break; /* under floor while the camera rises with zoom: shrinking cannot help */
-        const float nz = ttc::FloorClipNextZoom(z, root[1], rot[1], f, floorOffset, minZoom, step);
+        const float nz = ttpc::FloorClipNextZoom(z, root[1], rot[1], f, floorOffset, minZoom, step);
         if (!(nz < z - 1e-5f)) break;
         z = nz;
         if (z <= minZoom) break;
@@ -3756,7 +3757,7 @@ static void floor_clip_zoom_at(uint64_t cam, float z0, floor_clip_result_t *res)
  * Hook_AfterUpdateCameraZoom. v1.01: starts from the engine's own currentZoomA (0x54, already includes native
  * camera-arm collision), only steps DOWN, re-queries the real floor per step, writes only currentZoomA (0x54)
  * and leaves currentZoomB (0x58, zoom spring state) untouched (see floor_clip_zoom_at). Called from
- * ttcp_after_zoom_update for every frame that is NOT close view / selector when UnlockedPitchLimitClipping is on. */
+ * ttpc_after_zoom_update for every frame that is NOT close view / selector when UnlockedPitchLimitClipping is on. */
 static void far_floor_clip_update(uint64_t cam)
 {
     const float z0 = rdf(cam + CAM_CURRENT_ZOOM_A);
@@ -3780,7 +3781,7 @@ static void far_floor_clip_update(uint64_t cam)
  * is active, override the native collision-limited zoom with the eased desiredZoom so the camera keeps the full
  * close distance (2.50 m) at every pitch. Called from the mid-UpdateCamera cave at 0x38ba9c1, i.e. after the
  * native zoom spring and before the camera position (unkRootB + rot * currentZoomA) is computed. */
-extern "C" void ttcp_after_zoom_update(unsigned long long cam)
+extern "C" void ttpc_after_zoom_update(unsigned long long cam)
 {
     if (g_cur == &g_dummy_slot) {
         /* v0.90: combat-intro hold - write EVERY held camera field at the cave, right before the native camera
@@ -3813,7 +3814,7 @@ extern "C" void ttcp_after_zoom_update(unsigned long long cam)
      * the player camera's native rot (both root and direction interpolate -> no orientation cut). */
     if (g_cur->resume_glide_active && g_cur->resume_rot_valid) {
         const float dur = 0.55f;
-        const float t = ttc::Clamp(g_cur->resume_glide_elapsed / dur, 0.f, 1.f);
+        const float t = ttpc::Clamp(g_cur->resume_glide_elapsed / dur, 0.f, 1.f);
         const float sm = t * t * (3.f - 2.f * t);
         float nr[3]; rdvec3(cam + 0x70ULL, nr);
         float rr[3];
@@ -3842,12 +3843,12 @@ extern "C" void ttcp_after_zoom_update(unsigned long long cam)
             if (g_cur->floor_clip_eased_zoom < 0.f) {
                 g_cur->floor_clip_eased_zoom = target_zoom;
             } else {
-                const float adt = ttc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
-                const float alpha = ttc::ZoomEaseAlpha(adt, 0.12f);
+                const float adt = ttpc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
+                const float alpha = ttpc::ZoomEaseAlpha(adt, 0.12f);
                 g_cur->floor_clip_eased_zoom += (target_zoom - g_cur->floor_clip_eased_zoom) * alpha;
             }
             /* v1.02: port-side improvement beyond upstream - also keep the close/selector view camera above the
-             * floor by pulling the zoom in (upstream TTCP only runs AdjustCameraZoomForPitch in far view, so the
+             * floor by pulling the zoom in (upstream TTPC only runs AdjustCameraZoomForPitch in far view, so the
              * close camera sinks under the floor at steep up-look). The eased target state is left untouched, so
              * the camera eases back out to the normal close zoom when the clip releases. */
             float zw = g_cur->floor_clip_eased_zoom;
@@ -3899,9 +3900,9 @@ static void hold_foreign_camera(void)
     SlotState *hs = g_hold_slot ? (SlotState *)g_hold_slot : 0;
     if (!MAX_PLAUSIBLE_PTR(cam) || !hs) return;
     const uint32_t fl = rdu32(cam + CAM_FLAGS);
-    const float dt = ttc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
+    const float dt = ttpc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
     if (hs->pitch_has_target) {
-        hs->pitch = ttc::InterpTo(hs->pitch, hs->pitch_target, dt, hs->pitch_trans_speed);
+        hs->pitch = ttpc::InterpTo(hs->pitch, hs->pitch_target, dt, hs->pitch_trans_speed);
         if (fabsf(hs->pitch - hs->pitch_target) < 0.05f) { hs->pitch = hs->pitch_target; hs->pitch_has_target = 0; }
     }
     wrvec3(cam + CAM_ROOT, g_player_hold_root);
@@ -3975,7 +3976,7 @@ static void post_update(void *ctx)
     if (g_cur->zoom_pre_valid) {
         const float trig_c = ((float)g_pad_l2 - (float)g_pad_r2) / 255.f;
         const uint32_t fl_c = rdu32(cam + CAM_FLAGS);
-        if (ttc::ShouldCancelNativeTriggerZoom(g_active != 0, g_cfg.trigger_pitch != 0, (g_pad_buttons & 0x2) != 0,
+        if (ttpc::ShouldCancelNativeTriggerZoom(g_active != 0, g_cfg.trigger_pitch != 0, (g_pad_buttons & 0x2) != 0,
                                                is_vanilla_far_active(), fl_c, g_cfg.immersive_mode != 0,
                                                g_cfg.pitch_unlock != 0, trig_c)) {
             wrf(cam + CAM_DESIRED_ZOOM, g_cur->zoom_pre_desired);
@@ -4000,7 +4001,7 @@ static void post_update(void *ctx)
             if (!(maxZ > minZ && maxZ < 200.f)) maxZ = 32.0f;
             const float dt = g_smoothed_dt > 0.f ? g_smoothed_dt : 1.f / 60.f;
             float nz = dz + trig * g_cfg.far_zoom_rate * g_cfg.controller_zoom_mult * dt;
-            nz = ttc::Clamp(nz, minZ, maxZ);
+            nz = ttpc::Clamp(nz, minZ, maxZ);
             wrf(cam + CAM_DESIRED_ZOOM, nz);
             wrf(cam + CAM_CURRENT_ZOOM, nz);
             g_l3_used_for_zoom = 1;
@@ -4064,19 +4065,19 @@ static void post_update(void *ctx)
         g_run_prev_root[0] = droot[0]; g_run_prev_root[1] = droot[1]; g_run_prev_root[2] = droot[2];
         g_run_have_prev = 1;
 
-        const float rawRamp = ttc::RunningRampForSpeed(g_run_speed_lp);
-        const float targetFov = ttc::ScaleBySpeedRamp(g_cfg.running_fov_increase, rawRamp);
-        const float targetZoom = ttc::ScaleBySpeedRamp(g_cfg.running_zoom_increase, rawRamp);
-        const float targetHoriz = ttc::ScaleBySpeedRamp(g_cfg.running_horiz_increase, rawRamp);
-        const float targetVert = ttc::ScaleBySpeedRamp(g_cfg.running_vert_increase, rawRamp);
-        g_run_fov = ttc::InterpTo(g_run_fov, targetFov, dt, g_cfg.running_interp_speed);
-        g_run_zoom = ttc::InterpTo(g_run_zoom, targetZoom, dt, g_cfg.running_interp_speed);
-        g_run_horiz = ttc::InterpTo(g_run_horiz, targetHoriz, dt, g_cfg.running_interp_speed);
-        g_run_vert = ttc::InterpTo(g_run_vert, targetVert, dt, g_cfg.running_interp_speed);
+        const float rawRamp = ttpc::RunningRampForSpeed(g_run_speed_lp);
+        const float targetFov = ttpc::ScaleBySpeedRamp(g_cfg.running_fov_increase, rawRamp);
+        const float targetZoom = ttpc::ScaleBySpeedRamp(g_cfg.running_zoom_increase, rawRamp);
+        const float targetHoriz = ttpc::ScaleBySpeedRamp(g_cfg.running_horiz_increase, rawRamp);
+        const float targetVert = ttpc::ScaleBySpeedRamp(g_cfg.running_vert_increase, rawRamp);
+        g_run_fov = ttpc::InterpTo(g_run_fov, targetFov, dt, g_cfg.running_interp_speed);
+        g_run_zoom = ttpc::InterpTo(g_run_zoom, targetZoom, dt, g_cfg.running_interp_speed);
+        g_run_horiz = ttpc::InterpTo(g_run_horiz, targetHoriz, dt, g_cfg.running_interp_speed);
+        g_run_vert = ttpc::InterpTo(g_run_vert, targetVert, dt, g_cfg.running_interp_speed);
         /* elemental / planar flyers: small vertical lift while moving (upstream kElementalMovingOffsetAmount 0.05, >= 0.3 m/s) */
         const int elevate = g_eff_elemental || (g_eff_planar_active && g_eff_planar_elevate);
         const float targetIdle = (elevate && speed >= 0.3f) ? 0.05f : 0.f;
-        g_elemental_idle = ttc::InterpTo(g_elemental_idle, targetIdle, dt, 4.0f);
+        g_elemental_idle = ttpc::InterpTo(g_elemental_idle, targetIdle, dt, 4.0f);
     } else {
         g_run_fov = g_run_zoom = g_run_horiz = g_run_vert = 0.f;
         g_elemental_idle = 0.f;
@@ -4137,7 +4138,7 @@ static void post_update(void *ctx)
 
         /* v0.74: during wildshape transitions the game zeroes cam+0xC4/C8/CC and briefly moves desiredCameraRoot
          * ~10 m sideways before restoring it. Hold the previous locked root while cpos==0 instead of following
-         * that transient desired root (observed spider form: x 9.77 -> 20.19 -> 9.79 in ttcp.log). */
+         * that transient desired root (observed spider form: x 9.77 -> 20.19 -> 9.79 in ttpc.log). */
         if (g_cur->cpos_zero_n > 0 && g_cur->cpos_hold_valid) {
             float hold[3] = { g_cur->cpos_hold_root[0], g_cur->cpos_hold_root[1], g_cur->cpos_hold_root[2] };
             wrvec3(cam + CAM_ROOT, hold);
@@ -4211,7 +4212,7 @@ static void post_update(void *ctx)
         float outv[3];
         if (g_in_glide) {
             g_glide_elapsed += dt;
-            const float t = ttc::Clamp(g_glide_elapsed / g_cfg.char_switch_duration, 0.f, 1.f);
+            const float t = ttpc::Clamp(g_glide_elapsed / g_cfg.char_switch_duration, 0.f, 1.f);
             const float sm = t * t * (3.f - 2.f * t); /* smoothstep */
             for (int k = 0; k < 3; ++k) outv[k] = g_glide_start[k] + (filtered[k] - g_glide_start[k]) * sm;
             if (t >= 1.f) {
@@ -4236,12 +4237,12 @@ static void post_update(void *ctx)
     }
 
     /* ---- upstream AfterUpdateCameraZoom emulation, part 2 (CameraZoomHook.cpp) ----
-     * The floor-clip eased zoom (currentZoomA/B override in close view) now runs in ttcp_after_zoom_update via the
+     * The floor-clip eased zoom (currentZoomA/B override in close view) now runs in ttpc_after_zoom_update via the
      * mid-UpdateCamera cave at 0x38ba9c1 (where upstream's AfterUpdateCameraZoom hook sits, before the camera
      * position is computed). This block keeps the selector-mode anchor easing (30 m/s max, 0.5 s left-stick ramp,
      * 40 m active ceiling, idle pin). AdjustCameraZoomForPitch (GetFloorLevel) is still not located on PS5. */
     {
-        const float adt = ttc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
+        const float adt = ttpc::Clamp(g_pre_dt > 0.f ? g_pre_dt : 1.f / 60.f, 0.f, 0.1f);
         if (is_vanilla_far_active()) {
             g_cur->has_last_locked_anchor = 0;
             g_cur->has_eased_anchor = 0;
@@ -4273,7 +4274,7 @@ static void post_update(void *ctx)
                     rdvec3(cam + CAM_DESIRED_ROOT, tgt);
                     g_cur->resume_glide_elapsed += adt;
                     const float dur = 0.55f;
-                    const float t = ttc::Clamp(g_cur->resume_glide_elapsed / dur, 0.f, 1.f);
+                    const float t = ttpc::Clamp(g_cur->resume_glide_elapsed / dur, 0.f, 1.f);
                     const float sm = t * t * (3.f - 2.f * t);
                     float e[3];
                     for (int k = 0; k < 3; ++k) e[k] = g_cur->resume_glide_start[k] + (tgt[k] - g_cur->resume_glide_start[k]) * sm;
@@ -4303,7 +4304,7 @@ static void post_update(void *ctx)
                 rdvec3(cam + CAM_DESIRED_ROOT, tgt);
                 const float lx = ((float)g_pad_lx - 128.f) / 127.f, ly = ((float)g_pad_ly - 128.f) / 127.f;
                 const int cursor_active = (lx * lx + ly * ly) > (0.2395f * 0.2395f); /* XInput left thumb deadzone */
-                ttc::AnchorEaseStep(g_cur->eased_anchor, tgt, g_cur->last_locked_anchor, g_cur->idle_pin_anchor,
+                ttpc::AnchorEaseStep(g_cur->eased_anchor, tgt, g_cur->last_locked_anchor, g_cur->idle_pin_anchor,
                                     &g_cur->cursor_activation_ramp, &g_cur->was_cursor_active, cursor_active, adt);
                 wrvec3(cam + CAM_DESIRED_ROOT, g_cur->eased_anchor);
                 wrvec3(cam + CAM_ROOT, g_cur->eased_anchor);
@@ -4444,7 +4445,7 @@ static float pitch_control(void *camv, float vanilla)
         return vanilla;
     }
     /* upstream GetCurrentCameraMode + CanAdjustPitch: locked only for combat+tactical, or combat without immersive mode */
-    const int unlocked = ttc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
+    const int unlocked = ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0);
 
     /* PS5 calls CalculateCameraPitch twice per UpdateCamera with the same camera: integrate / ease the
      * pitch transition only on the first call of each frame (v0.14 applied it on both calls, doubling
@@ -4463,7 +4464,7 @@ static float pitch_control(void *camv, float vanilla)
 
     if (!unlocked) {
         if (g_pitch_valid) {
-            if (g_pitch != vanilla) g_pitch = ttc::InterpTo(g_pitch, vanilla, dt, 5.f);
+            if (g_pitch != vanilla) g_pitch = ttpc::InterpTo(g_pitch, vanilla, dt, 5.f);
             else g_pitch_valid = 0;
         }
         return g_pitch_valid ? g_pitch : vanilla;
@@ -4515,20 +4516,20 @@ static float pitch_control(void *camv, float vanilla)
         if (cmin > pmin_eff) pmin_eff = cmin;
     }
     if (!g_pitch_valid) {
-        g_pitch = ttc::Clamp(25.f, pmin, pmax);
+        g_pitch = ttpc::Clamp(25.f, pmin, pmax);
         g_pitch_valid = 1;
     } else if (g_pitch_has_target) {
-        g_pitch = ttc::InterpTo(g_pitch, g_pitch_target, dt, g_pitch_trans_speed);
+        g_pitch = ttpc::InterpTo(g_pitch, g_pitch_target, dt, g_pitch_trans_speed);
         if (fabsf(g_pitch - g_pitch_target) < 0.05f) { g_pitch = g_pitch_target; g_pitch_has_target = 0; }
     } else if (g_pitch + pitchDelta > pmax) {
-        g_pitch = ttc::Min(g_pitch, pmax);
+        g_pitch = ttpc::Min(g_pitch, pmax);
     } else if (g_pitch + pitchDelta < pmin_eff) {
-        g_pitch = ttc::Max(g_pitch, pmin_eff);
+        g_pitch = ttpc::Max(g_pitch, pmin_eff);
     } else {
         g_pitch += pitchDelta;
     }
-    if (g_pitch > pmax) g_pitch = ttc::InterpTo(g_pitch, pmax, dt, 5.f);
-    else if (g_pitch < pmin_eff) g_pitch = ttc::InterpTo(g_pitch, pmin_eff, dt, 5.f);
+    if (g_pitch > pmax) g_pitch = ttpc::InterpTo(g_pitch, pmax, dt, 5.f);
+    else if (g_pitch < pmin_eff) g_pitch = ttpc::InterpTo(g_pitch, pmin_eff, dt, 5.f);
     return g_pitch;
 }
 
@@ -4630,7 +4631,7 @@ static void hook_set_default_zoom(void *ctx)
 }
 
 /* --------------------------------------------------------------------------------------------- */
-/* crash diagnostics (kept from the hook debugging: raw ucontext dump to /data/ttc/crash.log)     */
+/* crash diagnostics (kept from the hook debugging: raw ucontext dump to /data/ttpc/crash.log)     */
 /* --------------------------------------------------------------------------------------------- */
 static int g_crash_fd = -1;
 static void crash_handler(int sig, siginfo_t *si, void *ucv)
@@ -4693,7 +4694,7 @@ static toast_send_fn g_toast_fn = 0;
 static int g_toast_ready = 0;
 
 extern "C" int sceKernelSendNotificationRequest(int device, void *req, size_t size, int blocking);
-typedef struct { char useless1[45]; char message[3075]; } ttcp_knotify_t; /* PS5 kernel ABI: 3120 bytes (ps5upload/websrv notify_request) */
+typedef struct { char useless1[45]; char message[3075]; } ttpc_knotify_t; /* PS5 kernel ABI: 3120 bytes (ps5upload/websrv notify_request) */
 static int g_toast_kernel_fallback = 0;
 
 static void toast_init(void)
@@ -4723,10 +4724,10 @@ static void send_toast(const char *body, const char *sub)
     toast_init();
     if (!g_toast_fn) {
         if (!g_toast_kernel_fallback) return;
-        ttcp_knotify_t req;
+        ttpc_knotify_t req;
         memset(&req, 0, sizeof(req));
-        if (sub && sub[0]) snprintf(req.message, sizeof(req.message), "TTCP %s - %s", body, sub);
-        else snprintf(req.message, sizeof(req.message), "TTCP %s", body);
+        if (sub && sub[0]) snprintf(req.message, sizeof(req.message), "TTPC %s - %s", body, sub);
+        else snprintf(req.message, sizeof(req.message), "TTPC %s", body);
         int krc = sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);
         tlog("toast[kernel]: rc=%d msg='%s'", krc, req.message);
         return;
@@ -4745,9 +4746,9 @@ static void send_toast(const char *body, const char *sub)
 
 static void toast_probe(void)
 {
-    if (access("/data/ttc/toast_test.txt", F_OK) != 0) return;
-    send_toast("TTCP menu test", "Close view: ON  zoom 2.50");
-    unlink("/data/ttc/toast_test.txt");
+    if (access("/data/ttpc/toast_test.txt", F_OK) != 0) return;
+    send_toast("TTPC menu test", "Close view: ON  zoom 2.50");
+    unlink("/data/ttpc/toast_test.txt");
 }
 
 /* menu state */
@@ -4757,13 +4758,13 @@ static double g_menu_last_toast_t = 0.0;
 static int g_menu_r3_state = 0;
 static double g_menu_r3_start = 0.0;
 
-#define TTCP_MENU_ITEMS 19
-static const char *const g_menu_names[TTCP_MENU_ITEMS] = {
+#define TTPC_MENU_ITEMS 19
+static const char *const g_menu_names[TTPC_MENU_ITEMS] = {
     "Close view", "Close zoom", "Far zoom", "Close FOV", "Combat FOV",
     "Horiz offset", "Vert offset", "Position lock", "Zoom lock", "Pitch unlock",
     "Invert pitch", "Horiz flip", "Pitch center", "Pitch far", "Yaw sensitivity", "Combat intro cam"
 };
-static const char *const g_menu_names2[TTCP_MENU_ITEMS] = {
+static const char *const g_menu_names2[TTPC_MENU_ITEMS] = {
     "Close view", "Close zoom", "Far zoom", "Close FOV", "Combat FOV",
     "Horiz offset", "Vert offset", "Position lock", "Zoom lock", "Pitch unlock",
     "Invert pitch", "Horiz flip", "Pitch center", "Pitch far", "Pitch sensitivity",
@@ -4773,34 +4774,34 @@ static const char *const g_preset_list[] = {
     "default", "relysia_default", "hellblade", "witcher3", "rdr2", "elden_ring",
     "arkham_knight", "avatar", "split_screen", "wide_angle"
 };
-#define TTCP_PRESET_COUNT ((int)(sizeof(g_preset_list) / sizeof(g_preset_list[0])))
+#define TTPC_PRESET_COUNT ((int)(sizeof(g_preset_list) / sizeof(g_preset_list[0])))
 /* v0.93: custom presets (upstream TrueThirdPersonCamera/Presets/_manifest.json model). The preset files live in
- * /data/ttc/presets/<name>.json (loaded generically by reload_all when active_preset.txt names them; the ShellUI
+ * /data/ttpc/presets/<name>.json (loaded generically by reload_all when active_preset.txt names them; the ShellUI
  * overlay and web UI already enumerate that folder). The R3 menu adds the names listed in
- * /data/ttc/presets/_manifest.json (JSON string array) after the built-ins. */
-#define TTCP_PRESET_MAX 40
-static char g_preset_names[TTCP_PRESET_MAX][48];
+ * /data/ttpc/presets/_manifest.json (JSON string array) after the built-ins. */
+#define TTPC_PRESET_MAX 40
+static char g_preset_names[TTPC_PRESET_MAX][48];
 static int g_preset_name_count = 0;
 static void preset_list_refresh(void)
 {
     static long last_m = -1;
     struct stat st;
-    const long m = (stat("/data/ttc/presets/_manifest.json", &st) == 0) ? (long)st.st_mtime : 0;
+    const long m = (stat("/data/ttpc/presets/_manifest.json", &st) == 0) ? (long)st.st_mtime : 0;
     if (m == last_m && g_preset_name_count > 0) return;
     last_m = m;
     g_preset_name_count = 0;
-    for (int i = 0; i < TTCP_PRESET_COUNT && g_preset_name_count < TTCP_PRESET_MAX; ++i)
+    for (int i = 0; i < TTPC_PRESET_COUNT && g_preset_name_count < TTPC_PRESET_MAX; ++i)
         snprintf(g_preset_names[g_preset_name_count++], sizeof(g_preset_names[0]), "%s", g_preset_list[i]);
     if (m != 0) {
         char buf[2048];
-        if (read_text_file("/data/ttc/presets/_manifest.json", buf, sizeof(buf)) > 0) {
+        if (read_text_file("/data/ttpc/presets/_manifest.json", buf, sizeof(buf)) > 0) {
             /* v0.94: JSON string-array parsing moved to core/preset_manifest.h (host-tested in
              * host_tests/test_preset_manifest.cpp) */
-            g_preset_name_count = ttc_manifest_add_names(buf, g_preset_names, g_preset_name_count, TTCP_PRESET_MAX);
+            g_preset_name_count = ttc_manifest_add_names(buf, g_preset_names, g_preset_name_count, TTPC_PRESET_MAX);
         }
     }
     tlog("preset list: %d entries (%d custom) from %s", g_preset_name_count,
-         g_preset_name_count - TTCP_PRESET_COUNT, m ? "manifest" : "built-ins");
+         g_preset_name_count - TTPC_PRESET_COUNT, m ? "manifest" : "built-ins");
 }
 static char g_menu_preset_pending[40] = "";
 static const char *menu_cur_preset_name(void)
@@ -4835,7 +4836,7 @@ static void menu_value_str(int i, char *out, int cap)
     }
 }
 
-/* v0.26: mirror the controller menu to /data/ttc/menu.txt (written by the async I/O thread) so the web panel
+/* v0.26: mirror the controller menu to /data/ttpc/menu.txt (written by the async I/O thread) so the web panel
  * at http://127.0.0.1:8791 shows the live menu selection/values (PS5 system notifications never show in-game). */
 static void menu_mirror_update(void)
 {
@@ -4844,8 +4845,8 @@ static void menu_mirror_update(void)
     char val[48];
     menu_value_str(g_menu_sel, val, sizeof(val));
     off += snprintf(buf + off, sizeof(buf) - (size_t)off, "active=%d\nsel=%d\ncount=%d\nitem=%s\nvalue=%s\nitems=",
-                    g_menu_active, g_menu_sel, TTCP_MENU_ITEMS, g_menu_names2[g_menu_sel], val);
-    for (int i = 0; i < TTCP_MENU_ITEMS && off < (int)sizeof(buf) - 80; ++i) {
+                    g_menu_active, g_menu_sel, TTPC_MENU_ITEMS, g_menu_names2[g_menu_sel], val);
+    for (int i = 0; i < TTPC_MENU_ITEMS && off < (int)sizeof(buf) - 80; ++i) {
         char v2[48];
         menu_value_str(i, v2, sizeof(v2));
         off += snprintf(buf + off, sizeof(buf) - (size_t)off, "%s%s=%s", i ? "|" : "", g_menu_names2[i], v2);
@@ -4891,7 +4892,7 @@ static void menu_adjust(int i, int dir, float fdir)
             idx = (idx + (dir >= 0 ? 1 : n - 1)) % n;
             const char *nm = g_preset_names[idx];
             snprintf(g_menu_preset_pending, sizeof(g_menu_preset_pending), "%s", nm);
-            int fd = open("/data/ttc/active_preset.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+            int fd = open("/data/ttpc/active_preset.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (fd >= 0) { ssize_t w = write(fd, nm, strlen(nm)); (void)w; close(fd); tlog("menu: active_preset -> %s", nm); }
             break;
         }
@@ -4903,10 +4904,10 @@ static void menu_adjust(int i, int dir, float fdir)
     }
 }
 
-/* write current settings back to /data/ttc/config.txt so menu changes persist (and the local web UI sees them) */
+/* write current settings back to /data/ttpc/config.txt so menu changes persist (and the local web UI sees them) */
 static void save_config_file(void)
 {
-    FILE *f = fopen("/data/ttc/config.txt", "w");
+    FILE *f = fopen("/data/ttpc/config.txt", "w");
     if (!f) { tlog("menu: could not open config.txt for write"); return; }
     fprintf(f, "close_view=%d\n", g_cur->close_view ? 1 : 0);
     fprintf(f, "immersive_mode=%d\n", g_cfg.immersive_mode);
@@ -4973,8 +4974,8 @@ static void save_config_file(void)
 static void menu_feedback_open(void)
 {
     char buf[1024];
-    int off = snprintf(buf, sizeof(buf), "menu %d/%d  D-pad: select/adjust, Circle: close", g_menu_sel + 1, TTCP_MENU_ITEMS);
-    for (int i = 0; i < TTCP_MENU_ITEMS && off > 0 && off < (int)sizeof(buf) - 56; ++i) {
+    int off = snprintf(buf, sizeof(buf), "menu %d/%d  D-pad: select/adjust, Circle: close", g_menu_sel + 1, TTPC_MENU_ITEMS);
+    for (int i = 0; i < TTPC_MENU_ITEMS && off > 0 && off < (int)sizeof(buf) - 56; ++i) {
         char v2[48]; menu_value_str(i, v2, sizeof(v2));
         off += snprintf(buf + off, sizeof(buf) - (size_t)off, "\n%s %2d. %s = %s", i == g_menu_sel ? ">" : " ", i + 1, g_menu_names2[i], v2);
     }
@@ -5026,8 +5027,8 @@ static void menu_handle_input(void)
     const uint32_t pressed = b & ~(uint32_t)g_menu_prev_btns;
     g_menu_prev_btns = (int)b;
     int changed = 0;
-    if (pressed & 0x40u) { g_menu_sel = (g_menu_sel + 1) % TTCP_MENU_ITEMS; changed = 1; }        /* D-pad down */
-    else if (pressed & 0x10u) { g_menu_sel = (g_menu_sel + TTCP_MENU_ITEMS - 1) % TTCP_MENU_ITEMS; changed = 1; } /* up */
+    if (pressed & 0x40u) { g_menu_sel = (g_menu_sel + 1) % TTPC_MENU_ITEMS; changed = 1; }        /* D-pad down */
+    else if (pressed & 0x10u) { g_menu_sel = (g_menu_sel + TTPC_MENU_ITEMS - 1) % TTPC_MENU_ITEMS; changed = 1; } /* up */
     if (pressed & 0x20u) { menu_adjust(g_menu_sel, +1, +1.f); changed = 1; }   /* D-pad right */
     else if (pressed & 0x80u) { menu_adjust(g_menu_sel, -1, -1.f); changed = 1; } /* left */
     if (pressed & 0x2000u) { g_menu_active = 0; save_config_file(); changed = 0; send_toast("Menu closed", 0); menu_mirror_update(); }
@@ -5048,13 +5049,74 @@ static void menu_handle_input(void)
 /* --------------------------------------------------------------------------------------------- */
 /* install                                                                                        */
 /* --------------------------------------------------------------------------------------------- */
+/* v1.07: canonical data directory is /data/ttpc. For upgrades from the pre-rename layout (/data/ttc), create the
+ * new directory and copy existing config / settings / presets / overlay rows / state across (never deletes the old
+ * directory, never overwrites an existing file in the new one). */
+static void copy_file_if_missing(const char *src, const char *dst)
+{
+    struct stat st;
+    if (stat(dst, &st) == 0) return;
+    int in = open(src, O_RDONLY);
+    if (in < 0) return;
+    int out = open(dst, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (out >= 0) {
+        char buf[4096];
+        ssize_t n;
+        while ((n = read(in, buf, sizeof(buf))) > 0) { ssize_t w = write(out, buf, (size_t)n); (void)w; }
+        close(out);
+    }
+    close(in);
+}
+static void copy_dir_files_if_missing(const char *src_dir, const char *dst_dir)
+{
+    DIR *d = opendir(src_dir);
+    if (!d) return;
+    struct dirent *e;
+    char src[320], dst[320];
+    while ((e = readdir(d)) != NULL) {
+        const char *nm = e->d_name;
+        if (nm[0] == '.' || !strstr(nm, ".json")) continue;
+        snprintf(src, sizeof(src), "%s/%s", src_dir, nm);
+        snprintf(dst, sizeof(dst), "%s/%s", dst_dir, nm);
+        copy_file_if_missing(src, dst);
+    }
+    closedir(d);
+}
+static void ensure_data_dir(void)
+{
+    struct stat st;
+    if (stat("/data/ttpc", &st) != 0) {
+        mkdir("/data/ttpc", 0777);
+        const char *legacy = "/data/tt" "c"; /* pre-v1.07 directory name */
+        struct stat ls;
+        if (stat(legacy, &ls) == 0) {
+            static const char *files[] = { "config.txt", "settings.json", "active_preset.txt", "camera_state.json",
+                                           "camera_state.txt", "overlay_state.json" };
+            char src[320], dst[320];
+            for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); ++i) {
+                snprintf(src, sizeof(src), "%s/%s", legacy, files[i]);
+                snprintf(dst, sizeof(dst), "/data/ttpc/%s", files[i]);
+                copy_file_if_missing(src, dst);
+            }
+            mkdir("/data/ttpc/presets", 0777);
+            snprintf(src, sizeof(src), "%s/presets", legacy);
+            copy_dir_files_if_missing(src, "/data/ttpc/presets");
+            mkdir("/data/ttpc/overlay", 0777);
+            snprintf(src, sizeof(src), "%s/overlay/rows.json", legacy);
+            copy_file_if_missing(src, "/data/ttpc/overlay/rows.json");
+        }
+    }
+    mkdir("/data/ttpc/presets", 0777);
+    mkdir("/data/ttpc/overlay", 0777);
+}
+
 int main(void)
 {
     const int pid = (int)getpid();
-    mkdir("/data/ttc", 0777);
-    g_fd = open("/data/ttc/ttcp.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    ensure_data_dir();
+    g_fd = open("/data/ttpc/ttpc.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     async_io_start();
-    g_crash_fd = open("/data/ttc/crash.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    g_crash_fd = open("/data/ttpc/crash.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     install_crash_handler();
 
     settings_defaults(&g_defaults);
@@ -5063,9 +5125,9 @@ int main(void)
     (void)config_files_changed();
     refresh_state_files();
     compute_effective_state();
-    int had_cfg = (access("/data/ttc/config.txt", F_OK) == 0) || (access("/data/ttc/settings.json", F_OK) == 0) || g_preset_loaded;
+    int had_cfg = (access("/data/ttpc/config.txt", F_OK) == 0) || (access("/data/ttpc/settings.json", F_OK) == 0) || g_preset_loaded;
     int loaded_state = load_camera_state();
-    if (g_cfg.persist_close_view && (access("/data/ttc/camera_state.txt", F_OK) == 0 || access("/data/ttc/camera_state.json", F_OK) == 0)) {
+    if (g_cfg.persist_close_view && (access("/data/ttpc/camera_state.txt", F_OK) == 0 || access("/data/ttpc/camera_state.json", F_OK) == 0)) {
         g_cfg.close_view = loaded_state;
         tlog("camera_state loaded: close_view=%d", loaded_state);
     }
@@ -5078,7 +5140,7 @@ int main(void)
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     g_singleton_slot = g_base + OFF_SINGLETON_SLOT;
-    tlog("=== TTCP-PS5 v1.06 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
+    tlog("=== TTPC-PS5 v1.07 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
          pid, (unsigned long long)g_base, had_cfg ? "yes" : "defaults", g_cfg.close_view, g_cfg.close_zoom, g_cfg.far_zoom,
          g_cfg.close_fov, g_cfg.combat_fov, g_cfg.close_horiz, g_cfg.close_vert, g_cfg.position_lock,
          g_cfg.one_euro_min_cutoff, g_cfg.one_euro_beta, g_cfg.one_euro_d_cutoff);
@@ -5166,7 +5228,7 @@ int main(void)
         } else {
             g_cave_back = site + 14; /* 0x38bd3bc */
             unsigned char patch[14] = {0xff, 0x25, 0x00, 0x00, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t cave = (uint64_t)&ttcp_input_cave;
+            uint64_t cave = (uint64_t)&ttpc_input_cave;
             memcpy(patch + 6, &cave, 8);
             memcpy((void *)site, patch, 14);
             __builtin___clear_cache((char *)site, (char *)site + 14);
@@ -5190,7 +5252,7 @@ int main(void)
             g_toggle_back = entry + 14;
             g_toggle_slot_ptr = g_base + 0x8A6E668ULL;
             unsigned char patch[14] = {0xff, 0x25, 0x00, 0x00, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t cave = (uint64_t)&ttcp_toggle_cave;
+            uint64_t cave = (uint64_t)&ttpc_toggle_cave;
             memcpy(patch + 6, &cave, 8);
             memcpy((void *)entry, patch, 14);
             __builtin___clear_cache((char *)entry, (char *)entry + 14);
@@ -5217,11 +5279,11 @@ int main(void)
             g_after_zoom_back = site + 19; /* 0x38ba9d4 */
             unsigned char patch[19];
             memset(patch, 0x90, sizeof(patch));
-            emit_abs_jmp(patch, (uint64_t)&ttcp_after_zoom_cave); /* 12 bytes + 7 nops */
+            emit_abs_jmp(patch, (uint64_t)&ttpc_after_zoom_cave); /* 12 bytes + 7 nops */
             memcpy((void *)site, patch, 19);
             __builtin___clear_cache((char *)site, (char *)site + 19);
             tlog("after-zoom hook: site=%#llx cave=%#llx back=%#llx prot %d->7", (unsigned long long)site,
-                 (unsigned long long)&ttcp_after_zoom_cave, (unsigned long long)g_after_zoom_back, pr0);
+                 (unsigned long long)&ttpc_after_zoom_cave, (unsigned long long)g_after_zoom_back, pr0);
         }
     }
 
@@ -5292,7 +5354,7 @@ int main(void)
         }
         tlog("pad: probe done");
     }
-    tlog("=== TTCP-PS5 v1.06 installed (waiting for UpdateCamera)");
-    send_toast("v1.06 loaded", "hold L3+R3 0.6s for menu");
+    tlog("=== TTPC-PS5 v1.07 installed (waiting for UpdateCamera)");
+    send_toast("v1.07 loaded", "hold L3+R3 0.6s for menu");
     return 0;
 }

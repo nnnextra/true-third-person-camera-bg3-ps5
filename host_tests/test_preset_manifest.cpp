@@ -1,5 +1,5 @@
 // Host test for core/preset_manifest.h: upstream-style custom preset manifest parsing
-// (/data/ttc/presets/_manifest.json JSON string array -> R3 menu preset names).
+// (/data/ttpc/presets/_manifest.json JSON string array -> R3 menu preset names).
 #include "../core/preset_manifest.h"
 #include <cstdio>
 #include <cstring>

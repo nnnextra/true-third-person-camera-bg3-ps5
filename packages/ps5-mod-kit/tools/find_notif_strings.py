@@ -1,5 +1,5 @@
 import sys, re
-sys.path.insert(0, '/work/ttc-ps5/tools')
+sys.path.insert(0, '/work/ttpc-ps5/tools')
 from elfimg import ElfImage
 img = ElfImage('/data/ps5/BG3_Camera/eboot.bin')
 d = img.data

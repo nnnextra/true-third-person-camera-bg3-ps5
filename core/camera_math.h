@@ -7,7 +7,7 @@
 #include <math.h>
 #include <stdint.h>
 
-namespace ttc {
+namespace ttpc {
 
 // tiny replacements for std:: algorithms so this header builds for the PS5 payload SDK (C headers only)
 inline float Min(float a, float b) { return a < b ? a : b; }
@@ -332,4 +332,4 @@ inline constexpr float kCombatHorizontalOffsetMult = 0.f;
 inline constexpr float kCombatVerticalOffsetMult = 0.8f;
 inline constexpr float kMaxSaneZoom = 500.f;
 
-} // namespace ttc
+} // namespace ttpc

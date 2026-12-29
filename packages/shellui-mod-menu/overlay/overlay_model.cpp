@@ -13,7 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace ttcov {
+namespace ttpcov {
 
 // ---------------------------------------------------------------------------------------------
 // minimal JSON (objects/arrays/strings/numbers/bools/null) - enough for rows.json, presets and
@@ -770,7 +770,7 @@ Visual OverlayModel::visual(long long now_ms) const {
         v.page_subtitle = "D-pad Up / Down: choose    Cross: apply    Circle: cancel";
         v.tab_bar = "Close Camera presets (built-in + custom)";
         if (presets_.empty()) {
-            MenuEntry e; e.kind = 0; e.row_index = -1; e.label = "No presets found"; e.value = ""; e.desc = "Add preset JSON files to /data/ttc/presets.";
+            MenuEntry e; e.kind = 0; e.row_index = -1; e.label = "No presets found"; e.value = ""; e.desc = "Add preset JSON files to /data/ttpc/presets.";
             v.entries.push_back(std::move(e));
         } else {
             const int pick_sel = (picker_sel_ < 0 || picker_sel_ >= (int)presets_.size()) ? 0 : picker_sel_;
@@ -865,4 +865,4 @@ Visual OverlayModel::visual(long long now_ms) const {
     return v;
 }
 
-} // namespace ttcov
+} // namespace ttpcov

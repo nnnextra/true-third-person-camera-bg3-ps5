@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
-namespace ttcov {
+namespace ttpcov {
 namespace {
 constexpr float kOff = -4096.0f;
 
@@ -441,7 +441,7 @@ void PuiOverlay::render(const Visual& v, const Timing& timing, const LayoutCfg& 
         layout_panel(w_hint_bg_, kOff, 0, 0, 0);
         layout_label(w_hint_, c_hint_, kOff, 0, 0, 0, 0, 0, 0);
         layout_panel(w_panel_, x, y, w, panel_h);
-        std::string hdr_txt = std::string("TTCP  |  ") + v.page_title;
+        std::string hdr_txt = std::string("TTPC  |  ") + v.page_title;
         if (last_hdr_ != v.page_title) { last_hdr_ = v.page_title; set_s(cls_label_, w_hdr_, "Text", hdr_txt); }
         layout_label(w_hdr_, c_hdr_, x + pad, y_hdr, row_w, hdr_h, 0.f, 2.f * s, 0);
         set_font(cls_label_, w_hdr_, "Font", f_hdr_);
@@ -547,4 +547,4 @@ void PuiOverlay::render_status(const StatusPopup& st, const LayoutCfg& layout) {
     }
 }
 
-} // namespace ttcov
+} // namespace ttpcov

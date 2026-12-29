@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Live end-to-end test of TTCP-PS5 v0.3: button toggles via libScePad.
+"""Live end-to-end test of TTPC-PS5 v0.3: button toggles via libScePad.
 
-  kill BG3 -> launch -> inject ttcp.elf at title screen -> Continue (Jupiter) -> dismiss popups
+  kill BG3 -> launch -> inject ttpc.elf at title screen -> Continue (Jupiter) -> dismiss popups
   -> shot mod_base
   -> hold Square 400ms  (close-view ON)   -> shot mod_close_btn
   -> hold Triangle 400ms (horizontal flip) -> shot mod_flip_btn
@@ -29,16 +29,16 @@ DEFAULTS = {
 
 def set_config(**kw):
     d = dict(DEFAULTS); d.update({k: str(v) for k, v in kw.items()})
-    text = "# TTCP-PS5 config (reloaded ~1s)\n" + "\n".join("%s=%s" % (k, v) for k, v in d.items()) + "\n"
-    tmp = "/tmp/_ttcp_config.txt"
+    text = "# TTPC-PS5 config (reloaded ~1s)\n" + "\n".join("%s=%s" % (k, v) for k, v in d.items()) + "\n"
+    tmp = "/tmp/_ttpc_config.txt"
     open(tmp, "w").write(text)
-    r = subprocess.run([os.path.join(HERE, "ps5.sh"), "put", c.IP, tmp, "/data/ttc/config.txt"], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([os.path.join(HERE, "ps5.sh"), "put", c.IP, tmp, "/data/ttpc/config.txt"], capture_output=True, text=True, timeout=30)
     return r.returncode == 0
 
 
 
 def put_text(text, remote):
-    tmp = "/tmp/_ttcp_put.txt"
+    tmp = "/tmp/_ttpc_put.txt"
     open(tmp, "w").write(text)
     r = subprocess.run([os.path.join(HERE, "ps5.sh"), "put", c.IP, tmp, remote], capture_output=True, text=True, timeout=30)
     return r.returncode == 0
@@ -63,7 +63,7 @@ PRESET_WIDE = """{
 """
 
 def log_lines():
-    out = subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttc/ttcp.log" % c.IP], capture_output=True, text=True, timeout=15).stdout
+    out = subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttpc/ttpc.log" % c.IP], capture_output=True, text=True, timeout=15).stdout
     return out.splitlines()
 
 
@@ -94,7 +94,7 @@ def main():
     if not pid: return 1
     time.sleep(46)
     print("menu shot:", c.take_shot("mod_menu"))
-    r = subprocess.run([sys.executable, os.path.join(HERE, "ps5ctl.py"), "inject", "/data/nexHEN/plugins/ttcp.elf"], capture_output=True, text=True, timeout=40)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "ps5ctl.py"), "inject", "/data/nexHEN/plugins/ttpc.elf"], capture_output=True, text=True, timeout=40)
     print("inject:", r.stdout.strip().replace("\n", " | "))
     time.sleep(1.0)
     # title -> menu ; Continue -> loading ; popups
@@ -141,10 +141,10 @@ def main():
     step("flip (Triangle)", "mod_flip_btn", 1.4)
 
     # v0.7: upstream MCM-schema preset (active_preset.txt -> presets/wide_angle.json)
-    print("put preset:", put_text(PRESET_WIDE, "/data/ttc/presets/wide_angle.json"))
-    print("active preset -> wide_angle:", put_text("wide_angle\n", "/data/ttc/active_preset.txt"))
+    print("put preset:", put_text(PRESET_WIDE, "/data/ttpc/presets/wide_angle.json"))
+    print("active preset -> wide_angle:", put_text("wide_angle\n", "/data/ttpc/active_preset.txt"))
     step("preset wide_angle (zoom 4.2, fov 52, horiz 0.25, vert 0.55)", "mod_preset_wide", 2.6)
-    print("active preset -> default:", put_text("default\n", "/data/ttc/active_preset.txt"))
+    print("active preset -> default:", put_text("default\n", "/data/ttpc/active_preset.txt"))
     step("preset default", "mod_preset_default", 2.6)
 
     # v0.6: running speed ramp (diagnostic debug_speed_mps=10 overrides measured root speed)

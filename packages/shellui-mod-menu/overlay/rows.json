@@ -2,10 +2,10 @@
   "version": 4,
   "module": "TrueThirdPersonCamera",
   "title": "True Third-Person Camera",
-  "settings_path": "/user/data/ttc/settings.json",
-  "active_preset_path": "/user/data/ttc/active_preset.txt",
-  "presets_dir": "/user/data/ttc/presets",
-  "overlay_state_path": "/user/data/ttc/overlay_state.json",
+  "settings_path": "/user/data/ttpc/settings.json",
+  "active_preset_path": "/user/data/ttpc/active_preset.txt",
+  "presets_dir": "/user/data/ttpc/presets",
+  "overlay_state_path": "/user/data/ttpc/overlay_state.json",
   "combo": {
     "hold_ms": 600
   },

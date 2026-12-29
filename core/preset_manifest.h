@@ -1,5 +1,5 @@
 // TTPC-PS5 shared helper: parse the upstream-style custom preset manifest
-// (/data/ttc/presets/_manifest.json: a JSON string array of preset file stems, e.g. ["custom_one","custom_two"]).
+// (/data/ttpc/presets/_manifest.json: a JSON string array of preset file stems, e.g. ["custom_one","custom_two"]).
 // Header-only / C-compatible so both the PS5 plugin and host tests can include it.
 #ifndef TTC_PRESET_MANIFEST_H
 #define TTC_PRESET_MANIFEST_H

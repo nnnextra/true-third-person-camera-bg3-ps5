@@ -1,5 +1,5 @@
 import struct
-d=open('/work/ttc-ps5/dist/ttcp.elf','rb').read()
+d=open('/work/ttpc-ps5/dist/ttpc.elf','rb').read()
 pat=bytes.fromhex("c5fa105014c5fa104818")
 i=d.find(pat)
 # cave VA = .text vaddr(0) + (i - 0x4000)

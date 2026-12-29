@@ -1,4 +1,4 @@
-p = '/work/ttc-ps5/ps5/ttcp/main.cpp'
+p = '/work/ttpc-ps5/ps5/ttpc/main.cpp'
 s = open(p).read()
 
 # 1) config.txt parser: immersive_mode (was JSON/preset-only, web UI checkbox ignored it)
@@ -110,15 +110,15 @@ assert s.count(old) == 1
 s = s.replace(old, '''             (double)g_fps, (double)g_fps_ms, (double)g_fps_max_ms, (unsigned)g_toggle_calls, (int)g_toggle_last_id,''', 1)
 
 # 9) toast text formatting: omit " - " when no subtitle; menu feedback = full menu on open + one-liners on change
-old = '''        ttcp_knotify_t req;
+old = '''        ttpc_knotify_t req;
         memset(&req, 0, sizeof(req));
-        snprintf(req.message, sizeof(req.message), "TTCP %s - %s", body, sub ? sub : "");
+        snprintf(req.message, sizeof(req.message), "TTPC %s - %s", body, sub ? sub : "");
         int krc = sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);'''
 assert s.count(old) == 1
-new = '''        ttcp_knotify_t req;
+new = '''        ttpc_knotify_t req;
         memset(&req, 0, sizeof(req));
-        if (sub && sub[0]) snprintf(req.message, sizeof(req.message), "TTCP %s - %s", body, sub);
-        else snprintf(req.message, sizeof(req.message), "TTCP %s", body);
+        if (sub && sub[0]) snprintf(req.message, sizeof(req.message), "TTPC %s - %s", body, sub);
+        else snprintf(req.message, sizeof(req.message), "TTPC %s", body);
         int krc = sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);'''
 s = s.replace(old, new, 1)
 
@@ -127,7 +127,7 @@ old = '''static void menu_feedback(const char *prefix)
     char val[48]; menu_value_str(g_menu_sel, val, sizeof(val));
     char body[96], sub[96];
     snprintf(body, sizeof(body), "%s: %s", prefix ? prefix : g_menu_names2[g_menu_sel], val);
-    snprintf(sub, sizeof(sub), "TTCP menu %d/%d  D-pad: select/adjust  Circle: close", g_menu_sel + 1, TTCP_MENU_ITEMS);
+    snprintf(sub, sizeof(sub), "TTPC menu %d/%d  D-pad: select/adjust  Circle: close", g_menu_sel + 1, TTPC_MENU_ITEMS);
     send_toast(body, sub);
 }
 '''
@@ -138,8 +138,8 @@ new = '''/* v0.30: PS5 shows kernel notifications as stacked "Debug:" boxes at t
 static void menu_feedback_open(void)
 {
     char buf[1024];
-    int off = snprintf(buf, sizeof(buf), "menu %d/%d  D-pad: select/adjust, Circle: close", g_menu_sel + 1, TTCP_MENU_ITEMS);
-    for (int i = 0; i < TTCP_MENU_ITEMS && off > 0 && off < (int)sizeof(buf) - 56; ++i) {
+    int off = snprintf(buf, sizeof(buf), "menu %d/%d  D-pad: select/adjust, Circle: close", g_menu_sel + 1, TTPC_MENU_ITEMS);
+    for (int i = 0; i < TTPC_MENU_ITEMS && off > 0 && off < (int)sizeof(buf) - 56; ++i) {
         char v2[48]; menu_value_str(i, v2, sizeof(v2));
         off += snprintf(buf + off, sizeof(buf) - (size_t)off, "\\n%s %2d. %s = %s", i == g_menu_sel ? ">" : " ", i + 1, g_menu_names2[i], v2);
     }
@@ -150,8 +150,8 @@ static void menu_feedback(const char *prefix)
 {
     char val[48]; menu_value_str(g_menu_sel, val, sizeof(val));
     char body[96];
-    if (prefix) snprintf(body, sizeof(body), "%s: %d/%d", prefix, g_menu_sel + 1, TTCP_MENU_ITEMS);
-    else snprintf(body, sizeof(body), "%d/%d %s = %s", g_menu_sel + 1, TTCP_MENU_ITEMS, g_menu_names2[g_menu_sel], val);
+    if (prefix) snprintf(body, sizeof(body), "%s: %d/%d", prefix, g_menu_sel + 1, TTPC_MENU_ITEMS);
+    else snprintf(body, sizeof(body), "%d/%d %s = %s", g_menu_sel + 1, TTPC_MENU_ITEMS, g_menu_names2[g_menu_sel], val);
     send_toast(body, 0);
 }
 '''
@@ -159,15 +159,15 @@ s = s.replace(old, new, 1)
 old = '                menu_feedback("Menu open");'
 assert s.count(old) == 1
 s = s.replace(old, '                menu_feedback_open();', 1)
-s = s.replace('send_toast("Menu closed", "TTCP settings saved")', 'send_toast("Menu closed", 0)')
+s = s.replace('send_toast("Menu closed", "TTPC settings saved")', 'send_toast("Menu closed", 0)')
 
 # 10) version bump
-s = s.replace("=== TTCP-PS5 v0.29 start pid=", "=== TTCP-PS5 v0.30 start pid=")
-s = s.replace("=== TTCP-PS5 v0.29 installed (waiting for UpdateCamera)", "=== TTCP-PS5 v0.30 installed (waiting for UpdateCamera)")
+s = s.replace("=== TTPC-PS5 v0.29 start pid=", "=== TTPC-PS5 v0.30 start pid=")
+s = s.replace("=== TTPC-PS5 v0.29 installed (waiting for UpdateCamera)", "=== TTPC-PS5 v0.30 installed (waiting for UpdateCamera)")
 s = s.replace('send_toast("v0.29 loaded", "hold R3 0.5s for menu");', 'send_toast("v0.30 loaded", "hold R3 0.5s for menu");')
 open(p, 'w').write(s)
 
-q = '/work/ttc-ps5/scripts/rp_ready.py'
-t = open(q).read().replace('MARK = "=== TTCP-PS5 v0.29 start"', 'MARK = "=== TTCP-PS5 v0.30 start"')
+q = '/work/ttpc-ps5/scripts/rp_ready.py'
+t = open(q).read().replace('MARK = "=== TTPC-PS5 v0.29 start"', 'MARK = "=== TTPC-PS5 v0.30 start"')
 open(q, 'w').write(t)
 print("patched v0.30 ok")

@@ -48,5 +48,5 @@ cameras untouched); both are stock game behaviour, plus one port-only experiment
 
 - `docs/PORT_STATUS.md` - full per-version evidence log (v1.01 at the end: floor query RE + live verification).
 - `docs/VERIFY_CHECKLIST.md` - current open verification items.
-- `ps5/ttcp/main.cpp` - `hook_cam_query`, `native_floor_query`, `far_floor_clip_update`, `ttcp_after_zoom_update`.
+- `ps5/ttpc/main.cpp` - `hook_cam_query`, `native_floor_query`, `far_floor_clip_update`, `ttpc_after_zoom_update`.
 - `shellui_overlay/rows.json` - 38 overlay rows.

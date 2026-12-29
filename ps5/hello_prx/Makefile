@@ -2,13 +2,13 @@
 # Adapted from OnionHEN examples/sprx_hello (GPL-3.0, OnionHEN Contributors).
 #
 # Build inside the container:
-#   ttc-ps5/scripts/sdk-build.sh make -C ps5/hello_prx
+#   ttpc-ps5/scripts/sdk-build.sh make -C ps5/hello_prx
 # Output:
-#   ../../dist/ttcp_hello.prx   (FSELF PRX - what nexHEN / tools expect)
-#   build/ttcp_hello.oelf       (raw PS5 ET_SCE_DYNAMIC ELF, before FSELF wrap)
+#   ../../dist/ttpc_hello.prx   (FSELF PRX - what nexHEN / tools expect)
+#   build/ttpc_hello.oelf       (raw PS5 ET_SCE_DYNAMIC ELF, before FSELF wrap)
 
-MODULE_NAME ?= ttcp_hello
-TARGET      ?= ttcp_hello.prx
+MODULE_NAME ?= ttpc_hello
+TARGET      ?= ttpc_hello.prx
 BUILD_DIR   ?= build
 OUT_DIR     ?= ../../dist
 

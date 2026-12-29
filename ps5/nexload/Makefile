@@ -1,5 +1,5 @@
 # TTPC-PS5 nexload payload (ps5-payload-sdk ELF). Build:
-#   ttc-ps5/scripts/sdk-build.sh make -C ps5/nexload
+#   ttpc-ps5/scripts/sdk-build.sh make -C ps5/nexload
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 CC      := $(PS5_PAYLOAD_SDK)/bin/prospero-clang
 OUT_DIR ?= ../../dist

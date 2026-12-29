@@ -1,4 +1,4 @@
-p = '/work/ttc-ps5/ps5/ttcp/main.cpp'
+p = '/work/ttpc-ps5/ps5/ttpc/main.cpp'
 s = open(p).read()
 
 # 1) asm-visible blocking flag + counter
@@ -8,7 +8,7 @@ new = """unsigned long long g_toggle_slot_ptr = 0;
 unsigned long long g_toggle_back = 0;
 /* v0.33: modal R3 menu - while the menu is open (and until menu buttons are released after close)
  * ALL game input events are swallowed at the dispatcher entry 0xf2e430 and camera input values are zeroed
- * in the UpdateCamera input cave, so D-pad / Circle / R3 navigation only drives the TTCP menu. */
+ * in the UpdateCamera input cave, so D-pad / Circle / R3 navigation only drives the TTPC menu. */
 volatile unsigned char g_menu_block_asm = 0;
 volatile unsigned int g_menu_blocked_events = 0;
 }
@@ -34,12 +34,12 @@ new = '''    "  test %rsi, %rsi\\n"
 s = s.replace(old, new, 1)
 
 # 3) input cave: zero camera input values (xmm1/xmm2) while menu input is blocked, then return early
-old = '''    "ttcp_input_cave:\\n"
+old = '''    "ttpc_input_cave:\\n"
     "  vmovss 0x14(%rax), %xmm2\\n"
     "  vmovss 0x18(%rax), %xmm1\\n"
     "  cmpb $0, g_yaw_remap_on(%rip)\\n"'''
 assert s.count(old) == 1
-new = '''    "ttcp_input_cave:\\n"
+new = '''    "ttpc_input_cave:\\n"
     "  vmovss 0x14(%rax), %xmm2\\n"
     "  vmovss 0x18(%rax), %xmm1\\n"
     "  cmpb $0, g_menu_block_asm(%rip)\\n"
@@ -107,12 +107,12 @@ s = s.replace(old, '''             (unsigned)g_toggle_c0_seen, (int)g_toggle_c0_
              (unsigned)g_menu_blocked_events);''', 1)
 
 # 7) version bump
-s = s.replace("=== TTCP-PS5 v0.32 start pid=", "=== TTCP-PS5 v0.33 start pid=")
-s = s.replace("=== TTCP-PS5 v0.32 installed (waiting for UpdateCamera)", "=== TTCP-PS5 v0.33 installed (waiting for UpdateCamera)")
+s = s.replace("=== TTPC-PS5 v0.32 start pid=", "=== TTPC-PS5 v0.33 start pid=")
+s = s.replace("=== TTPC-PS5 v0.32 installed (waiting for UpdateCamera)", "=== TTPC-PS5 v0.33 installed (waiting for UpdateCamera)")
 s = s.replace('send_toast("v0.32 loaded", "hold R3 0.5s for menu");', 'send_toast("v0.33 loaded", "hold R3 0.5s for menu");')
 open(p, 'w').write(s)
 
-q = '/work/ttc-ps5/scripts/rp_ready.py'
-t = open(q).read().replace('MARK = "=== TTCP-PS5 v0.32 start"', 'MARK = "=== TTCP-PS5 v0.33 start"')
+q = '/work/ttpc-ps5/scripts/rp_ready.py'
+t = open(q).read().replace('MARK = "=== TTPC-PS5 v0.32 start"', 'MARK = "=== TTPC-PS5 v0.33 start"')
 open(q, 'w').write(t)
 print("patched v0.33 ok")

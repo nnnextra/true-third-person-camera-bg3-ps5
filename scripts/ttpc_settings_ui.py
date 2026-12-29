@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""TTCP-PS5 local settings UI (MCM-style web panel for the Mac side).
+"""TTPC-PS5 local settings UI (MCM-style web panel for the Mac side).
 
 Serves a small web page on http://127.0.0.1:8765 that edits the plugin's live config:
-  * all ttcp settings (camera, feel/controls, combat, debug) -> /data/ttc/config.txt
-  * preset switch -> /data/ttc/active_preset.txt  (presets live in /data/ttc/presets/*.json)
+  * all ttpc settings (camera, feel/controls, combat, debug) -> /data/ttpc/config.txt
+  * preset switch -> /data/ttpc/active_preset.txt  (presets live in /data/ttpc/presets/*.json)
 The plugin hot-reloads both files within ~1 s; no game restart needed.
 Writes to the PS5 go through ./scripts/ps5.sh put (curl FTP), same as the rest of the tooling.
 """
@@ -92,7 +92,7 @@ GROUPS = [
         ("debug_glide_interval", "Force glide every N s (0 off)", "float", 0, 10, 0.5),
         ("debug_native_player_id", "Pretend native player id (slot test, 0 off)", "int", 0, 8, 1),
         ("fps_overlay", "FPS readout (web panel / tv toast)", "int", 0, 1, 1),
-        ("frame_log", "Frame pacing CSV log (/data/ttc/frames.csv)", "int", 0, 1, 1),
+        ("frame_log", "Frame pacing CSV log (/data/ttpc/frames.csv)", "int", 0, 1, 1),
     ]),
 ]
 KNOWN_KEYS = [k for _, items in GROUPS for (k, *_r) in items]
@@ -115,12 +115,12 @@ def put_text(local_path, remote_path):
 
 
 def remote_log_tail(n=40):
-    out = fetch_text("data/ttc/ttcp.log")
+    out = fetch_text("data/ttpc/ttpc.log")
     return "\n".join(out.splitlines()[-n:])
 
 
 def fetch_fps():
-    txt = fetch_text("data/ttc/fps.txt").strip()
+    txt = fetch_text("data/ttpc/fps.txt").strip()
     out = {"raw": txt}
     m = re.search(r"fps=([0-9.]+) ms=([0-9.]+) max=([0-9.]+) hist=([0-9,]+) pre_us=([0-9.]+) upd_us=([0-9.]+) post_us=([0-9.]+) calls=(\d+)", txt)
     if m:
@@ -148,8 +148,8 @@ MENU_CFG_KEYS = [
 
 def parse_menu():
     """Mirror the controller R3 menu state.
-    v0.26+: plugin writes /data/ttc/menu.txt directly. v0.25: reconstruct from ttcp.log menu lines."""
-    mtxt = fetch_text("data/ttc/menu.txt")
+    v0.26+: plugin writes /data/ttpc/menu.txt directly. v0.25: reconstruct from ttpc.log menu lines."""
+    mtxt = fetch_text("data/ttpc/menu.txt")
     if "active=" in mtxt:
         d = {}
         for line in mtxt.splitlines():
@@ -164,8 +164,8 @@ def parse_menu():
         sel = int(d.get("sel", "0") or 0)
         return {"active": d.get("active", "0") == "1", "sel": sel, "count": int(d.get("count", len(items)) or len(items)),
                 "item": d.get("item", ""), "value": d.get("value", ""), "items": items, "source": "menu.txt"}
-    log = fetch_text("data/ttc/ttcp.log")
-    i = log.rfind("=== TTCP-PS5 v")
+    log = fetch_text("data/ttpc/ttpc.log")
+    i = log.rfind("=== TTPC-PS5 v")
     seg = log[i:] if i >= 0 else log
     active = False
     sel = 0
@@ -178,8 +178,8 @@ def parse_menu():
             sel = 0
         elif "menu: close" in line or "menu: settings saved" in line:
             active = False
-        elif "toast[kernel]:" in line and "TTCP menu " in line:
-            m = re.search(r"msg='TTCP (.*?) - TTCP menu (\d+)/(\d+)", line)
+        elif "toast[kernel]:" in line and "TTPC menu " in line:
+            m = re.search(r"msg='TTPC (.*?) - TTPC menu (\d+)/(\d+)", line)
             if m:
                 body = m.group(1)
                 if ": " in body:
@@ -193,7 +193,7 @@ def parse_menu():
                     sel = int(m.group(2)) - 1
                     count = int(m.group(3))
     cfg, _ = fetch_config()
-    preset = fetch_text("data/ttc/active_preset.txt").strip() or "default"
+    preset = fetch_text("data/ttpc/active_preset.txt").strip() or "default"
     items = []
     for idx, (nm, (key, typ)) in enumerate(zip(MENU_ITEM_NAMES[:count], MENU_CFG_KEYS)):
         if typ == "bool":
@@ -210,13 +210,13 @@ def parse_menu():
 
 
 def last_reload_line():
-    log = fetch_text("data/ttc/ttcp.log")
+    log = fetch_text("data/ttpc/ttpc.log")
     ls = [l for l in log.splitlines() if "settings reloaded" in l]
     return ls[-1] if ls else ""
 
 
 def fetch_config():
-    txt = fetch_text("data/ttc/config.txt")
+    txt = fetch_text("data/ttpc/config.txt")
     cfg = {}
     for line in txt.splitlines():
         line = line.strip()
@@ -228,7 +228,7 @@ def fetch_config():
 
 
 def list_presets():
-    txt = fetch_text("data/ttc/presets/")
+    txt = fetch_text("data/ttpc/presets/")
     names = []
     for line in txt.splitlines():
         m = re.search(r"\s(\S+\.json)\s*$", line)
@@ -251,10 +251,10 @@ def write_config(values):
         except Exception:
             continue
     lines = ["%s=%s" % (k, cfg[k]) for k in KNOWN_KEYS if k in cfg]
-    tmp = "/tmp/_ttcp_ui_config.txt"
+    tmp = "/tmp/_ttpc_ui_config.txt"
     with open(tmp, "w") as f:
         f.write("\n".join(lines) + "\n")
-    ok = put_text(tmp, "/data/ttc/config.txt")
+    ok = put_text(tmp, "/data/ttpc/config.txt")
     time.sleep(1.3)
     return {"ok": ok, "config": cfg, "reload": last_reload_line()}
 
@@ -263,10 +263,10 @@ def write_preset(name):
     name = re.sub(r"[^A-Za-z0-9_ -]", "", name or "").strip()
     if not name:
         return {"ok": False, "error": "bad name"}
-    tmp = "/tmp/_ttcp_ui_preset.txt"
+    tmp = "/tmp/_ttpc_ui_preset.txt"
     with open(tmp, "w") as f:
         f.write(name + "\n")
-    ok = put_text(tmp, "/data/ttc/active_preset.txt")
+    ok = put_text(tmp, "/data/ttpc/active_preset.txt")
     time.sleep(1.4)
     return {"ok": ok, "preset": name, "reload": last_reload_line()}
 
@@ -287,7 +287,7 @@ def mcm_rows():
 
 
 def fetch_settings():
-    txt = fetch_text("data/ttc/settings.json").strip()
+    txt = fetch_text("data/ttpc/settings.json").strip()
     if not txt:
         return {}
     try:
@@ -306,15 +306,15 @@ def mcm_state():
             continue
         vals[k] = st.get(k, r.get("default"))
     return {"settings": st, "values": vals, "rows": mcm_rows(),
-            "presets": list_presets(), "active_preset": fetch_text("data/ttc/active_preset.txt").strip(),
+            "presets": list_presets(), "active_preset": fetch_text("data/ttpc/active_preset.txt").strip(),
             "reload": last_reload_line()}
 
 
 def write_settings_file(st):
-    tmp = "/tmp/_ttcp_ui_settings.json"
+    tmp = "/tmp/_ttpc_ui_settings.json"
     with open(tmp, "w") as f:
         json.dump(st, f, indent=1)
-    ok = put_text(tmp, "/data/ttc/settings.json")
+    ok = put_text(tmp, "/data/ttpc/settings.json")
     time.sleep(1.3)
     return ok
 
@@ -347,10 +347,10 @@ def write_mcm(values):
             except Exception:
                 pass
     ok = write_settings_file(st)
-    tmp2 = "/tmp/_ttcp_ui_ap.txt"
+    tmp2 = "/tmp/_ttpc_ui_ap.txt"
     with open(tmp2, "w") as f:
         f.write("default")
-    put_text(tmp2, "/data/ttc/active_preset.txt")  # label reset: settings.json is the live source now
+    put_text(tmp2, "/data/ttpc/active_preset.txt")  # label reset: settings.json is the live source now
     time.sleep(1.2)
     return {"ok": ok, "settings": st, "reload": last_reload_line()}
 
@@ -359,7 +359,7 @@ def apply_mcm_preset(name):
     name = re.sub(r"[^A-Za-z0-9_ -]", "", name or "").strip()
     if not name or name == "default":
         return {"ok": False, "error": "bad preset"}
-    raw = fetch_text("data/ttc/presets/%s.json" % name)
+    raw = fetch_text("data/ttpc/presets/%s.json" % name)
     try:
         pr = json.loads(raw).get("preset", {})
     except Exception:
@@ -369,15 +369,15 @@ def apply_mcm_preset(name):
     st = fetch_settings()
     st.update(pr)
     ok = write_settings_file(st)
-    tmp = "/tmp/_ttcp_ui_ap.txt"
+    tmp = "/tmp/_ttpc_ui_ap.txt"
     with open(tmp, "w") as f:
         f.write(name)
-    put_text(tmp, "/data/ttc/active_preset.txt")
+    put_text(tmp, "/data/ttpc/active_preset.txt")
     time.sleep(1.2)
     return {"ok": ok, "preset": name, "settings": st, "reload": last_reload_line()}
 
 
-PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>TTCP-PS5 settings</title>
+PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>TTPC-PS5 settings</title>
 <style>
 body{font-family:-apple-system,Helvetica,Arial,sans-serif;background:#14161a;color:#e6e6e6;margin:0;padding:18px 24px 80px}
 h1{font-size:20px;margin:0 0 4px} .sub{color:#98a2b3;font-size:12px;margin-bottom:14px}
@@ -394,10 +394,10 @@ button.sec{background:#333a45}
 select{background:#0d0f12;color:#e6e6e6;border:1px solid #333a45;border-radius:6px;padding:6px}
 </style></head><body>
 <h1>True Third-Person Camera — PS5 live settings</h1>
-<div class="sub">Writes /data/ttc/config.txt &amp; active_preset.txt on the PS5 through FTP. Plugin reloads within ~1 s (hot reload). Presets = /data/ttc/presets/&lt;name&gt;.json (MCM schema).</div>
+<div class="sub">Writes /data/ttpc/config.txt &amp; active_preset.txt on the PS5 through FTP. Plugin reloads within ~1 s (hot reload). Presets = /data/ttpc/presets/&lt;name&gt;.json (MCM schema).</div>
 <div id="fpsbar" style="margin:10px 0;padding:10px 14px;background:#0f1623;border:1px solid #1e2a3d;border-radius:8px;font-family:ui-monospace,Menlo,monospace;font-size:14px;color:#dde3ef">
   <span style="font-size:22px;font-weight:700;color:#22c55e" id="fpsval">--</span>
-  <span id="fpsdetail" style="color:#8a98b0;margin-left:12px">waiting for /data/ttc/fps.txt (plugin v0.23+, enter gameplay)…</span>
+  <span id="fpsdetail" style="color:#8a98b0;margin-left:12px">waiting for /data/ttpc/fps.txt (plugin v0.23+, enter gameplay)…</span>
 </div>
 <div id="menubar" style="margin:10px 0;padding:10px 14px;background:#17110a;border:1px solid #3d2a12;border-radius:8px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#f3e2c4">
   <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
@@ -546,7 +546,7 @@ def render_page():
                 '<button class="sec" id="mcmpresetapply" type="button">Apply preset (MCM)</button>'
                 '<span id="mcmmsg" style="font-size:12px;color:#9be29b"></span></div>' % "".join(mrows))
     presets = ["default"] + list_presets()
-    active = fetch_text("data/ttc/active_preset.txt").strip() or "default"
+    active = fetch_text("data/ttpc/active_preset.txt").strip() or "default"
     opts = "".join('<option value="%s"%s>%s</option>' % (html.escape(p), " selected" if p == active else "", html.escape(p))
                    for p in presets)
     mopts = "".join('<option value="%s">%s</option>' % (html.escape(p), html.escape(p)) for p in list_presets())
@@ -572,7 +572,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/state":
             cfg, _ = fetch_config()
             self._send(200, json.dumps({"config": cfg, "presets": list_presets(),
-                                        "active_preset": fetch_text("data/ttc/active_preset.txt").strip(),
+                                        "active_preset": fetch_text("data/ttpc/active_preset.txt").strip(),
                                         "reload": last_reload_line()}))
         elif self.path == "/api/log":
             self._send(200, remote_log_tail(80), "text/plain; charset=utf-8")
@@ -612,7 +612,7 @@ def main():
         print(json.dumps({"presets": list_presets(), "reload": last_reload_line()}))
         return
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
-    print("TTCP settings UI: http://127.0.0.1:%d" % a.port, flush=True)
+    print("TTPC settings UI: http://127.0.0.1:%d" % a.port, flush=True)
     srv.serve_forever()
 
 

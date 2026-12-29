@@ -3,7 +3,7 @@
 
 Usage: python3 tools/elf_survey.py <elf> [keyword ...]
 Run inside the SDK container:
-  ttc-ps5/scripts/sdk-build.sh python3 tools/elf_survey.py /data/ps5/BG3_Camera/eboot.bin
+  ttpc-ps5/scripts/sdk-build.sh python3 tools/elf_survey.py /data/ps5/BG3_Camera/eboot.bin
 """
 import re
 import sys

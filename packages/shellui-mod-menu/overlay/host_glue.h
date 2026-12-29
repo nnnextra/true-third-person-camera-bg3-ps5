@@ -1,8 +1,10 @@
 // TTPC compact ShellUI overlay - shared host glue types.
 // License: GPL-3.0-or-later.
 #pragma once
+#include <stdio.h>
+#include <unistd.h>
 
-namespace ttcov {
+namespace ttpcov {
 
 struct PadState {
     unsigned int buttons = 0;
@@ -12,7 +14,7 @@ struct PadState {
 // Layout-compatible prefix of ps5-new-overlay PayloadBootstrapArgs (common/bootstrap.h + libpad fields at end).
 // The ShellUI host loader passes this pointer as the payload thread argument; using its pre-resolved Mono pointers
 // avoids kernel_dynlib_handle/dlsym failing from the injected ShellUI thread.
-struct TtcBootstrap {
+struct TtpcBootstrap {
     unsigned long long getpid_addr, dlsym_addr, debug_out_addr, pthread_create_addr;
     unsigned libkernel_handle, _pad0; unsigned long long libkernel_mapbase;
     unsigned libkernelsys_handle, _pad1; unsigned long long libkernelsys_mapbase;
@@ -28,12 +30,15 @@ struct TtcBootstrap {
     unsigned libpad_handle, _pad4; unsigned long long libpad_mapbase;
     unsigned long long scePadReadState, scePadGetHandle, scePadInit, scePadOpen;
 };
-extern "C" void ttcov_set_bootstrap(void* arg);
+extern "C" void ttpcov_set_bootstrap(void* arg);
 
 // Capture lease files shared with the game plugin (TTPC-PS5 v0.60+):
-//   request: /data/ttc/overlay_capture.txt  (created by the overlay while open; plugin neutralises the game pad)
-//   ack:     /data/ttc/overlay_capture_ack.txt (created by the game plugin when it sees the request)
-#define TTC_OVERLAY_CAPTURE_REQUEST "/user/data/ttc/overlay_capture.txt"
-#define TTC_OVERLAY_CAPTURE_ACK     "/user/data/ttc/overlay_capture_ack.txt"
+//   request: <data>/overlay_capture.txt  (created by the overlay while open; plugin neutralises the game pad)
+//   ack:     <data>/overlay_capture_ack.txt (created by the game plugin when it sees the request)
+// v1.07: data dir is /user/data/ttpc, falling back to the legacy /user/data/ttc when the new dir does not exist yet
+// (ShellUI sandbox maps /user/data -> the console's /data).
+inline const char* data_root() { return access("/user/data/ttpc", F_OK) == 0 ? "/user/data/ttpc" : "/user/data/ttc"; }
+inline const char* capture_request_path() { static char b[160]; snprintf(b, sizeof(b), "%s/overlay_capture.txt", data_root()); return b; }
+inline const char* capture_ack_path() { static char b[160]; snprintf(b, sizeof(b), "%s/overlay_capture_ack.txt", data_root()); return b; }
 
-} // namespace ttcov
+} // namespace ttpcov

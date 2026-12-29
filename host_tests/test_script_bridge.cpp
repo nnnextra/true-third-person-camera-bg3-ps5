@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace ttc;
+using namespace ttpc;
 
 int main() {
     const float trig[3] = {10.0f, 2.0f, -5.0f};

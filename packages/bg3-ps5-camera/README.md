@@ -1,7 +1,7 @@
 # bg3-ps5-camera — BG3 camera native layer for PS5 (PPSA14002 v01.800.905)
 
 Scaffold for the camera-specific reusable layer. Not extracted yet — the implementation currently lives in
-`ps5/ttcp/main.cpp`; this package documents the boundary and will receive the moved code (no behaviour change):
+`ps5/ttpc/main.cpp`; this package documents the boundary and will receive the moved code (no behaviour change):
 
 - Versioned offset/struct table for `PPSA14002` v01.800.905:
   `CameraObject` (0x18 root, 0x24 desired root, 0x48 unkRootB, 0x54 currentZoomA, 0x58 currentZoomB, 0x5C desiredZoom,

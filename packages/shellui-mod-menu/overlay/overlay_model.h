@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace ttcov {
+namespace ttpcov {
 
 struct Row {
     std::string id, section, label, key, format;
@@ -44,11 +44,11 @@ struct LayoutCfg {
 };
 
 struct ConfigPaths {
-    std::string rows = "/user/data/ttc/overlay/rows.json";
-    std::string settings = "/user/data/ttc/settings.json";
-    std::string active_preset = "/user/data/ttc/active_preset.txt";
-    std::string presets_dir = "/user/data/ttc/presets";
-    std::string overlay_state = "/user/data/ttc/overlay_state.json";
+    std::string rows = "/user/data/ttpc/overlay/rows.json";
+    std::string settings = "/user/data/ttpc/settings.json";
+    std::string active_preset = "/user/data/ttpc/active_preset.txt";
+    std::string presets_dir = "/user/data/ttpc/presets";
+    std::string overlay_state = "/user/data/ttpc/overlay_state.json";
 };
 
 struct SettingVal {
@@ -193,4 +193,4 @@ private:
     bool write_active_preset(const std::string& v) const;
 };
 
-} // namespace ttcov
+} // namespace ttpcov

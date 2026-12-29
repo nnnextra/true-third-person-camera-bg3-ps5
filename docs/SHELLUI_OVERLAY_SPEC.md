@@ -10,7 +10,7 @@ Status: design + reference implementation (`shellui_overlay/`), targeting PS5 fw
 - Compact, non-obscuring: one active row at a time, bottom-centre, semi-transparent, fades to a tiny hint.
 - Controller-only interaction; the game receives no input while the overlay is open and gets the controller back
   immediately on close.
-- Data model is plain JSON on `/data/ttc/`: edits `settings.json` with the PC mod's MCM key names, applies presets
+- Data model is plain JSON on `/data/ttpc/`: edits `settings.json` with the PC mod's MCM key names, applies presets
   by copying their fields. No plugin IPC, no callbacks, no game memory access.
 
 **Non-goals**
@@ -22,11 +22,11 @@ Status: design + reference implementation (`shellui_overlay/`), targeting PS5 fw
 
 | Requirement | Behaviour if missing |
 |---|---|
-| ShellUI PUI/Mono runtime (`Sce.PlayStation.PUI.dll`, `Sce.Vsh.ShellUI.AppSystem.dll`, Mono symbols) | **Fail closed**: no UI, no input capture, log to `/data/ttc/overlay.log`, retry attach only while the Game scene exists |
+| ShellUI PUI/Mono runtime (`Sce.PlayStation.PUI.dll`, `Sce.Vsh.ShellUI.AppSystem.dll`, Mono symbols) | **Fail closed**: no UI, no input capture, log to `/data/ttpc/overlay.log`, retry attach only while the Game scene exists |
 | Game container scene (`LayerManager.FindContainerSceneByPath("Game")`) + `RootWidget` | Stay hidden; attach when the scene appears; detach cleanly when it disappears (game closed / ShellUI rebuild) |
 | Pad capture (host HEN pad hook / bridge, e.g. nexHEN/OnionHEN overlay hook, or Prospero-Menu-style pad lease) | **Fail closed**: do not open the overlay; never swallow input without a verified capture lease |
 | Controller poll (`scePadReadState` on handle 0 / host bridge) | Same — overlay stays closed |
-| ShellUI restart | Process dies with ShellUI or exits; on start verify attach once more; never write to game memory or `/data/ttc/config.txt` |
+| ShellUI restart | Process dies with ShellUI or exits; on start verify attach once more; never write to game memory or `/data/ttpc/config.txt` |
 
 Hard rules for the payload thread:
 1. Never block the ShellUI UI thread: all work runs on the payload worker thread attached to Mono; per-frame work
@@ -34,9 +34,9 @@ Hard rules for the payload thread:
 2. PUI widget access happens only on the attached worker thread (mono_thread_attach), never from a signal/lock path.
 3. Every PUI call is guarded by null checks on classes/methods; a failed attach disables the overlay until the next
    scene change.
-4. Writes to `/data/ttc/settings.json` are atomic: write `settings.json.tmp`, `fsync`, `rename`; then write
+4. Writes to `/data/ttpc/settings.json` are atomic: write `settings.json.tmp`, `fsync`, `rename`; then write
    `active_preset.txt` = `default` (label reset); the plugin polls mtimes every 30 frames (~0.5 s) and hot-reloads.
-5. Never write `/data/ttc/config.txt`, `/data/ttc/state.json`, `/data/ttc/client_state.json` or the game/profile.
+5. Never write `/data/ttpc/config.txt`, `/data/ttpc/state.json`, `/data/ttpc/client_state.json` or the game/profile.
 
 ## 2. Visual design
 
@@ -123,7 +123,7 @@ Only the active row is drawn. Up/Down wraps at the ends.
 
 ## 4. Declarative row schema
 
-File: `/data/ttc/overlay/rows.json` (optional; compiled-in defaults identical). Loaded at start and on mtime change
+File: `/data/ttpc/overlay/rows.json` (optional; compiled-in defaults identical). Loaded at start and on mtime change
 when the overlay is closed. Validation is fail-closed per row: an invalid row is skipped and logged.
 
 ```json
@@ -131,9 +131,9 @@ when the overlay is closed. Validation is fail-closed per row: an invalid row is
   "version": 1,
   "module": "TrueThirdPersonCamera",
   "title": "True Third-Person Camera",
-  "settings_path": "/data/ttc/settings.json",
-  "active_preset_path": "/data/ttc/active_preset.txt",
-  "presets_dir": "/data/ttc/presets",
+  "settings_path": "/data/ttpc/settings.json",
+  "active_preset_path": "/data/ttpc/active_preset.txt",
+  "presets_dir": "/data/ttpc/presets",
   "combo": { "hold_ms": 600 },
   "timing": { "idle_fade_ms": 4000, "fade_ms": 300, "repeat_delay_ms": 450, "repeat_every_ms": 90, "close_after_idle_ms": 0, "wake_fade_ms": 120 },
   "layout": { "anchor": "bottom-center", "bottom_inset_px": 64, "strip_width_px": 560, "strip_height_px": 64, "font_px": 28, "hint_font_px": 18, "panel_alpha": 0.55, "hint_alpha": 0.35 },
@@ -161,9 +161,9 @@ Row fields:
 | `default` | all | fallback if the key is absent from `settings.json`; for preset, default display name |
 
 Built-in preset row (`type: "preset"`): reads `presets_dir/*.json` (the 8 PC built-in presets shipped in
-`/data/ttc/presets/`, plus any custom ones with the same schema `{ "name": "...", "preset": { 16 MCM keys } }`),
+`/data/ttpc/presets/`, plus any custom ones with the same schema `{ "name": "...", "preset": { 16 MCM keys } }`),
 sorted: `relysia_default` first, then case-insensitive display name. The current selection comes from
-`active_preset.txt` if it names a known preset, else from the last applied preset saved in `/data/ttc/overlay_state.json`.
+`active_preset.txt` if it names a known preset, else from the last applied preset saved in `/data/ttpc/overlay_state.json`.
 
 ### 4.1 Default row set (29 MCM settings, order)
 
@@ -200,12 +200,12 @@ PC-only mouse/keyboard rows are omitted on PS5.
 ### 5.1 Files
 | File | Owner | Purpose |
 |---|---|---|
-| `/data/ttc/settings.json` | overlay (writes), plugin (reads, hot reload) | flat MCM-key JSON: `{ "ZoomToggleCloseValue": 2.5, ... }`; unknown keys preserved on write |
-| `/data/ttc/active_preset.txt` | overlay (writes `default` on manual edit; writes preset file name label optional), plugin (reads) | label / last preset; v0.53 plugin uses last-writer-wins mtime against settings.json |
-| `/data/ttc/presets/*.json` | read-only for overlay (shipped/PC presets) | `{ "name": "...", "preset": { 16 MCM keys } }` |
-| `/data/ttc/overlay/rows.json` | optional user override | declarative row list (§4) |
-| `/data/ttc/overlay_state.json` | overlay | last selected preset id, geometry-free prefs |
-| `/data/ttc/overlay.log` | overlay (worker thread) | attach/errors/edit/preset audit lines |
+| `/data/ttpc/settings.json` | overlay (writes), plugin (reads, hot reload) | flat MCM-key JSON: `{ "ZoomToggleCloseValue": 2.5, ... }`; unknown keys preserved on write |
+| `/data/ttpc/active_preset.txt` | overlay (writes `default` on manual edit; writes preset file name label optional), plugin (reads) | label / last preset; v0.53 plugin uses last-writer-wins mtime against settings.json |
+| `/data/ttpc/presets/*.json` | read-only for overlay (shipped/PC presets) | `{ "name": "...", "preset": { 16 MCM keys } }` |
+| `/data/ttpc/overlay/rows.json` | optional user override | declarative row list (§4) |
+| `/data/ttpc/overlay_state.json` | overlay | last selected preset id, geometry-free prefs |
+| `/data/ttpc/overlay.log` | overlay (worker thread) | attach/errors/edit/preset audit lines |
 
 ### 5.2 Read flow
 1. Attach: load `rows.json` (or built-in rows). Parse `settings.json` into a key→value map (numbers/bools; preserve
@@ -223,7 +223,7 @@ PC-only mouse/keyboard rows are omitted on PS5.
    latency < 0.6 s, no pause.
 
 ### 5.4 Preset apply flow
-1. Overlay reads `/data/ttc/presets/<id>.json` → `preset` object (16 MCM keys: 9 close-camera values, 5 combat/cast
+1. Overlay reads `/data/ttpc/presets/<id>.json` → `preset` object (16 MCM keys: 9 close-camera values, 5 combat/cast
    values, 2 far values).
 2. Copies every present key into the `settings.json` map (atomically as §5.3 step 2).
 3. Writes `active_preset.txt` = `<id>` (newer mtime → plugin shows the preset name; settings.json content equals the
@@ -244,24 +244,24 @@ PC-only mouse/keyboard rows are omitted on PS5.
   menu preset selection (writes `active_preset.txt`/preset mtime) wins until the next overlay edit.
 - Reload latency: config/state poll every 30 UpdateCamera calls (~0.5 s @60 fps); overlay capture-lease poll every 8 calls (~133 ms).
 
-## 7. Reference implementation layout (`ttc-ps5/shellui_overlay/`)
+## 7. Reference implementation layout (`ttpc-ps5/shellui_overlay/`)
 
 | File | Role |
 |---|---|
-| `rows.json` | default declarative row set (§4.1); also consumed by the web UI MCM channel (`scripts/ttcp_settings_ui.py`) |
+| `rows.json` | default declarative row set (§4.1); also consumed by the web UI MCM channel (`scripts/ttpc_settings_ui.py`) |
 | `overlay_model.h/.cpp` | platform-neutral: row schema, settings/preset store (atomic JSON writes, file mtimes), navigation state machine, repeat/idle timing, formatting — host-testable |
 | `pui_overlay.h/.cpp` | PUI/Mono widget layer: resolves PUI classes/properties, creates strip/hint widgets on the Game scene `RootWidget`, pushes text/opacity/visibility from the model each frame, scales from `RootWidget.Width/Height` |
-| `main.cpp` | ShellUI payload worker thread: Mono attach, assembly discovery, attach/detach loop, pad polling + capture lease check, model tick, watchdog/fail-closed unload marker `/system_tmp/ttc_overlay_ready` |
+| `main.cpp` | ShellUI payload worker thread: Mono attach, assembly discovery, attach/detach loop, pad polling + capture lease check, model tick, watchdog/fail-closed unload marker `/system_tmp/ttpc_overlay_ready` |
 | `host_glue.h`, `host_glue_ps5.cpp` | PS5 host glue: libmonosgen-2.0 resolver (`kernel_dynlib_handle/dlsym`, 14 symbols, `mono_thread_attach`), libScePad pad read, file-based capture lease with the game plugin |
-| `Makefile` | ps5-payload-sdk build (`bin/ttc_overlay_payload.elf`) following the ps5-new-overlay / OnionHEN payload pattern |
+| `Makefile` | ps5-payload-sdk build (`bin/ttpc_overlay_payload.elf`) following the ps5-new-overlay / OnionHEN payload pattern |
 
-Capture lease handshake (v0.60+): overlay creates `/data/ttc/overlay_capture.txt` and waits up to 1000 ms for
-`/data/ttc/overlay_capture_ack.txt`; the game plugin (polling every 8 UpdateCamera calls (~133 ms)) neutralises the game pad
+Capture lease handshake (v0.60+): overlay creates `/data/ttpc/overlay_capture.txt` and waits up to 1000 ms for
+`/data/ttpc/overlay_capture_ack.txt`; the game plugin (polling every 8 UpdateCamera calls (~133 ms)) neutralises the game pad
 (`scePadReadState`/`scePadRead` hooks + internal input) while the request exists and creates the ack; overlay
 deletes both on close. No ack within 1 s → fail closed. The plugin also masks still-held inputs after release until the pad is neutral (spec §3.1).
 
 Reference implementation status: model host tests pass; the PUI/Mono payload now builds with the full strong host
-glue (`bin/ttc_overlay_payload.elf`, 689688 bytes, entry `_start` 0x1260, `ttcov_host_*` + `kernel_dynlib_*`
+glue (`bin/ttpc_overlay_payload.elf`, 689688 bytes, entry `_start` 0x1260, `ttpcov_host_*` + `kernel_dynlib_*`
 symbols resolved) and is ready for a ShellUI host injector. It has not been injected on the console in this
 session (ShellUI is a shared system process; test plan in §8).
 

@@ -33,7 +33,7 @@ static void flog(const char *fmt, ...) {
     va_end(ap);
     if (n <= 0) return;
     if ((size_t)n >= sizeof(buf)) n = (int)sizeof(buf) - 1;
-    if (g_log_fd < 0) g_log_fd = open("/data/ttc/fakesignin.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    if (g_log_fd < 0) g_log_fd = open("/data/ttpc/fakesignin.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     if (g_log_fd >= 0) { ssize_t r = write(g_log_fd, buf, (size_t)n); (void)r; r = write(g_log_fd, "\n", 1); (void)r; }
     printf("%.*s\n", n, buf);
 }

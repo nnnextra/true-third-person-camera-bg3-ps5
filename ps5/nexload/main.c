@@ -5,8 +5,8 @@
  * Sent from the Mac to the PS5 ELF loader (port 9021):
  *   nc -N <ps5-ip> 9021 < nexload.elf
  *
- * Reads the plugin path from /data/ttc/plugin_to_load.txt (first line).
- * Logs the IPC reply to /data/ttc/nexload.log and klog ([nexload]).
+ * Reads the plugin path from /data/ttpc/plugin_to_load.txt (first line).
+ * Logs the IPC reply to /data/ttpc/nexload.log and klog ([nexload]).
  *
  * nexHEN IPC wire format (from ItsJokerZz/nexHEN ipc_server.cpp):
  *   request: u32be command
@@ -59,16 +59,16 @@ static void log_both(const char *fmt, ...)
     va_end(ap);
     if (n <= 0) return;
     klog_printf("[nexload] %s\n", line);
-    int fd = open("/data/ttc/nexload.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    int fd = open("/data/ttpc/nexload.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     if (fd >= 0) { (void)write(fd, line, (size_t)n); (void)write(fd, "\n", 1); close(fd); }
 }
 
 int main(void)
 {
-    mkdir("/data/ttc", 0777);
+    mkdir("/data/ttpc", 0777);
     char path[400];
-    if (read_line("/data/ttc/plugin_to_load.txt", path, sizeof(path)) < 0) {
-        log_both("ERR cannot read /data/ttc/plugin_to_load.txt");
+    if (read_line("/data/ttpc/plugin_to_load.txt", path, sizeof(path)) < 0) {
+        log_both("ERR cannot read /data/ttpc/plugin_to_load.txt");
         return 1;
     }
     log_both("loading '%s' via nexHEN IPC 127.0.0.1:9030", path);

@@ -40,7 +40,7 @@ static void hlog(const char *fmt, ...)
     va_end(ap);
     if (n <= 0) return;
     if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
-    klog_printf("[ttc-hook] %.*s\n", n, line);
+    klog_printf("[ttpc-hook] %.*s\n", n, line);
     if (g_fd >= 0) {
         (void)write(g_fd, line, (size_t)n);
         (void)write(g_fd, "\n", 1);
@@ -91,13 +91,13 @@ static void emit_abs_jmp(unsigned char *p, uint64_t target)
 int main(void)
 {
     const int pid = (int)getpid();
-    mkdir("/data/ttc", 0777);
-    g_fd = open("/data/ttc/hook.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    mkdir("/data/ttpc", 0777);
+    g_fd = open("/data/ttpc/hook.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
 
     uint32_t handle = 0;
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
-    hlog("=== ttcp_hook v1 start pid=%d base=%#llx", pid, (unsigned long long)g_base);
+    hlog("=== ttpc_hook v1 start pid=%d base=%#llx", pid, (unsigned long long)g_base);
     if (g_base < 0x10000ULL) return 1;
 
     uint64_t entry = g_base + OFF_UPDATE_CAMERA;
@@ -129,6 +129,6 @@ int main(void)
     unsigned char back[12];
     memcpy(back, (const void *)entry, 12);
     hlog("patched entry -> hook %p (readback %02x %02x .. %02x %02x)", (void *)&hook_update_camera, back[0], back[1], back[10], back[11]);
-    hlog("=== ttcp_hook v1 installed, waiting for UpdateCamera calls (g_fd left open)");
+    hlog("=== ttpc_hook v1 installed, waiting for UpdateCamera calls (g_fd left open)");
     return 0;
 }

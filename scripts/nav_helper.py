@@ -25,9 +25,9 @@ def move(left=None, right=None, ms=600, l2=None, r2=None, buttons=None, wait=0.5
     return r
 
 def coord():
-    out = subprocess.run(["curl","-s","-m","10","ftp://%s:2121/data/ttc/ttcp.log" % c.IP],capture_output=True,text=True).stdout
-    i = out.rfind("=== TTCP-PS5 v0.12 start")
-    if i < 0: i = out.rfind("=== TTCP-PS5 v0.11 start")
+    out = subprocess.run(["curl","-s","-m","10","ftp://%s:2121/data/ttpc/ttpc.log" % c.IP],capture_output=True,text=True).stdout
+    i = out.rfind("=== TTPC-PS5 v0.12 start")
+    if i < 0: i = out.rfind("=== TTPC-PS5 v0.11 start")
     ls = [l for l in out[i:].splitlines() if "status #" in l]
     if not ls: return "no status"
     s = ls[-1]

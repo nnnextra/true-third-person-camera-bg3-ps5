@@ -1,11 +1,11 @@
-# TTCP-PS5 port status
+# TTPC-PS5 port status
 
 Upstream: True Third-Person Camera v2.0 (`upstream-src`, commit 2e7e7c1, GPL-3.0-or-later, Relysia;
-based on Native Camera Tweaks by Ershin). PS5 plugin: `ps5/ttcp/main.cpp` -> `dist/ttcp.elf`.
+based on Native Camera Tweaks by Ershin). PS5 plugin: `ps5/ttpc/main.cpp` -> `dist/ttpc.elf`.
 
 ## v0.1 (implemented + verified live on P5A14002 v01.800.905, 2026-12-28 ~14:26)
 
-Native ELF plugin `ttcp.elf` hooks:
+Native ELF plugin `ttpc.elf` hooks:
 - `0x38b22d0` UpdateCamera via C wrapper (pre -> trampoline(original) -> post)
 - `0x38e1210` GetDefaultPitch via register-preserving asm stub + position-independent trampoline (spy)
 
@@ -19,11 +19,11 @@ Implemented from upstream:
 - **Position lock** (`CameraUpdateHook.cpp`): post-UpdateCamera One-Euro filter on desiredCameraRootPos
   (min cutoff 2.0, beta 0.4, d cutoff 1.0) written to cameraRootPos (+0x18), unkCameraRootPosA (+0x3C),
   unkCameraRootPosB (+0x48); horizontal/vertical pan deltas zeroed (+0x94/+0x98).
-- **Settings** `/data/ttc/config.txt` (key=value, reloaded ~1s):
+- **Settings** `/data/ttpc/config.txt` (key=value, reloaded ~1s):
   close_view, close_zoom, far_zoom, close_fov, combat_fov, close_horiz, close_vert, position_lock,
   one_euro_min_cutoff, one_euro_beta, one_euro_d_cutoff, log_period.
-- **Logs** `/data/ttc/ttcp.log` (+ klog `[ttcp]`): baseline, transitions, status every log_period calls.
-- Crash diagnostics (raw ucontext hex dump -> `/data/ttc/crash.log`).
+- **Logs** `/data/ttpc/ttpc.log` (+ klog `[ttpc]`): baseline, transitions, status every log_period calls.
+- Crash diagnostics (raw ucontext hex dump -> `/data/ttpc/crash.log`).
 - Core math shared with host tests via `core/camera_math.h` (now C-header-only compatible: no std:: headers).
 
 ### Live test evidence (`scripts/run_mod_test.py`, log `logs/mod_test2.out`)
@@ -71,7 +71,7 @@ Live button masks observed (ScePadData.buttons): Cross 0x4000, Square 0x8000, Tr
 L1 0x400, L3 0x2, (0x80000000 seen from take_shot helper presses = ignore). Virtual pad (ps5upload) presses show up in
 scePadReadState immediately, so the automation can drive the real input path.
 (ELF loader note: nexHEN can only map ONE ELF plugin per process — a second plugin fails with
-`pt_mmap: Device busy`; so test helpers must live inside ttcp.elf or a fresh process.)
+`pt_mmap: Device busy`; so test helpers must live inside ttpc.elf or a fresh process.)
 
 ### Button toggles (upstream HoldToggleInput.cpp: X/Square hold 0.25 s, Y/Triangle flip)
 - pre_update polls pad_poll() every 2 UpdateCamera calls; hold timer via clock_gettime(CLOCK_MONOTONIC).
@@ -165,8 +165,8 @@ Still missing for upstream v2.0 parity:
 
 ## v0.7 (2026-12-28 ~15:02): upstream MCM-schema settings.json + presets
 
-- Loader chain: built-in defaults <- /data/ttc/config.txt <- (active preset | /data/ttc/settings.json).
-  active preset: /data/ttc/active_preset.txt contains a name -> /data/ttc/presets/<name>.json
+- Loader chain: built-in defaults <- /data/ttpc/config.txt <- (active preset | /data/ttpc/settings.json).
+  active preset: /data/ttpc/active_preset.txt contains a name -> /data/ttpc/presets/<name>.json
   ("default" or missing -> settings.json).
 - apply_mcm_json parses upstream MCM keys: InvertPitch, ControllerCameraRotationMult, ControllerPitchMult,
   ZoomToggleCloseValue, ZoomToggleCloseFOV, ZoomToggleCloseHorizontalOffset, ZoomToggleCloseVerticalOffset,
@@ -190,7 +190,7 @@ Root cause of the earlier v0.8 crashes:
 - probe is opt-in: `char_probe=0` off (default), `1` = dry lookup log only, `2` = resolve + height, `3` = + sneak.
   Staged `charprobe:` log lines with per-category caps.
 
-PS5 character lookup (verified live, PID 220, `logs/ttcp9.log`):
+PS5 character lookup (verified live, PID 220, `logs/ttpc9.log`):
 ```
 charprobe: a1=0x201411040 player=0x21ed22f00 pid=1 mgr=0x2013c5240 count=3 buckets=0x20115ca60 idx=1
            entry=0x2047d5570 key=1 handle=0x180000100000aad slot=0x201029420 reg=0x201533d00
@@ -235,7 +235,7 @@ PS5 Settings UI now that the user shows signed in (or one more reboot after enab
   `rp_session()`, `rp_frame(name)` -> screenshots/rp/<name>.jpeg, `rp_input(buttons, duration_ms, left/right/l2/r2)`
   -> POST /api/ps5/rp/input, `rp_release()`; CLI `ps5ctl.py rp-frame <name>`, `rp-input ...`, `rp-session`.
 - RP input reaches BOTH the game (Jupiter moved forward with left stick, screenshots/rp/live4_moved.jpeg) and our
-  plugin's `scePadReadState` poll: holding Square via RP input toggled close view in ttcp.log
+  plugin's `scePadReadState` poll: holding Square via RP input toggled close view in ttpc.log
   (`button toggle: close_view -> 0/1 (buttons=0x8000)`), L2/R2 via RP input pitch the camera through our
   trigger->pitch path (pitch logs l2=255 / r2=255).
 - Real movement test: after moving with left stick, status showed root moving (42.11,18.48,-421.28) ->
@@ -248,7 +248,7 @@ PS5 Settings UI now that the user shows signed in (or one more reboot after enab
 ## v0.9 (2026-12-28 ~16:05): persisted close-view state + L3-gated far-view zoom + combat/tactical gating
 
 - Persisted state (`persist_close_view=1` default): on every close-view ON/OFF transition (button or config) writes
-  `/data/ttc/camera_state.txt` (`close_view=0|1`); at startup main() loads it over config.txt and logs
+  `/data/ttpc/camera_state.txt` (`close_view=0|1`); at startup main() loads it over config.txt and logs
   `camera_state loaded: close_view=N`. Live test: toggled ON via RP Square -> file `close_view=1`; relaunched BG3
   (PID 457) with config.txt `close_view=0`; log shows `camera_state loaded: close_view=1` and first gameplay
   status `close_view=1 active=1 ... dz=2.50 z160=2.50 pitch164=8.00` without any Square press.
@@ -316,7 +316,7 @@ status #8040 ... dz=2.50 z160=2.50 pitch164=8.00 ... sel=0 sus=0
 # after timer=0.00 -> exploration selector=1 -> pitch target 40.0; dz -> 5.00
 ```
 
-### External state parity (`/data/ttc/state.json`, `/data/ttc/client_state.json`) + config fallbacks
+### External state parity (`/data/ttpc/state.json`, `/data/ttpc/client_state.json`) + config fallbacks
 - Reads the upstream ScriptExtender companion files (same schema/keys) with mtime reload + logs:
   `state.json reloaded: loaded=1 ftb=.. beast=.. elemental=.. unstable=.. bz=.. bv=.. planar=.. pz=.. pv=.. ph=.. elevate=..`
   `client_state.json reloaded: cam0(valid uid select input enemy) ... native_pid=1`
@@ -366,7 +366,7 @@ status #8040 ... dz=2.50 z160=2.50 pitch164=8.00 ... sel=0 sus=0
    UpdateCameraPitch (pitch adjust speed bypass), floor-level clipping AdjustCameraZoomForPitch (GetFloorLevel
    offset not located on PS5).
 6. Auto-detection of FTB / beast / elemental / planar / unstable bounds without ScriptExtender: currently read
-   from /data/ttc/state.json (upstream schema) or config.txt; detecting races/wildshape statuses/IsInFTB from
+   from /data/ttpc/state.json (upstream schema) or config.txt; detecting races/wildshape statuses/IsInFTB from
    PS5 memory is future work.
 7. Settings/presets UI (MCM not available on PS5): config.txt + settings.json/presets/*.json + active_preset.txt
    are live-reloaded; no in-game menu.
@@ -378,7 +378,7 @@ status #8040 ... dz=2.50 z160=2.50 pitch164=8.00 ... sel=0 sus=0
   filters + dt history/smoothing, running ramp, character/height/crouch state, glide, selector/action-suspend flags,
   cooldowns, flip flag, hold timers, transition timer, per-slot pad snapshot, last camera pointer, native player id).
   The ported upstream bodies keep their original g_* names via macros resolving to `g_cur->field`.
-- Slot assignment uses `core/player_slots.h` (`ttc::PlayerSlotMap`, same semantics as upstream
+- Slot assignment uses `core/player_slots.h` (`ttpc::PlayerSlotMap`, same semantics as upstream
   `GetOrAssignPlayerSlot`: 2 slots keyed by native `playerId_38` from `cameraContext->currentPlayer`; a third player
   gets no slot -> vanilla camera untouched like upstream playerId 0). Host test `host_tests/test_slots.cpp`
   (assign / reuse / full / reject pid<=0 / reset) ALL PASS.
@@ -391,7 +391,7 @@ status #8040 ... dz=2.50 z160=2.50 pitch164=8.00 ... sel=0 sus=0
   keeps the startup state. `config.txt` still works as the PS5 control channel: a *changed* `close_view` value
   applies to all assigned slots; editing other keys keeps each player's runtime toggle state.
 - Test hook `debug_native_player_id` (config.txt, default 0): pretend `playerId_38` is N so the second slot can
-  be exercised on a single-player save. Live proof (logs/ttcp_final / log excerpt below):
+  be exercised on a single-player save. Live proof (logs/ttpc_final / log excerpt below):
 ```
 settings reloaded ... close_view=1 (debug_native_player_id=2)
 player slot 2 assigned: native_player_id=2 close_view=1
@@ -409,7 +409,7 @@ Square -> button toggle: close_view -> 1 (slot=1 native=1) -> status ... close_v
   override exercises the per-slot state paths with one player.)
 
 ### camera_state.json parity (upstream SaveCameraState)
-- Saved on every close-view toggle as `/data/ttc/camera_state.json` with the upstream schema/keys
+- Saved on every close-view toggle as `/data/ttpc/camera_state.json` with the upstream schema/keys
   (`CloseViewMode`, `CombatFocusTrackingEnabled`, `CombatActionPhase`) and still writes `camera_state.txt`
   (`close_view=0|1`) for scripts. Loader prefers camera_state.txt, falls back to camera_state.json.
 - Live: launched with only camera_state.json (`CloseViewMode: true`) -> `camera_state loaded: close_view=1`
@@ -453,7 +453,7 @@ two 45/45 companions), first in a turn-based Nautiloid helm fight (Jupiter + Lae
 - Hold **L2** -> party selector list on the left (portraits + HP); **D-pad down/up** highlights a member;
   **Cross** switches the controlled character; Circle backs out. (D-pad left in combat cycles targets, L1 opens the
   action radial, R1 opens the actions radial.)
-- Character pointer in ttcp.log changes on switch: e.g. Hera 0x20f852c40 -> Karlach 0x20f853060,
+- Character pointer in ttpc.log changes on switch: e.g. Hera 0x20f852c40 -> Karlach 0x20f853060,
   Jupiter 0x23217dda0 -> Lae'zel 0x21bd268c0.
 
 ### Real character-switch glide (out of combat, exploration flags 0x67303408)
@@ -511,30 +511,30 @@ char-switch glide END after 0.705s -> root=(-844.16,10.21,-784.82)
   also set. Still never call `/api/ps5/power/wake*`.
 
 ### Local settings UI (PS5 practical replacement for BG3MCM, which needs Script Extender)
-- `scripts/ttcp_settings_ui.py` (stdlib `http.server`): web panel on `http://127.0.0.1:8791` (left running via
+- `scripts/ttpc_settings_ui.py` (stdlib `http.server`): web panel on `http://127.0.0.1:8791` (left running via
   nohup; port 8765 was already in use on this Mac). Groups: Close camera, Far/selector/combat, Controls/feel
   (controller_cam_rot_mult, controller_pitch_mult, pitch_deadzone, pitch_transition_speed, pitch targets,
   trigger_pitch, invert_pitch, pitch_unlock, toggle_hold_ms, One-Euro params, position_lock, zoom_lock,
-  controller_zoom_mult, far_zoom_rate), Character/extras, Diagnostics. Writes `/data/ttc/config.txt` through
-  `ps5.sh put`; preset dropdown writes `/data/ttc/active_preset.txt`. Plugin hot-reloads within ~1 s (log line
+  controller_zoom_mult, far_zoom_rate), Character/extras, Diagnostics. Writes `/data/ttpc/config.txt` through
+  `ps5.sh put`; preset dropdown writes `/data/ttpc/active_preset.txt`. Plugin hot-reloads within ~1 s (log line
   returned to the page).
 - Live test: `POST /api/save {"controller_pitch_mult":"0.35","close_fov":"42"}` ->
   `settings reloaded ... fov=42.0/35.0` and status `defE=(42.00,0.50,0.85)` immediately; restored afterwards.
 - Built-in upstream presets (from BootstrapServer.lua CLOSE_PRESETS + PRESET_DEFAULT_EXTRAS) written to
-  `presets/*.json` and uploaded to `/data/ttc/presets/`: relysia_default, hellblade, witcher3, rdr2, elden_ring,
+  `presets/*.json` and uploaded to `/data/ttpc/presets/`: relysia_default, hellblade, witcher3, rdr2, elden_ring,
   arkham_knight, avatar, split_screen (+ existing wide_angle). Live preset switch via UI to `elden_ring`:
   `settings reloaded (preset elden_ring): close_view=0 close_zoom=3.50 far_zoom=10.00 fov=52.0/40.0 horiz=0.00
   vert=0.80 ...` and status `dz=3.50 z160=3.50 ... defE=(52.00,0.00,0.92)` (Karlach height ratio 1.153);
   back to `default` -> `dz=2.50 defE=(40.00,0.50,0.85)`. Runtime close view stayed ON through preset switches.
 
 ### Far-view trigger→pitch remap (clunky controller fix, part 1)
-- New helper `ttc::IsPitchUnlockedForMode` + `ttc::ShouldCancelNativeTriggerZoom` in `core/camera_math.h`
+- New helper `ttpc::IsPitchUnlockedForMode` + `ttpc::ShouldCancelNativeTriggerZoom` in `core/camera_math.h`
   (host test `host_tests/test_input_remap.cpp`: ALL PASS, 15 cases: exploration/combat/immersive/tactical unlock
   matrix + trigger-zoom cancel matrix incl. deadzone, L3 held, close view, vanilla far, trigger_pitch=0).
 - `pitch_control` now uses the shared unlock helper; `pre_update` snapshots desired/current zoom in far view and
   `post_update` restores them when L2/R2 are acting as pitch (pitch unlocked, L3 not held, trigger beyond 0.05),
   cancelling the game's native trigger zoom - emulating upstream `HandleCameraInput` without hooking input events.
-- v0.13 ELF built (`dist/ttcp.elf`) and deployed to `/data/nexHEN/plugins/ttcp.elf`; live verification in progress
+- v0.13 ELF built (`dist/ttpc.elf`) and deployed to `/data/nexHEN/plugins/ttpc.elf`; live verification in progress
   (relaunch + inject via Remote Play).
 
 ## Remaining for 1:1 after v0.13
@@ -546,7 +546,7 @@ char-switch glide END after 0.705s -> root=(-844.16,10.21,-784.82)
    (zoom-anchor easing/floor clip), UpdateCameraPitch, GetFloorLevel clipping.
 4. Native auto-detection of FTB / beast / elemental / planar / unstable bounds (state.json/config.txt fallbacks
    exist; upstream uses a ScriptExtender Lua companion that does not exist on PS5).
-5. In-game Mod Manager entry / BG3MCM-style UI inside the game (Larian mod manager cannot host TTCP settings;
+5. In-game Mod Manager entry / BG3MCM-style UI inside the game (Larian mod manager cannot host TTPC settings;
    local web UI is the current equivalent).
 
 ### v0.13 live verification (PID 1673, RP session 65; logs/v13_trigger_test.out)
@@ -559,7 +559,7 @@ hold L3+R2 900ms -> status ... dz=7.27 z160=7.27 pitch164=-20.94
 restore close view ON -> dz=2.50 z160=2.50 pitch164=8.00
 ```
 In far view R2 now adjusts pitch (40 -> 17.4 -> -20.9) WITHOUT moving the native zoom (dz/z160 stay 10.00), while
-L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZoom` works live.
+L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttpc::ShouldCancelNativeTriggerZoom` works live.
 
 ### Mod Verification dialog after the in-game Mod Manager
 - The user's in-game Mod Manager (working on this FPKG) had rewritten the profile modsettings to only `GustavX` +
@@ -609,7 +609,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   camera kept moving after stick release, felt like it snapped to points (L3 selector pitch target 40 <-> 8 transition
   eased over ~1 s and the transition was applied twice per frame).
 
-### v0.15 (built 18:01, uploaded to /data/nexHEN/plugins/ttcp.elf, injected PID 2340 at menu 18:02)
+### v0.15 (built 18:01, uploaded to /data/nexHEN/plugins/ttpc.elf, injected PID 2340 at menu 18:02)
 - `pitch_control`: **frame guard** — PS5 calls CalculateCameraPitch twice per UpdateCamera; v0.14 integrated the stick
   delta and the target transition on BOTH calls (raw dt < 0.0005 ms reset to 1/60 s), doubling pitch speed and
   transition speed and adding jitter. Now the first call integrates with real elapsed dt (clamped 2 ms..50 ms) and
@@ -656,7 +656,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   - constants: 0x8026db0 = 0.65 (VANILLA_DEADZONE), 0x8026e44 = 2.857143 (1/0.35), 0x829b010 = {25.0, 100.0},
     global flag 0x8bf0128 (0), input singleton 0x8bf0fd0, GetInputValue 0x6db50f0 (used for polled ids 0x64-0x66).
 - v0.16 hooks the event-load site 0x38bd3ae (14 bytes: `vmovss 0x14(%rax),%xmm2; vmovss 0x18(%rax),%xmm1;
-  movzbl 0x1c(%rax),%eax`) with `jmp qword [rip+0]` to our assembly cave `ttcp_input_cave` (at plugin base+0):
+  movzbl 0x1c(%rax),%eax`) with `jmp qword [rip+0]` to our assembly cave `ttpc_input_cave` (at plugin base+0):
   re-runs the loads, then:
   - ids 0x6b/0x6c with controller active (pad used in last 600 calls): xmm1 = AdjustInputValueForDeadzone(x, dz,
     ControllerCameraRotationMult): out = ((x-0.15)/0.85*mult)*0.35+0.65 (0 if x<=0.15) — exact upstream yaw remap.
@@ -688,7 +688,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   0x14c/0x1e4) then `current += clamped` -> vanilla smoothing was still limiting our pitch follow.
 - Cave hit counters: `incl g_cave_yaw_hits` (ids 0x6b/0x6c remap) and `incl g_cave_zoomzero_hits`
   (ids 0x68/0x69 zeroed), appended to status line as `yh=%u zh=%u` to prove live execution.
-- Version bumped to v0.17 (main.cpp + rp_ready.py MARK). dist/ttcp.elf rebuilt; /data/nexHEN/plugins still v0.16.
+- Version bumped to v0.17 (main.cpp + rp_ready.py MARK). dist/ttpc.elf rebuilt; /data/nexHEN/plugins still v0.16.
 
 ## 2026-12-28 ~18:25-18:45: v0.17-v0.20 (RP-assisted diagnosis of zoom vibration, yaw remap live counters)
 
@@ -726,24 +726,24 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   modsettings_console.lsx, relaunched BG3 (PID 3431) and injected v0.20. Verified 0 MoveFaster entries in profile.
 - User loaded in and tested (per-call status): droot step mean 0.039 / max 0.174 per call (~normal 3-5 m/s, no longer
   7.5 m/s), root step spikes 0, root-droot One-Euro lag mean 0.05 / p95 0.157 / max 0.194 m, 29 camera-object swaps.
-- v0.21 built locally (dist/ttcp.elf, NOT uploaded): first in-game settings menu + PS5 toast feedback:
+- v0.21 built locally (dist/ttpc.elf, NOT uploaded): first in-game settings menu + PS5 toast feedback:
   * toast channel: libSceNotification sceNotificationSend via kernel_dynlib_dlsym/resolve ("c8+NhsJglWs"),
-    InteractiveToastTemplateB JSON; one-shot probe when /data/ttc/toast_test.txt exists; logs "toast:" lines.
+    InteractiveToastTemplateB JSON; one-shot probe when /data/ttpc/toast_test.txt exists; logs "toast:" lines.
   * menu: hold R3 0.45 s open/close (D-pad up/down select, left/right adjust, Circle close); 17 items: close view,
     close zoom, far zoom, close FOV, combat FOV, horiz/vert offset, position lock, zoom lock, pitch unlock, invert
     pitch, horiz flip, pitch center/far, pitch sensitivity (controller_pitch_mult), yaw sensitivity
     (controller_cam_rot_mult), preset (cycles default/relysia_default/hellblade/witcher3/rdr2/elden_ring/
-    arkham_knight/avatar/split_screen/wide_angle -> writes /data/ttc/active_preset.txt). On menu close writes current
-    values to /data/ttc/config.txt (persist + keeps local web UI in sync). Feedback via send_toast().
+    arkham_knight/avatar/split_screen/wide_angle -> writes /data/ttpc/active_preset.txt). On menu close writes current
+    values to /data/ttpc/config.txt (persist + keeps local web UI in sync). Feedback via send_toast().
   * Not yet deployed/tested: waiting for movement-jankiness result, then deploy + verify toasts/menu via RP.
 
 ## 2026-12-28 ~18:56-19:10: v0.22-v0.26 (R3 menu live, async logging fixes stutter, web mirror of R3 menu)
 
 - v0.22/v0.23: 18-item R3-hold menu (added "Preset" cycle item 17 + "FPS overlay" item 18); frame pacing telemetry:
-  per-second fps/mean/max/histogram + wrapper cost (pre/upd/post us) -> /data/ttc/fps.txt, frames.csv per-frame CSV;
+  per-second fps/mean/max/histogram + wrapper cost (pre/upd/post us) -> /data/ttpc/fps.txt, frames.csv per-frame CSV;
   local web UI :8791 FPS panel (/api/fps). PS5 toast probe: libSceNotification handle=0 in game process; fallback
   `sceKernelSendNotificationRequest` added in v0.25 -> returns rc=0 but PS5 system notifications DO NOT display
-  in-game (confirmed: user's R3 menu session opened/navigated/closed in ttcp.log while nothing showed on screen).
+  in-game (confirmed: user's R3 menu session opened/navigated/closed in ttpc.log while nothing showed on screen).
 - v0.23 frames.csv root cause of movement stutter: synchronous tlog()/fps.txt writes on the game thread inside
   UpdateCamera cost ~20 ms every 20-call status line (post_us ~20000) and 12-20 ms every second (pre_us) while
   average fps stayed 60 -> periodic hitches every ~0.33 s. v0.24 moved all logging/fps.txt/frames.csv to a
@@ -754,12 +754,12 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   user: "stuttering seems better". R3 menu verified from the user's controller in the log: menu: open -> items
   1..3 -> Close view OFF -> ON -> settings saved -> closed; second open scrolled to item 18 -> item 1.
   => R3 menu input/logic works; only the on-screen feedback channel is missing.
-- v0.26 (built + uploaded to /data/nexHEN/plugins/ttcp.elf, takes effect on next launch): writes
-  /data/ttc/menu.txt from the async I/O thread on every menu open/close/selection/adjust
+- v0.26 (built + uploaded to /data/nexHEN/plugins/ttpc.elf, takes effect on next launch): writes
+  /data/ttpc/menu.txt from the async I/O thread on every menu open/close/selection/adjust
   (active, sel, count, item, value, items=name=value|...); removes periodic FPS kernel toasts; "FPS overlay"
-  menu item renamed "FPS panel" and now gates /data/ttc/fps.txt writes; fps_overlay default 1.
+  menu item renamed "FPS panel" and now gates /data/ttpc/fps.txt writes; fps_overlay default 1.
 - Local web UI :8791 now mirrors the R3 menu live: /api/menu (prefers menu.txt for v0.26, else reconstructs state
-  from ttcp.log `menu: open/close` + `toast[kernel] ... TTCP menu N/18` lines for v0.25) and an "R3 MENU" panel
+  from ttpc.log `menu: open/close` + `toast[kernel] ... TTPC menu N/18` lines for v0.25) and an "R3 MENU" panel
   polling every 500 ms (OPEN/closed, selected item + value, 18-item list with highlight). Works with PID 3977 now.
 - Still open: true in-game overlay rendering (none found yet: system notifications dead in-game; ls.DebugOverlay /
   DebugDrawSystem strings exist in eboot but appear to be UI binding names, not a callable text overlay);
@@ -769,15 +769,15 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 
 ## 2026-12-28 ~19:10-19:15: v0.27 (ToggleInputMode skip-toggle hook) + v0.28 (3120-byte kernel toast retry)
 
-- v0.26 staged in /data/nexHEN/plugins/ttcp.elf (19:09): /data/ttc/menu.txt mirror + no periodic FPS toasts; web UI
+- v0.26 staged in /data/nexHEN/plugins/ttpc.elf (19:09): /data/ttpc/menu.txt mirror + no periodic FPS toasts; web UI
   /api/menu prefers menu.txt (synthetic test passed: active=1 sel=2 count=18 Far zoom=10.00). Log-based mirror for v0.25
-  validated against a real cut of the user's session log (ended at "Close zoom: 2.45 -> TTCP menu 2/18":
+  validated against a real cut of the user's session log (ended at "Close zoom: 2.45 -> TTPC menu 2/18":
   active=True sel=1 item=Close zoom value=2.45 count=18).
 - v0.27 (built 19:11, uploaded): upstream HandleToggleInputMode skip-toggle parity:
   * input cave (0x38bd3ae) arms g_skip_toggle_on when a ZoomIn/ZoomOut event (0x68/0x69) arrives while g_zero_zoom_on,
     L3 held (g_cave_l3_down, pad button 0x2) and raw valueA > 0.65 (VANILLA_DEADZONE) - i.e. L3+trigger = zoom gesture.
   * new entry hook at 0xf2e430 (14-byte prologue 55 48 89 e5 41 56 53 48 8b 05 2a 02 b4 07 verified in eboot):
-    abs-jmp to cave ttcp_toggle_cave; cave records every event id (g_toggle_calls/last_id), counts 0xC0 events
+    abs-jmp to cave ttpc_toggle_cave; cave records every event id (g_toggle_calls/last_id), counts 0xC0 events
     (ToggleInputMode, registered at 0x3423e9d with name string 0x80c342c) + pressed flag, and while the skip flag is
     armed swallows the next 0xC0 event (return 1 = consumed, clear flag); otherwise replays the 14-byte prologue with
     absolute slot load (g_toggle_slot_ptr = base+0x8a6e668, back = entry+14 = 0xf2e43e). Cave disassembly verified
@@ -785,13 +785,13 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * status line new fields: tc=<dispatcher calls> tid=<last event id> c0=<0xC0 events> c0p=<pressed> th=<skipped>
     ta=<armed>.
 - v0.28 (built 19:12, uploaded): kernel toast struct corrected to the documented PS5 ABI 45+3075 = 3120 bytes
-  (v0.25-v0.27 used 45+1024 = 1069; kernel returned rc=0 but nothing appeared). Boot toast "TTCP v0.28 loaded -
+  (v0.25-v0.27 used 45+1024 = 1069; kernel returned rc=0 but nothing appeared). Boot toast "TTPC v0.28 loaded -
   hold R3 0.5s for menu" at install to check in-game visibility; if visible, menu feedback via kernel toast works.
 - Game still running v0.25 PID 3977 (user playing, RP never started); v0.28 awaits a relaunch (kill+launch+inject).
 
 ## 2026-12-28 ~19:13: v0.29 (toggle skip returns 0x101; replaces staged v0.28)
 
-- v0.29 built + uploaded (/data/nexHEN/plugins/ttcp.elf, 185616 bytes): toggle-input-mode cave now returns 0x101
+- v0.29 built + uploaded (/data/nexHEN/plugins/ttpc.elf, 185616 bytes): toggle-input-mode cave now returns 0x101
   (the exact value 0x392bbf0 returns on its handled/pressed path, al=1) instead of 1 when swallowing a 0xC0 event;
   boot toast text "v0.29 loaded". Everything else identical to v0.28 (3120-byte kernel toast struct + hook 0xf2e430).
 - Still awaiting relaunch: game runs v0.25 PID 3977 (user actively playing at 60 fps, no RP).
@@ -801,9 +801,9 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 - TV-visible overlay research: PS5 jailbreak overlays that draw text over a running game without touching the game
   process exist as separate payloads that inject a module into SceShellUI and render with PS5 PUI (Mono) UI widgets
   (e.g. smoxa/ps5-new-overlay, 0xZ3n0x/orangehud, rawalakshay/fps-monitor-panel; they publish a state record under
-  /system_tmp and a ShellUI module reads it). That is the realistic path to a TV-visible TTCP menu if kernel toasts
+  /system_tmp and a ShellUI module reads it). That is the realistic path to a TV-visible TTPC menu if kernel toasts
   stay invisible in-game, but it is a separate ShellUI payload project (risk: system UI crash) - documented as
-  future work; interim = :8791 web mirror of /data/ttc/menu.txt.
+  future work; interim = :8791 web mirror of /data/ttpc/menu.txt.
 - GetFloorLevel / AdjustCameraZoomForPitch: upstream x64 pattern "E8 ?? ?? ?? ?? EB 11 33 C9" has 0 hits in the PS5
   eboot (also 0 for the loose "call within 20 bytes of EB 11 33 C9"); upstream only calls it in far view with
   UnlockedPitchLimitClipping when not close view/selector, so this remains unported (native collision handles far view).
@@ -843,7 +843,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   L3+trigger as far-zoom modifier in far view (upstream's binding) - undecided whether to remap the far-zoom modifier.
 - TV-visible R3 menu verified live with RP on v0.31/v0.32: R3 hold 0.7s -> full 18-item "Debug:" box top-left
   (v32_menu.jpeg, marker moves to "> 2. Close zoom = 2.50" after D-pad down; every change re-sends the full list so the
-  top box is always current); Circle closes (toast "TTCP Menu closed"); /data/ttc/menu.txt + web mirror :8791
+  top box is always current); Circle closes (toast "TTPC Menu closed"); /data/ttpc/menu.txt + web mirror :8791
   /api/menu track the live selection (active=true sel=1 Close zoom 2.50, then active=false after close).
   Config restored (close_view=1 close_zoom=2.50 far_zoom=10 immersive=1 vanilla_far=0 log_period=20 pad_verbose=0);
   RP stopped after tests (controller handed back).
@@ -872,7 +872,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * R3 hold open menu -> D-pad down x2 / right / left / up + left stick 1.0s while menu open: root stays exactly
     (41.34,18.48,-419.13), no Jump/target HUD, character does not move (pad neutralized), menu selection updates
     (v35c_menu_nav.jpeg top box "> 2. Close zoom = 2.50"), /api/menu active=true sel=1, mb=1, pg=1.
-  * Circle closes menu -> no game side effect (v35c_menu_closed.jpeg "TTCP Menu closed" + close view intact);
+  * Circle closes menu -> no game side effect (v35c_menu_closed.jpeg "TTPC Menu closed" + close view intact);
     left stick 0.8s afterwards moves char again (40.71,18.77,-417.30). Frame pacing 60 fps, crash 0.
 - Incidence: while testing v0.35, PS5 showed the in-game Mod Verification dialog at the main menu (triggered after the
   v0.34 crash / blind cross presses) and blind cross presses reduced modsettings.lsx to GustavX+ImpUI. Restored exact
@@ -1046,8 +1046,8 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * Root cause of our "camera too far / character small / lift needed": upstream CameraSettingsApply.cpp overrides camera def zoom limits (exploration/alt minZoom 0.5, maxZoom 20, tact 10..50, alt 10..40; combat 1..15 with immersive). PS5 exploration minZoom is 3.50, so native UpdateCamera (0x38ba76d: max(desiredZoom, minZoom)) silently clamped close_zoom 2.50 -> 3.50. Our camera had been at 3.50 m, 1 m farther than PC (nat log dz=3.500 zA=3.500).
   * Upstream Hook_AfterUpdateCameraZoom runs INSIDE UpdateCamera after the zoom update (PS5 inlined: 0x38ba767..0x38ba952) and before camera position is computed (position = unkRootB(0x48) + rot(0x70..78) * currentZoomA(0x54), code at 0x38baa72/0x38baba3). In close view/selector it sets currentZoomA/B(0x54/0x58) = eased desiredZoom (tau 0.12 s). PS5 native zoom code: 0x54 = (min(0x64,0x68) <= desiredZoom) ? 0x68 : 0x58 (collision-limited vs smoothed desired). Our v0.14 emulation wrote 0x54/0x58 in post_update (after the frame transform) which fought the spring -> v0.20 dropped the writes; v0.52 moves them to the correct mid-function site.
 - v0.52 changes:
-  * new hook 4 at 0x38ba9c1 (19-byte site: mov rcx,[rsp+0x10]; mov eax,[rcx+0x2c]; mov [rcx+0x20],eax; mov rax,[rcx+0x24]; mov [rcx+0x18],rax) -> abs jmp to ttcp_after_zoom_cave: saves flags/GPRs/xmm0-7, calls ttcp_after_zoom_update(cam), replays the 19 bytes, jumps back 0x38ba9d4.
-  * ttcp_after_zoom_update: upstream CameraZoomHook floor-clip half: if close view mode (g_active && !action_suspend && !combat/TB/tactical) or selector active with view applied: ease floor_clip_eased_zoom toward cam+0x5C desiredZoom (tau 0.12, dt=g_pre_dt clamp 0..0.1), write 0x54 and 0x58; else track floor_clip_eased_zoom = 0x54; reset -1 on vanilla far. Post-update block keeps selector anchor easing only.
+  * new hook 4 at 0x38ba9c1 (19-byte site: mov rcx,[rsp+0x10]; mov eax,[rcx+0x2c]; mov [rcx+0x20],eax; mov rax,[rcx+0x24]; mov [rcx+0x18],rax) -> abs jmp to ttpc_after_zoom_cave: saves flags/GPRs/xmm0-7, calls ttpc_after_zoom_update(cam), replays the 19 bytes, jumps back 0x38ba9d4.
+  * ttpc_after_zoom_update: upstream CameraZoomHook floor-clip half: if close view mode (g_active && !action_suspend && !combat/TB/tactical) or selector active with view applied: ease floor_clip_eased_zoom toward cam+0x5C desiredZoom (tau 0.12, dt=g_pre_dt clamp 0..0.1), write 0x54 and 0x58; else track floor_clip_eased_zoom = 0x54; reset -1 on vanilla far. Post-update block keeps selector anchor easing only.
   * apply_close_view_defs: apply upstream zoom limits (exp/alt/b3 0.5..20, tact 10..50, alt 10..40; combat 1..15 when immersive) - restored from baselines via restore_baselines().
   * post_update position lock: removed floor_lift + horizontal pull-in (fl always 0, root/unkRootA/B = One-Euro filtered desiredRoot only).
   * pitch_control: removed -45 lim_char and 1.0 m horizontal-distance clamp (pmin_eff = pitch_min_deg = -85).
@@ -1098,7 +1098,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * far view L3+R2 (r2=1.0) 1.7 s: log "far zoom (L3+L2/R2): ... range 0.5..20.0", dz 10.00 -> 5.19, zA 5.79
     (zoom limits active in far view; previously range 3.5..12.0); frame v53_farzoom2.jpeg.
   * Square hold -> close view ON again: cv=1 dz=2.50 z160=2.50 clipZ=2.50 defE (40.00, 0.50, 0.73) (v53_back.jpeg).
-  * Overlay data contract live test: FTP-write /data/ttc/settings.json {"ZoomToggleCloseValue": 2.75} -> within 2 s
+  * Overlay data contract live test: FTP-write /data/ttpc/settings.json {"ZoomToggleCloseValue": 2.75} -> within 2 s
     status dz=2.75 z160=2.75 (hot reload via settings.json even with active_preset.txt present); deleting settings.json
     restored dz=2.50 from config.txt. Live pitch left at 8, close view ON, RP stopped.
 - UI track (per user concept proposal): wrote docs/SHELLUI_OVERLAY_SPEC.md (compact bottom-centre one-row PUI strip,
@@ -1107,7 +1107,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   covering the 28 MCM camera settings + preset row, settings/preset atomic read-write flow, fail-closed host rules,
   console test plan) and reference implementation shellui_overlay/ (rows.json, overlay_model.h/.cpp with JSON
   parser + atomic store + state machine, pui_overlay.h/.cpp PUI/Mono Game-scene RootWidget widget layer,
-  main.cpp ShellUI worker loop with weak host seam ttcov_host_resolve_mono / pad_read / pad_capture_acquire,
+  main.cpp ShellUI worker loop with weak host seam ttpcov_host_resolve_mono / pad_read / pad_capture_acquire,
   Makefile, README). Host model tests pass (`make -C shellui_overlay host-test`: 25 rows, presets, clamps, idle
   hint/wake, atomic writes). PUI payload not injected on console in this session (ShellUI safety, fail-closed defaults).
 
@@ -1124,8 +1124,8 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   dz 3.10 defE (40.00,0.50,0.73); marker "default" -> stays 3.10; delete settings -> config 2.50.
   Log shows 4 "settings reloaded" lines (settings, preset hellblade, settings, settings).
 - ShellUI overlay reference now actually compiles: `scripts/overlay-build.sh` runs inside the SDK container with the
-  ps5-payload-sdk v0.43 release zip (has libc++): output shellui_overlay/bin/ttc_overlay_payload.elf (628864 bytes,
-  ELF PIE, entry 0x1260 = _start; main.cpp defines _start -> ttc_overlay_payload_main; Makefile note: pinned Docker
+  ps5-payload-sdk v0.43 release zip (has libc++): output shellui_overlay/bin/ttpc_overlay_payload.elf (628864 bytes,
+  ELF PIE, entry 0x1260 = _start; main.cpp defines _start -> ttpc_overlay_payload_main; Makefile note: pinned Docker
   SDK has C headers only and cannot build STL, needs libc++ SDK). Host model tests still pass (`make host-test`).
 - Web UI (:8791, restarted PID 54970) gained the MCM settings.json channel mirroring the overlay rows:
   GET /api/mcm_state, POST /api/mcm_save {values} (writes settings.json preserving unknown keys, legalizes/clamps per
@@ -1183,14 +1183,14 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   quickload / Load Game reload and menu transitions did not invoke 0x387d5c0 (no preserve log); the R2 radial wheel
   cannot be driven through the RP input API in one call (r2 + right stick together does not open it; overlapping
   rp_input calls replace the held R2). Needs a user zone/area transition (R2 wheel -> Go To Camp or Nautiloid helm)
-  with far-view manual zoom set; watch /data/ttc/ttcp.log for "SetDefaultZoom preserve: zoom X (native reset Y)".
+  with far-view manual zoom set; watch /data/ttpc/ttpc.log for "SetDefaultZoom preserve: zoom X (native reset Y)".
 - Ruled out as triggers via live input-id telemetry (v0.56): CameraCenter (0x61) has no default controller binding
   ("CameraCenter": []), L3 emits only ToggleInputMode via dispatcher (no camera-loop id), R3 emits nothing (World
   Info), L3+R3 = photo mode.
 
 ## 2026-12-28 ~22:50: v0.57 far-view floor clip (AdjustCameraZoomForPitch) + user zone-transition test result
 
-- v0.57 (PID 8045): far_floor_clip_update() called from ttcp_after_zoom_update for every frame that is NOT close
+- v0.57 (PID 8045): far_floor_clip_update() called from ttpc_after_zoom_update for every frame that is NOT close
   view/selector (the close-view branch owns 0x54/0x58) when unlocked_pitch_clipping is on: upstream
   CameraController::AdjustCameraZoomForPitch logic (desiredCameraRootPos + cameraRotation*zoom, 0.01 steps down to
   min 0.5 until camera y >= floor + 0.1) using the camera object's ground pivot cam+0xC4..CC (y at 0xC8; zeroed in
@@ -1217,11 +1217,11 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   clip path was NOT exercised by that test - no clipping occurred simply because of the short zoom. Live exercise
   needs far zoom ~10 with pitch up (right stick up in far view at default zoom): clipZ should drop from 10 toward
   ~1.5 and log "far floor clip: zoom 10.00 -> ...".
-- Refactor: far-floor-clip stepping moved to core/camera_math.h `ttc::FarFloorClipZoom(desiredZoom, currentZoomB,
+- Refactor: far-floor-clip stepping moved to core/camera_math.h `ttpc::FarFloorClipZoom(desiredZoom, currentZoomB,
   rootY, rotY, floorY, &changed, minZoom=0.5, floorOffset=0.1, step=0.01)` (upstream PitchControl.cpp 160-202);
   plugin far_floor_clip_update() validates ground pivot (cam+0xC4..CC nonzero, fy/rooty plausible) and calls it,
   writing currentZoomA/B (0x54/0x58) when changed. No behavior change vs deployed v0.57 (same code, same version);
-  dist/ttcp.elf rebuilt (186904 bytes).
+  dist/ttpc.elf rebuilt (186904 bytes).
 - New host test host_tests/test_floor_clip.cpp: PASSED - pitch -45 deg zoom 10.00 -> 1.93 (camera y 17.115 >=
   floor+0.1 17.110, one more 0.01 step would clip); looking down untouched; root 0.5 m above floor clamps to 0.5;
   currentZoomB <= 0.5 early-return untouched; far pitch +40 untouched; skip-step grid with currentZoomB 9.375 matches.
@@ -1249,7 +1249,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 
 ## 2026-12-28 ~23:10: v0.58 SetDefaultZoom hook LIVE VERIFIED via simulated CameraCenter event
 
-- v0.58 adds a test-only hook: while /data/ttc/sim_camera_center.txt exists (checked every 30 UpdateCamera calls in
+- v0.58 adds a test-only hook: while /data/ttpc/sim_camera_center.txt exists (checked every 30 UpdateCamera calls in
   pre_update, default absent), the camera input cave rewrites an L1 event id (0x98) to 0x61 CameraCenter, so the
   game's real input handler (0x38bd48b -> 0x387d5c0 -> 0x387d7d0) runs on demand. No normal behaviour change when
   the marker file is absent. Built/uploaded/relaunched PID 8204, all hooks installed incl SetDefaultZoom 0x387d5c0.
@@ -1269,14 +1269,14 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 - Input cave (camera input event site 0x38bd3ae) now captures inputEvent+0x06 pad index and the UpdateCamera current
   player id (-0xc8(%rbp) player + 0x38) into g_cave_last_pad / g_cave_last_pid on every camera input event.
 - pre_update consumes that (pid, pad) before pad_poll/copy_pad_to_cur and applies it to the matching assigned slot
-  via ttc::AcceptPadIndex (0..3 only; rejects a pad index already claimed by the other slot) -> SlotState
-  input_pad_index (initialized -1). copy_pad_to_cur now uses ttc::ResolvePadIndex(input_pad_index, slot_fallback,
+  via ttpc::AcceptPadIndex (0..3 only; rejects a pad index already claimed by the other slot) -> SlotState
+  input_pad_index (initialized -1). copy_pad_to_cur now uses ttpc::ResolvePadIndex(input_pad_index, slot_fallback,
   g_pad_nhandles): captured pad index when valid, else playerId-1 (slot index), fallback pad 0 when not opened.
   Mirrors upstream CameraInputHook -> NotifyPadIndexForPlayer + ControllerInput::ResolvePadIndex (toggle/flip/pitch/
   zoom/selector reads now come from the captured pad per slot).
 - Host test host_tests/test_pad_routing.cpp: PASSED (accept/reject/claim conflicts, range checks, fallback ordering,
-  handle clamping, slot map). Plugin built: dist/ttcp.elf 187040 bytes, version v0.59, uploaded to
-  /data/nexHEN/plugins/ttcp.elf for the next natural launch (running console process still v0.58; not relaunched to
+  handle clamping, slot map). Plugin built: dist/ttpc.elf 187040 bytes, version v0.59, uploaded to
+  /data/nexHEN/plugins/ttpc.elf for the next natural launch (running console process still v0.58; not relaunched to
   avoid interrupting the user). Live split-screen verification still needs two controllers (user-assisted).
 
 ## 2026-12-28 ~23:30: v0.60 ShellUI overlay host glue + capture lease handshake
@@ -1286,21 +1286,21 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
     and logs if any missing), mono_thread_attach(mono_get_root_domain()); PUI/AppSystem assemblies opened from
     /system_ex/common_ex/lib/ first then bare names.
   * Pad read: libScePad scePadGetHandle (foreground user IDs) + scePadReadState.
-  * Capture lease: overlay writes /data/ttc/overlay_capture.txt, waits up to 250 ms for
-    /data/ttc/overlay_capture_ack.txt (fail closed); release removes both.
+  * Capture lease: overlay writes /data/ttpc/overlay_capture.txt, waits up to 250 ms for
+    /data/ttpc/overlay_capture_ack.txt (fail closed); release removes both.
 - Plugin v0.60 (staged, not relaunched; running console stays on v0.59): polls the request file every 30
   UpdateCamera calls, neutralises the game pad while it exists (hook_pad_readstate/hook_pad_read +
   copy_pad_to_cur zero/neutral), creates the ack, logs "overlay capture: ON/OFF", removes ack on release.
 - Overlay build fix: v0.43 libc++ SDK lacks kernel_dynlib_handle/dlsym; Makefile now links the pinned SDK's
   crt1.o (--allow-multiple-definition; our _start stays entry) + stub main for its unused CRT start.
-  Built shellui_overlay/bin/ttc_overlay_payload.elf: 689688 bytes, entry _start 0x1260, ttcov_host_* and
+  Built shellui_overlay/bin/ttpc_overlay_payload.elf: 689688 bytes, entry _start 0x1260, ttpcov_host_* and
   kernel_dynlib_handle/dlsym symbols present. host model test PASSED (rows=25 presets=2).
 - Still not injected on console: requires a 14.42-capable ShellUI injector host (nexHEN/OnionHEN overlay loader);
   console test plan in docs/SHELLUI_OVERLAY_SPEC.md §8 remains user-assisted.
 - Lease timing fix: plugin polls the request every 8 UpdateCamera calls (~133 ms); overlay waits up to 1000 ms for the
   ack (250 ms was shorter than the old 0.5 s plugin poll and would have failed closed). After release the plugin
   masks still-held buttons/sticks until the pad returns to neutral (spec 3.1). Plugin rebuilt (187136 bytes) and
-  uploaded to /data/nexHEN/plugins/ttcp.elf (still not relaunched; console runs v0.59 PID 8321, crash.log 0).
+  uploaded to /data/nexHEN/plugins/ttpc.elf (still not relaunched; console runs v0.59 PID 8321, crash.log 0).
 
 ## 2026-12-28 ~23:40: v0.61 native InputControllerActive (partial ScriptExtender client-state bridge)
 
@@ -1316,7 +1316,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 - PS5 eboot does contain ECS component type strings/type-name literals (ecl::GameCameraBehavior, eoc::ftb::IsInFtbComponent,
   eoc::TurnBasedComponent) and static component type-index words used by WorldView getters (e.g. 0x3137e1a.. calls
   0x6c05450 with [r14+0x2e8]); locating the EntityWorld singleton + component type id is the next static RE step.
-- Built dist/ttcp.elf v0.61 (187136 bytes), uploaded to /data/nexHEN/plugins/ttcp.elf for the next natural launch.
+- Built dist/ttpc.elf v0.61 (187136 bytes), uploaded to /data/nexHEN/plugins/ttpc.elf for the next natural launch.
   Console still runs v0.59 PID 8321 (not relaunched); crash.log 0 bytes; host tests unaffected.
 
 ## 2026-12-28 ~23:05: Stage 1 targeted script bridge complete (v0.62 native SelectMode / InputControllerActive / EnemyTurnActive)
@@ -1334,7 +1334,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * SelectMode = GameCameraBehavior+0x14C (cam+0x14C)
   * EnemyTurnActive = (GameCameraBehavior.Target (+0x08) != 0)  [BootstrapClient.lua: behavior.Target and true or false]
   Status line gains `csel=` (SelectMode), `cwas=` (WasInSelectMode), `etgt=` (Target present), plus `liac=`.
-- Built dist/ttcp.elf v0.62 (187240 bytes), uploaded to /data/nexHEN/plugins/ttcp.elf for next natural launch;
+- Built dist/ttpc.elf v0.62 (187240 bytes), uploaded to /data/nexHEN/plugins/ttpc.elf for next natural launch;
   console untouched on v0.59 PID 8321; crash.log 0 bytes.
 - Lua helper remaining (later stages): GameCameraBehavior recenter/focus writes (Targets array, TargetDestination/
   TargetCurrent = Trigger transform + 0.75 m; combat action-phase windows) and auto FTB/wildshape/planar detection
@@ -1355,7 +1355,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * Focus tracking: while focus enabled or SelectMode, Targets[1] = Target (cam+0x08) or Trigger (cam+0x00) when
     Array<EntityHandle> at cam+0x130 (ptr/cap@0x138/count@0x13C) is empty; only writes when capacity > 0.
   * Config key script_bridge=1 default (0 disables); logs recenter window starts/ends and trigger lookup failures.
-- Built dist/ttcp.elf v0.63 (187240 bytes) and uploaded to /data/nexHEN/plugins/ttcp.elf for next launch; console
+- Built dist/ttpc.elf v0.63 (187240 bytes) and uploaded to /data/nexHEN/plugins/ttpc.elf for next launch; console
   still runs v0.59 PID 8321 untouched; crash.log 0 bytes. Live verification (liac/csel/cwas/etgt + recenter/
   focus logs) still needs a relaunch when the console is free (requires user coordination).
 
@@ -1363,7 +1363,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 
 - Relaunched/injected several builds while testing (final: v0.68 PID 9029, crash.log 0 bytes, RP session 152 stopped,
   controller handed back; game left running in loaded save).
-- v0.63 R3 menu live test: hold R3 0.9 s -> kernel toast "TTCP menu 1/18 D-pad: select/adjust, Circle: close" with all
+- v0.63 R3 menu live test: hold R3 0.9 s -> kernel toast "TTPC menu 1/18 D-pad: select/adjust, Circle: close" with all
   18 rows visible; D-pad down selected row 2 (Close zoom); right changed 2.50 -> 2.55 (menu.txt/log/config saved);
   left restored 2.50; Circle closed ("menu: settings saved to config.txt", menu.txt active=0). Frames:
   screenshots/rp/v63_menu_open.jpeg, v63_menu_adj.jpeg, v63_menu_closed.jpeg.
@@ -1378,35 +1378,35 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   "recenter (select exit) trigger=(41.77,17.01,-421.40) -> target=(41.77,17.76,-421.40)"; recenter writes
   TargetDestination/TargetCurrent and PlayerInControl=0 during the 500 ms window, no crash, 60 fps. v0.68 removed the
   per-frame debug log spam (0 trigger-pos spam lines).
-- Capture lease live (plugin side): creating /data/ttc/overlay_capture.txt via FTP logs "overlay capture: ON", ack file
+- Capture lease live (plugin side): creating /data/ttpc/overlay_capture.txt via FTP logs "overlay capture: ON", ack file
   exists (FTP 226); deleting request logs "overlay capture: OFF" and ack is gone (FTP 550). Actual ShellUI PUI overlay
   payload injection remains untested (needs a ShellUI host injector; overlay.log still 0 bytes).
 
 ## 2026-12-28 ~23:35: ShellUI PUI overlay finally starts in SceShellUI (first live boot)
 
-- Built `host_loader/bin/ttc_overlay_host.elf` (ps5-new-overlay / John Tornblom loader sources, GPL-3.0, embedding
-  `shellui_overlay/bin/ttc_overlay_payload.elf`) and sent it to port 9021. Loader found SceShellUI PID 58, mapped
+- Built `host_loader/bin/ttpc_overlay_host.elf` (ps5-new-overlay / John Tornblom loader sources, GPL-3.0, embedding
+  `shellui_overlay/bin/ttpc_overlay_payload.elf`) and sent it to port 9021. Loader found SceShellUI PID 58, mapped
   the 689776-byte payload, started the thread ("Overlay successfully injected into SceShellUI"), ShellUI stayed alive.
 - Debug with minimal payloads: injected ShellUI thread can write `/user/data/...` (same files as `/data/...` for the
   game/FTP) and `/system_tmp/...`, but libc open on literal `/data/...` fails from that sandbox context -> overlay
-  paths switched to `/user/data/ttc/...` for ConfigPaths, overlay.log, host_glue logs and capture-lease files.
+  paths switched to `/user/data/ttpc/...` for ConfigPaths, overlay.log, host_glue logs and capture-lease files.
 - Second finding: `kernel_dynlib_handle` from the injected ShellUI thread fails to find libmonosgen-2.0.sprx. Host loader
   now passes its PayloadBootstrapArgs (pre-resolved Mono symbols + libScePad handle 0x72) to `_start(arg)`; payload
-  `ttcov_set_bootstrap()` stores it; host_glue resolves all MonoApi entries + scePadReadState/scePadGetHandle via the
+  `ttpcov_set_bootstrap()` stores it; host_glue resolves all MonoApi entries + scePadReadState/scePadGetHandle via the
   bootstrap sceKernelDlsym pointer. Live log:
-    ttc_overlay: payload start
+    ttpc_overlay: payload start
     host_glue: Mono resolved from bootstrap (handle=157 domain=881594000)
-    ttc_overlay: model rows=2 presets=8
-    ready marker /system_tmp/ttc_overlay_ready exists (FTP 226)
-  (rows=2 = minimal fallback because /data/ttc/overlay/rows.json was not installed yet; uploaded rows.json to
-  /data/ttc/overlay/rows.json.)
+    ttpc_overlay: model rows=2 presets=8
+    ready marker /system_tmp/ttpc_overlay_ready exists (FTP 226)
+  (rows=2 = minimal fallback because /data/ttpc/overlay/rows.json was not installed yet; uploaded rows.json to
+  /data/ttpc/overlay/rows.json.)
 - Testing overlay open via RP L3+R3 hold was started in a background shell; results pending.
 
 ## 2026-12-28 ~23:55: ShellUI PUI overlay LIVE AND WORKING (first successful end-to-end test)
 
-- Host loader (ps5-new-overlay injector, GPL-3.0) injects `shellui_overlay/bin/ttc_overlay_payload.elf` into SceShellUI PID 9287
+- Host loader (ps5-new-overlay injector, GPL-3.0) injects `shellui_overlay/bin/ttpc_overlay_payload.elf` into SceShellUI PID 9287
   using bootstrap args (pre-resolved Mono + libScePad). Fixes found live:
-  * ShellUI sandbox writes go to `/user/data/ttc/...` (same files as `/data/ttc/...` in game/FTP); all overlay paths updated.
+  * ShellUI sandbox writes go to `/user/data/ttpc/...` (same files as `/data/ttpc/...` in game/FTP); all overlay paths updated.
   * mono symbols must come from bootstrap, not kernel_dynlib_handle from injected thread.
   * `Sce.PlayStation.Core.Runtime.Diagnostics.CheckRunningOnMainThread` must be patched to `ret` (ps5-new-overlay
     parity) or calling PUI from the injected thread crashes ShellUI (system error CE-108262-9).
@@ -1414,18 +1414,18 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * Labels need transparent Panel cell containers for MarginLeft/Top positioning; direct root labels rendered at top-left.
   * libScePad in ShellUI: pre-resolved scePad* pointers from loader + scePadOpen fallback (getHandle/readState now
     return handle 59311106; pad polling works).
-  * L3+R3 collided with BG3 photo mode: plugin v0.69 `g_overlay_guard` (when /system_tmp/ttc_overlay_ready exists)
+  * L3+R3 collided with BG3 photo mode: plugin v0.69 `g_overlay_guard` (when /system_tmp/ttpc_overlay_ready exists)
     swallows L3+R3 in game GOT pad reads and in copy_pad_to_cur so the combo belongs to the overlay; photo mode stays
     untouched when overlay is not running.
 - Live end-to-end evidence (game v0.69 PID 9412, ShellUI PID 9287 alive, crash.log 0 bytes, RP session 164 stopped):
   * overlay log: "payload start" -> "Mono resolved from bootstrap" -> "CheckRunningOnMainThread patched to ret" ->
     "PUI init ok" -> "model rows=25 presets=8" -> "widgets attached" -> "Game scene attached" -> "pad handle=59311106".
-  * L3+R3 hold 900 ms -> "host_glue: capture lease acquired (plugin ack)" / "ttc_overlay: open (capture acquired)";
+  * L3+R3 hold 900 ms -> "host_glue: capture lease acquired (plugin ack)" / "ttpc_overlay: open (capture acquired)";
     plugin "overlay capture: ON"; RP frame pui_open6.jpeg shows bottom-centre strip "Close Zoom 2.00" with arrows and
     blue slider on the Game scene over BG3. No ShellUI crash, 60 fps, game unaffected.
   * D-pad right -> value 2.05; settings.json ZoomToggleCloseValue updated atomically; plugin reloaded
     ("settings reloaded ... close_zoom=2.05 ..."). Frame pui_adjust.jpeg shows 2.05.
-  * D-pad down -> next row "Close FOV 40" (pui_nextrow.jpeg). Circle -> "ttc_overlay: close (circle)", capture lease
+  * D-pad down -> next row "Close FOV 40" (pui_nextrow.jpeg). Circle -> "ttpc_overlay: close (circle)", capture lease
     released (plugin "overlay capture: OFF", request/ack deleted), strip hidden (pui_closed.jpeg).
   * settings.json restored CloseValue 2.00 after test; RP stopped; game running v0.69 PID 9412, overlay thread attached.
 - Known minor: debug pui/render logs are verbose; overlay hint pill positioning now uses cell layout too (verify on next open).
@@ -1437,10 +1437,10 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
     label MarginLeft=0, MarginTop centred, Width; no label Height).
   * libScePad: loader pre-resolves scePadReadState/scePadGetHandle/scePadInit/scePadOpen; host_glue opens a pad if
     getHandle fails. In ShellUI session getHandle now returns handle 59311106; pad polling works.
-  * Plugin v0.69 `g_overlay_guard`: when /system_tmp/ttc_overlay_ready exists, game pad reads + copy_pad_to_cur
+  * Plugin v0.69 `g_overlay_guard`: when /system_tmp/ttpc_overlay_ready exists, game pad reads + copy_pad_to_cur
     swallow L3+R3 so BG3 photo mode does not open; overlay owns the chord. Without overlay marker, photo mode intact.
-  * Multiple injected overlay threads conflict on capture lease -> always write /system_tmp/ttc_overlay_unload and wait
-    for "ttc_overlay: exit" before re-injecting.
+  * Multiple injected overlay threads conflict on capture lease -> always write /system_tmp/ttpc_overlay_unload and wait
+    for "ttpc_overlay: exit" before re-injecting.
 - Final live verification (game v0.69 PID 9412, SceShellUI PID 9287 alive, crash.log 0 bytes, RP session 164 stopped):
   * Single overlay thread logs payload start -> Mono bootstrap -> main-thread patch -> PUI init ok -> model rows=25
     presets=8 -> widgets attached -> Game scene attached -> pad handle=59311106.
@@ -1449,7 +1449,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
     "Close Zoom 2.00" with arrows and blue slider + white labels over BG3 scene.
   * D-pad right: value 2.00 -> 2.05; settings.json ZoomToggleCloseValue 2.05; plugin "settings reloaded ...
     close_zoom=2.05 ...". Frame pui_adjust.jpeg shows 2.05; D-pad down -> "Close FOV 40" (pui_nextrow.jpeg).
-  * Circle: "ttc_overlay: close (circle)", plugin `overlay capture: OFF`, request/ack files gone, strip hidden
+  * Circle: "ttpc_overlay: close (circle)", plugin `overlay capture: OFF`, request/ack files gone, strip hidden
     (pui_closed.jpeg). ShellUI/game remain alive, 60 fps.
   * Restored settings.json ZoomToggleCloseValue to 2.00 after test (plugin reloaded close_zoom=2.00).
 - Minor known: pui/render debug logs are verbose; hint pill layout now cell-based (verify on next open). Host loader
@@ -1468,7 +1468,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
 - overlay_model: Page Basic/Advanced with per-page selection, visual() returns all visible MenuEntry rows + page title,
   footer hints, selected desc (or toast). Cross opens Advanced / toggles / cycles Preset; value rows toast "Use Left /
   Right to adjust"; Circle goes Back on Advanced, closes on Basic. Up/Down wraps, Left/Right adjusts.
-- pui_overlay rewrite: right-side menu panel (760px), header "TTCP | Basic settings"/"TTCP | Advanced settings", row pool
+- pui_overlay rewrite: right-side menu panel (760px), header "TTPC | Basic settings"/"TTPC | Advanced settings", row pool
   with name/value columns, blue selection highlight bar, description line for selected row, footer control hints; hint
   pill L3+R3 bottom-center when idle. All rows in a page visible at once (Basic 9 entries, Advanced 18 entries).
 - Host tests updated: overlay_model host tests PASSED (rows=25) incl Basic/Advanced entry counts, enter/back, preset
@@ -1517,7 +1517,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
     Witcher 3), marks the active preset ACTIVE, applies on Cross, cancels on Circle; Left/Right still quick-cycles.
 - Added Square-hold camera status popup in the ShellUI payload (read-only, no capture lease, works while menu is closed):
   * Square held >= 250 ms (same threshold as plugin toggle) -> wait 140 ms for plugin camera_state.txt write -> read
-    `/user/data/ttc/camera_state.txt` (+ camera_state.json fallback) and `settings.json` -> show bottom-centre popup 2.8 s
+    `/user/data/ttpc/camera_state.txt` (+ camera_state.json fallback) and `settings.json` -> show bottom-centre popup 2.8 s
     (fade in 160 ms / out 350 ms) above the hint pill.
   * Close view ON: title `CLOSE VIEW: ON`, line `Zoom 2.65  FOV 40.0  Horiz 0.72`, running line
     `Running: Zoom +3.00  FOV +3.0` (or `no zoom / FOV change`). Far view: `CLOSE VIEW: OFF (FAR VIEW)`, `Far Zoom 10.00
@@ -1560,7 +1560,7 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   * Also statically identified `eoc::status::ContainerComponent` word global `0x89d12f8` (wrapper `0x1215da0` -> descriptor
     `0x1215dd0`, type name string `0x82661be`; HashMap keys/values arrays at +0x20/+0x30 per bg3se BaseMap layout) for a
     future status-ID scan (wildshape per-form pushes / unstable bounds). FixedString string resolution still needed.
-- Plugin v0.71 (`dist/ttcp.elf`, 204184 bytes; staged at `/data/nexHEN/plugins/ttcp.elf`):
+- Plugin v0.71 (`dist/ttpc.elf`, 204184 bytes; staged at `/data/nexHEN/plugins/ttpc.elf`):
   * config `auto_forms=1` default; globals `g_live_beast/g_live_elemental`; status tail `bst=%d elm=%d`.
   * `update_live_forms(cam, cam_ok)` reads RaceComponent on controlled character (cam+0 Trigger handle), compares GUIDs,
     logs `autoForm probe: trig=... race_type=... comp=... guid=...:... beast=... elem=...` (first 4) and transitions
@@ -1578,14 +1578,14 @@ L3+R2 still zooms (dz 10.00 -> 7.27). Confirms `ttc::ShouldCancelNativeTriggerZo
   Lookup logic matched the native layout (hcount/packed resolved); the controlled client entity's storage has no type
   word 135 in its type map and `racebit=0`: `eoc::RaceComponent` is not present in the client player entity (the
   AddedTag Race query lives in the server ECS). RaceComponent approach retired for client camera auto-detection.
-- Captured user's two wildshape recordings (PS5 video dirs 2a6/272/10d) + ttcp.log transition timeline:
+- Captured user's two wildshape recordings (PS5 video dirs 2a6/272/10d) + ttpc.log transition timeline:
   * First wildshape (#34120): `new camera object ... while close-view ON -> zoom 2.50` then
     `close-view framing SUSPENDED (cursor/selector mode, flags=0x67303408)`; status dz jumps 2.50 -> 10.00,
     defE (40,.50,.69) -> (55,0,.80), pitch 7.89 -> 21..24; rawH 1.64 -> 2.11 at #34300 with `RESUMED`, dz 2.50.
   * Second wildshape (#35000): same suspend dz=10.00 during transition; #35240 rawH 4.10, RESUMED dz=2.50.
   * Root cause: `cursor_selector_mode` included `cpos_zero_n >= 4` (cam+0xC4/C8/CC zero). Wildshape transitions zero
     those fields for ~3 s while g_selector_active=0, falsely classifying as L3 cursor mode and forcing far_zoom(10).
-- v0.73 built (205368 bytes, staged `/data/nexHEN/plugins/ttcp.elf`):
+- v0.73 built (205368 bytes, staged `/data/nexHEN/plugins/ttpc.elf`):
   * Cursor false-positive fix: `cpos_cursor = cpos_zero_n >= 4 && g_selector_active`; cursor mode now requires
     g_native_selector || g_l3_selector_active || cpos_cursor. Pure cpos==0 no longer suspends close framing, so
     wildshape keeps close zoom locked at close_zoom + beast/planar push.
@@ -1749,7 +1749,7 @@ Root cause found from high-rate v0.81 log (log_period=1) during the spider turn 
   camera snaps/settles -> exactly the reported "vibrates while focused after spider attacks, fine once you move".
 - Upstream parity: `playerId = currentPlayer ? GetOrAssignPlayerSlot(...) : 0`; enemy/action cameras (currentPlayer
   null / different Trigger) use a dummy state and the player's close-view state is untouched.
-- v0.82 changes (`dist/ttcp.elf` 206152 bytes, staged `/data/nexHEN/plugins/ttcp.elf`):
+- v0.82 changes (`dist/ttpc.elf` 206152 bytes, staged `/data/nexHEN/plugins/ttpc.elf`):
   * slot stores controlled character EntityHandle (`SlotState.player_handle` set by `get_current_character`).
   * pre_update: if camera `Trigger` is a valid handle different from the player's handle -> `g_cur = &g_dummy_slot`
     (bypass all player writes) and log `foreign camera ... -> player mod bypassed` (rate-limited 300 calls).
@@ -1767,7 +1767,7 @@ Root cause found from high-rate v0.81 log (log_period=1) during the spider turn 
   `foreign camera 0x224e22040 (trigger=0x180000100000de7 player=0x180000100000dd4) -> player mod bypassed`
   i.e. the controlled character handle changes on switch (dd4 -> de7), the cached `player_handle` was stale, the
   player's own camera was misclassified as an enemy camera and pre_update returned early (pitch unlock lost).
-- v0.83 (`dist/ttcp.elf` 206256 bytes, staged): `get_current_character` records the current ctx player's character
+- v0.83 (`dist/ttpc.elf` 206256 bytes, staged): `get_current_character` records the current ctx player's character
   handle in global `g_last_char_handle`; pre_update re-resolves the controlled character every frame before the
   foreign-camera check and updates the slot's `player_handle` (logs `character switch: controlled handle A -> B`,
   sets `anchor_reset_pending`). Enemy cameras still resolve to a different Trigger -> bypassed as in v0.82.
@@ -1802,7 +1802,7 @@ skipped for the foreign intro camera (v0.83), two global side effects still affe
 2. `hook_pitch` did slot matching via `slot_for_cam(cam)`; the intro camera reused the player camera object
    0x24d968940 whose stale pointer was still in g_slots[0].cam, so pitch_control's transition targets (8/40, speed 6)
    were applied to the cinematic camera -> awkward top-down tilt.
-v0.84 changes (dist/ttcp.elf 206256 bytes, staged):
+v0.84 changes (dist/ttpc.elf 206256 bytes, staged):
 - pre_update: while `g_foreign_cam_active`, `restore_baselines(singleton)` every frame (vanilla defs for the whole
   bypassed interval); on resume close-view defs are re-applied by the normal path + anchor_reset_pending.
 - hook_pitch: early `if (g_cur == &g_dummy_slot) return vanilla;` before slot_for_cam.
@@ -1820,7 +1820,7 @@ v0.84 live review (video 2: /user/av_contents/video/.../255/20261229_082851_0001
   Cause: native UpdateCamera transiently writes desiredZoom=15.0 at the combat flip (zoom sanity fallback logged
   desiredZoom 15 / currentZoom 1e38); our mid-UpdateCamera after-zoom ease used that raw desiredZoom -> eased
   currentZoomA/B jumped to 3.36 and eased back to 2.9 over ~0.4 s.
-  Fix: in ttcp_after_zoom_update, when view applied && zoom_lock && no cast blend, use the plugin's own locked zoom
+  Fix: in ttpc_after_zoom_update, when view applied && zoom_lock && no cast blend, use the plugin's own locked zoom
   target (selector/close formula, same as post zoom_lock) instead of raw native desiredZoom.
 - (2)(3)(4) spider close-up blocked by another spider, wide environment sweep, spider-to-spider jumps: native
   intro camera (bypassed, vanilla defs restored) - game cinematic, not plugin driven.
@@ -1830,11 +1830,11 @@ v0.84 live review (video 2: /user/av_contents/video/.../255/20261229_082851_0001
   block, and seeds g_pitch from the intro camera's last pitch so pitch continues smoothly toward the combat targets
   instead of snapping. Logs "resume glide START/END". Only active in anchor/selector mode (combat); exploration
   resume unchanged.
-- dist/ttcp.elf 206496 bytes, md5 staged. Needs relaunch to load.
+- dist/ttpc.elf 206496 bytes, md5 staged. Needs relaunch to load.
 
 ## 2026-12-29 ~08:50: housekeeping while user tests v0.85 (offline work, no RP/gameplay)
 
-- v0.85 live on PID 688 (relaunched, injected `/data/nexHEN/plugins/ttcp.elf` md5 207ed048...); config log_period=20;
+- v0.85 live on PID 688 (relaunched, injected `/data/nexHEN/plugins/ttpc.elf` md5 207ed048...); config log_period=20;
   no RP session started by us. User playing the combat entry test.
 - Attribution/docs:
   * Added `THIRD_PARTY_NOTICES.md` (upstream True Third-Person Camera / Relysia GPL-3.0, Native Camera Tweaks /
@@ -1870,7 +1870,7 @@ v0.84 live review (video 2: /user/av_contents/video/.../255/20261229_082851_0001
 - Resume-glide guard: v0.85 glided from the foreign camera's last root to the player's root unconditionally; v0.86
   skips the glide (snaps) when the distance exceeds 18 m (different area/cinematic) and logs `resume glide SKIP`;
   normal start log now includes `to=(...) dist=..m`.
-- dist/ttcp.elf 206560 bytes md5 5f64a19d..., staged at /data/nexHEN/plugins/ttcp.elf. Running game PID 688 still has
+- dist/ttpc.elf 206560 bytes md5 5f64a19d..., staged at /data/nexHEN/plugins/ttpc.elf. Running game PID 688 still has
   v0.85 in memory (v0.86 loads on the next relaunch).
 - Added `docs/VERIFY_CHECKLIST.md`: exact log lines to check for each remaining live verification (combat entry
   zoom/resume glide, FTB 1->0 debounce, myrmidon elemental flag, other wildshape forms, planar ally, unstable bounds,
@@ -1894,11 +1894,11 @@ v0.84 live review (video 2: /user/av_contents/video/.../255/20261229_082851_0001
   (call 0x1218ab0 character resolver at 0x38b6872, virtual [rax+0xd8] transform, call 0x362d610, position combined
   into xmm2 -> rsp+0xd0/0xc0), not from a floor query. The native floor/collision clamp is not a separate call in this
   path; locating an equivalent floor query remains open (needs deeper RE of the native camera collision path).
-- dist/ttcp.elf 206880 bytes md5 (staged). Running game PID 688 still has v0.85 in memory.
+- dist/ttpc.elf 206880 bytes md5 (staged). Running game PID 688 still has v0.85 in memory.
 
 ## 2026-12-29 ~09:50: v0.88 - v0.87 live test, combat-intro hold + rot-blended resume glide, planar probe fix
 
-v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 s; log /tmp/ttcp_v87.log):
+v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 s; log /tmp/ttpc_v87.log):
 - v0.86 zoom fix verified: at the combat flip `#3380 dz=2.50 zA=2.50 -> #3400 dz=2.90 zA=2.86 -> #3420 zA=2.90`
   (no 3.36 overshoot), pitch 27.8 -> 8.0.
 - `resume glide START: from=(296.75,37.52,-8.25) to=(295.25,37.48,-6.40) dist=2.4m pitch=52.42` ... END root=(295.76,37.38,-6.51)
@@ -1916,7 +1916,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
     While a foreign camera is active inside the window and the cached player pose is valid, the plugin no longer
     bypasses: in post_update `hold_foreign_camera()` writes the cached player root (root/desired/unkA/unkB), combat
     zoom (selector_close_value, or close_zoom), close-view camera definitions and eases the pitch target; at the
-    mid-UpdateCamera cave `ttcp_after_zoom_update` writes the camera direction vector cam+0x70..0x78 = f(cached player
+    mid-UpdateCamera cave `ttpc_after_zoom_update` writes the camera direction vector cam+0x70..0x78 = f(cached player
     yaw, held pitch) before the native position (unkRootB + rot*zoomA) is computed. Result: the modded camera stays on
     the character through the whole intro (no enemy-camera cuts / sweeps), and when the player camera returns the
     pose is already there -> `player camera ... resumed after intro hold -> anchor reset pending` (no glide).
@@ -1925,7 +1925,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
     direction to the player's native rot in the cave (normalized lerp with the smoothstep glide T) and seeds
     floor_clip_eased_zoom from the foreign zoom so the camera position/orientation stay continuous.
   * Planar probe multi-offset (above).
-- dist/ttcp.elf 207488 bytes md5 aa262b6e..., staged. Running game still has v0.87 (PID 771); relaunch needed.
+- dist/ttpc.elf 207488 bytes md5 aa262b6e..., staged. Running game still has v0.87 (PID 771); relaunch needed.
 
 ## 2026-12-29 ~09:59: v0.89 live test - combat-intro hold had no visible effect; v0.90 diagnostics + cave full writes
 
@@ -1935,7 +1935,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
   fix still clean, but the video still shows the native "Commence Battle!" intro shots (spider close-ups/wide sweeps)
   -> the v0.88 hold writes (rot at cave; root/zoom/defs in post_update) did not change the rendered intro camera.
   Also with hold active the resume branch skipped the glide -> hard cut returned.
-- v0.90 (`dist/ttcp.elf` 223992 bytes, staged): write ALL held fields (root/desired/unkA/unkB, rot 0x70..0x78, zoom
+- v0.90 (`dist/ttpc.elf` 223992 bytes, staged): write ALL held fields (root/desired/unkA/unkB, rot 0x70..0x78, zoom
   0x54/0x58/0x5C/0x160, pitch 0x164, pans) at the mid-UpdateCamera cave (before the native position computation)
   in addition to post_update; added bounded diagnostics `hold pre #n: cam=... root/rot/dz/zA/pitch` (fields at the
   start of the foreign frame) and `hold post #n: native root/... -> hold root/...` (native values after UpdateCamera
@@ -1953,7 +1953,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
 - Also found: the v0.88 player-pose cache ran in post_update on the transition frame after the director had already
   rewritten Trigger/root on the player camera object -> cached the intro root as the player root (hold root printed
   as (298.57,32.00,2.03) instead of player (295.37,37.46,-6.53)). v0.91 only caches when Trigger == player_handle.
-- v0.91 (`dist/ttcp.elf` 223992 bytes, staged; md5 6a1ad77f...): `combat_intro_hold` default 0 (Stock intro), console
+- v0.91 (`dist/ttpc.elf` 223992 bytes, staged; md5 6a1ad77f...): `combat_intro_hold` default 0 (Stock intro), console
   config set to 0, overlay rows default false + labelled experimental (host test updated: 31 rows, passes). With
   hold off the v0.88 continuous glide path is active for the first time: on return from the intro camera the orbit
   root glides from the intro camera's last root to the player root, the camera direction vector (0x70..0x78) blends
@@ -1977,7 +1977,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
     to the next spider. v0.92 skips the glide when the input controller is inactive (enemy turn) and we are outside
     the 12 s combat-intro window (`resume glide SKIP (enemy turn, input controller inactive)`); intro hand-off and
     returns to the player's own turn (input active) still glide.
-- dist/ttcp.elf 223992 bytes md5 82c52956..., staged. Needs relaunch.
+- dist/ttpc.elf 223992 bytes md5 82c52956..., staged. Needs relaunch.
 
 ## 2026-12-29 ~10:40: v0.92 live verified (pitch preserved, stock intro + glide, enemy turns stock)
 
@@ -1996,7 +1996,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
 
 ## 2026-12-29 ~10:45: v0.93 - custom preset import in R3 menu + wider template probe; custom preset loading verified live
 
-- Custom presets: reload_all already loads `/data/ttc/presets/<name>.json` for any active_preset.txt name (verified live on
+- Custom presets: reload_all already loads `/data/ttpc/presets/<name>.json` for any active_preset.txt name (verified live on
   PID 1455/v0.92: uploaded custom_test.json (copy of relysia_default with CloseValue 2.55) + active_preset=custom_test
   -> `settings reloaded (preset custom_test): ... close_zoom=2.55 ...`; restored -> `settings reloaded (preset
   relysia_default): ... close_zoom=2.50 ...`; test files deleted). The ShellUI overlay and web UI already list every
@@ -2004,7 +2004,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
   `preset_list_refresh()` appends manifest names to the built-in list (max 40), logs `preset list: N entries (M custom)`.
 - v0.93 also widens the client template probe (planar ally) from offsets 0x40..0x88 to 0x20..0xF0 (max 12 logged
   candidates, PublicSplitScreen-only candidates filtered out) to locate the PS5 ecl::Character.Template pointer.
-- dist/ttcp.elf 224216 bytes md5 02173be7..., staged. config pad_verbose=1 set for real-controller pad-index capture.
+- dist/ttpc.elf 224216 bytes md5 02173be7..., staged. config pad_verbose=1 set for real-controller pad-index capture.
 - Pending live verifications (need user at console): relaunch for v0.93 (probe lines), FTB 1->0 on leaving TB combat,
   action-window recenter, real pad index, wildshape forms (Lv10 druid), unstable bounds, planar ally.
 
@@ -2021,7 +2021,7 @@ v0.87 live test (PID 771, video /265/../286/20261229_094341_00451393.webm, 14.8 
 - Content-gated verifications closed as "code complete, cannot be live-verified with available saves": all-15
   wildshape forms / myrmidon elemental flag (Lv10+ druid), planar ally, unstable bounds (COL_RESONANCESTONE_BUFF).
   Documented in docs/FUTURE_CONSIDERATIONS.md.
-- v0.95 (`dist/ttcp.elf` 224216 bytes md5 8dbe4255..., staged): pad-index log no longer gated by pad_verbose (so the
+- v0.95 (`dist/ttpc.elf` 224216 bytes md5 8dbe4255..., staged): pad-index log no longer gated by pad_verbose (so the
   per-frame `pad:` verbose log can stay off; pad_verbose reset to 0 in config), planar-probe candidate logging removed
   (only logs on an actual PlanarAlly match). Needs relaunch to load.
 
@@ -2073,13 +2073,13 @@ Full round played on v0.94 (PID 1620, log run 6869 lines) - live evidence captur
   * `shellui_overlay/rows.json`: new Global tab section "Camera & Input" with 7 rows (38 rows total):
     position_lock(PositionLock, default true), zoom_lock(ZoomLock, true), pitch_unlock(PitchUnlock, true),
     trigger_pitch(TriggerPitch, false), pitch_center(PitchCenterDeg 8), pitch_far(PitchFarDeg 40), fps_panel(FpsPanel, true).
-    Uploaded to /data/ttc/overlay/rows.json (38 rows on console); overlay loads rows at start.
-  * `apply_mcm_json` in ps5/ttcp/main.cpp now reads PositionLock, ZoomLock, PitchCenterDeg, PitchFarDeg, TriggerPitch,
+    Uploaded to /data/ttpc/overlay/rows.json (38 rows on console); overlay loads rows at start.
+  * `apply_mcm_json` in ps5/ttpc/main.cpp now reads PositionLock, ZoomLock, PitchCenterDeg, PitchFarDeg, TriggerPitch,
     FpsPanel (PitchUnlock already read) from settings.json / presets.
   * overlay model host test updated + extended: rows=38, Global entries 22 (4 sections), Camera & Input labels/values,
     FpsPanel toggle writes settings.json, PositionLock/ZoomLock/PitchCenter/PitchFar/TriggerPitch/PitchUnlock display ->
     `overlay_model host tests PASSED (rows=38, 4 tabs + preset picker)`.
-  * dist/ttcp.elf v0.97 md5 b8f76c12..., staged. Toast on load now says "hold L3+R3 0.6s for menu".
+  * dist/ttpc.elf v0.97 md5 b8f76c12..., staged. Toast on load now says "hold L3+R3 0.6s for menu".
 - README updated: ShellUI overlay = primary in-game mod menu; R3 menu = fallback only. Needs relaunch (plugin) and
   overlay host re-inject (overlay payload reads rows.json at init) to pick up the new rows.
 
@@ -2091,7 +2091,7 @@ Full round played on v0.94 (PID 1620, log run 6869 lines) - live evidence captur
   object -> [rax+0x90] -> [+0x30]), rcx=TargetCurrent vec3, r8=point along the camera arm, r9d=flag (cam+0x18a),
   xmm0=radius (camdef+0xe0). Inside: reads singleton [0x88b70e0], builds a query and calls vtable +0x78 - a physics
   sweep/overlap between the two points.
-- v0.98 (`dist/ttcp.elf` 224456 bytes md5 48a858e8..., staged) adds a 14-byte entry hook on 0x38c3bd0 (20-byte
+- v0.98 (`dist/ttpc.elf` 224456 bytes md5 48a858e8..., staged) adds a 14-byte entry hook on 0x38c3bd0 (20-byte
   prologue copied to trampoline: push rbp; mov rbp,rsp; push r15/r14/r13/r12/rbx; sub rsp,0xb8) that logs the first
   6 calls (`query probe #n: out= a2= a3= from=(..) to=(..) flag= radius= -> ret= out=(8 floats)`) and forwards.
   Purpose: capture the real context pointers (a2/a3) and confirm the from/to/out semantics at runtime, then call the
@@ -2105,7 +2105,7 @@ Full round played on v0.94 (PID 1620, log run 6869 lines) - live evidence captur
   to=(1.551,1.199,-1.551) rotating (~2.5 m orbit around world origin), a2=stack ptr, a3=0x200a82c40 (heap, world object),
   out=(0,0,0,0,0,0,7f7fffff,0) = no hit. Confirms result layout: out+0x18 = hit fraction, 0x7f7fffff = no hit;
   argument `p_to` is an OFFSET added to `p_from` inside 0x38c3bd0 (sweep = from -> from+to).
-- v0.99 (`dist/ttcp.elf` 224640 bytes, md5 28fb7579..., staged):
+- v0.99 (`dist/ttpc.elf` 224640 bytes, md5 28fb7579..., staged):
   * cache a2/a3 in hook_cam_query (g_query_a2 / g_query_a3).
   * query probe logs only world-space calls (|from| > 10, cap 12) + a3 vtable word + a2 word0.
   * floor_probe_try(): after the native UpdateCamera call in hook_update_camera (every 1.5 s, cap 24) computes
@@ -2139,10 +2139,10 @@ Full round played on v0.94 (PID 1620, log run 6869 lines) - live evidence captur
   `AdjustCameraZoomForPitch`: candidate camera pos = desiredRoot(cam+0x24) + rot(cam+0x70) * desiredZoom;
   floor from native_floor_query at that XZ (sweep from camY+0.5 down 40 m; if no hit - camera below floor - from
   rootY+1.0 down 80 m); old cam+0xC8 ground-pivot heuristic kept only as fallback when the sweep finds no hit.
-  Steps currentZoomA/B down via ttc::FarFloorClipZoom as before; log now
+  Steps currentZoomA/B down via ttpc::FarFloorClipZoom as before; log now
   `far floor clip: zoom X -> Y (floor y=.. src=1|2|0 pivot y=.. camera y=.. root y=.. rot.y=..) slot=N`.
 - cam-query probe logging + periodic floor probe removed (hook_cam_query now just caches a2/a3 and forwards).
-  Build: dist/ttcp.elf 224544 B md5 f747671f0423fef71225870539b7c700, staged. Host tests all PASS.
+  Build: dist/ttpc.elf 224544 B md5 f747671f0423fef71225870539b7c700, staged. Host tests all PASS.
 - Open: live exercise of far-view floor clip with the real query (need relaunch to load v1.00, far view zoom ~10,
   tilt camera up) + close-view dynamic pitch clamp unchanged (upstream only runs AdjustCameraZoomForPitch in far view).
 
@@ -2171,14 +2171,14 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
     zoom above the native collision-limited value; no more ledge override clipping.
   * candidate camera pos = unkRootB (0x48) + rot (0x70) * z (exact native final-position formula); floor via
     native_floor_query (sweep under candidate; if candidate below floor, sweep from rootY+1.0 down 80 m).
-  * loop re-queries the floor after each step (ttc::FloorClipNextZoom(z, rootY, rotY, floorY, off, 0.5, 0.01)):
+  * loop re-queries the floor after each step (ttpc::FloorClipNextZoom(z, rootY, rotY, floorY, off, 0.5, 0.01)):
     direct jump to the largest 0.01-grid zoom clearing the current floor, then re-query at the new position and
     repeat (same result as the 0.01 loop when the floor is unchanged, re-validated at ledges); no floor -> stop.
   * writes ONLY currentZoomA (0x54); currentZoomB (0x58) left native so the zoom spring handles ease in/out.
   * removed pivot fallback (upstream stops when no floor is reported).
   * log: `far floor clip: zoom X -> Y (floor y=.. src=1|2 root y=.. rot.y=.. it=N) slot=N`.
 - core/camera_math.h: added inline FloorClipNextZoom + host test cases; all host tests PASS.
-- dist/ttcp.elf v1.01 224544 B md5 (staged). Needs relaunch to load.
+- dist/ttpc.elf v1.01 224544 B md5 (staged). Needs relaunch to load.
 
 ## 2026-12-29 ~11:40: v1.01 far-view floor clip LIVE VERIFIED + texture-loading investigation (not the mod)
 
@@ -2186,7 +2186,7 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   `src=1` (floor under camera), 2 iterations each, tiny final-grid clips only (e.g. `zoom 4.08 -> 4.07 floor y=40.91
   rot.y=-0.361`, `1.57 -> 1.56 floor y=40.88 rot.y=-0.957`) because native arm collision already stops most of the
   descent; camera stays >= floor+0.1, 60 fps (mean 16.69 ms max 17.17 ms, wrap pre 46 / upd 81 / post 8 us).
-  User: "that's working well". Matches upstream TTCP (CameraZoomHook gates AdjustCameraZoomForPitch to
+  User: "that's working well". Matches upstream TTPC (CameraZoomHook gates AdjustCameraZoomForPitch to
   !IsCloseViewMode && !IsSelectorModeActive; PitchControl.cpp 160-202).
 - Note: in close view, tilting all the way up (pitch -56..-75 in the same session, close_view=1) still puts the
   camera below the floor (camY 40.06-40.64 vs floor 40.88) - upstream behaviour (floor clip is far-view only;
@@ -2198,32 +2198,32 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
     (background thread, ring buffer, ~2-3 KB/s), no asset/texture/pak code touched.
   * installed game content: /data/homebrew/PPSA14002-app (139 files, 165 GB extracted dump mounted through
     ShadowMountPlus nullfs + backport/fakelib); Data/Mods contains only official GustavX/Story (no user mods).
-  * only injected process code is ttcp.elf; nexHEN plugins.ini still lists our old Gate-G0 test plugins
-    ttcp_hello.elf / ttcp_probe.elf (harmless, last ran pid 882; cleanup pending); ShellUI overlay host not attached
+  * only injected process code is ttpc.elf; nexHEN plugins.ini still lists our old Gate-G0 test plugins
+    ttpc_hello.elf / ttpc_probe.elf (harmless, last ran pid 882; cleanup pending); ShellUI overlay host not attached
     this session (overlay.log last write 00:19).
   * Conclusion: slow texture stream-in is the game's own VirtualTexture paks read from the unpacked/nullfs install;
-    A/B test = relaunch without injecting ttcp.
+    A/B test = relaunch without injecting ttpc.
 
 ## 2026-12-29 ~11:45: console cleanup
 
-- /data/nexHEN/plugins/ini: removed the two Gate-G0 test autoload entries (ttcp_hello.elf, ttcp_probe.elf);
-  header + [PPSA14002] section kept. /data/nexHEN/plugins/ now only contains ttcp.elf (v1.01, md5 bc037d20...).
-- Deleted stale test ELFs: ttcp_hello/probe/mhook/hook/hook3..10/padprobe.elf.
-- Deleted obsolete RE/test artifacts from /data/ttc: hello.log, probe*.log, singleton.bin, code_sample.bin, hook.log,
+- /data/nexHEN/plugins/ini: removed the two Gate-G0 test autoload entries (ttpc_hello.elf, ttpc_probe.elf);
+  header + [PPSA14002] section kept. /data/nexHEN/plugins/ now only contains ttpc.elf (v1.01, md5 bc037d20...).
+- Deleted stale test ELFs: ttpc_hello/probe/mhook/hook/hook3..10/padprobe.elf.
+- Deleted obsolete RE/test artifacts from /data/ttpc: hello.log, probe*.log, singleton.bin, code_sample.bin, hook.log,
   hook_mask.txt, padprobe.log, fakesignin.log, fswprobe.log, zzz_payload.txt, min_libc.log (kept plugin_to_load.txt /
   nexload.log used by injection tooling and all current mod files).
 
 ## 2026-12-29 ~11:47: v1.02 - floor clip in close view too (port-side improvement beyond upstream)
 
-- User chose to have the close camera never sink below the floor (upstream TTCP only runs AdjustCameraZoomForPitch
+- User chose to have the close camera never sink below the floor (upstream TTPC only runs AdjustCameraZoomForPitch
   when !IsCloseViewMode && !IsSelectorModeActive, so close view clips at pitch < ~-40 deg).
 - Refactor: shared floor_clip_zoom_at(cam, z0, res) (start from z0, iterative floor query at unkRootB + rot*zoom,
   only steps down, re-queries after each step, reports z/floor_y/src/iters/clipped); far_floor_clip_update uses it.
-- Close/selector branch in ttcp_after_zoom_update: computes the clip on the eased close zoom (g_cur->floor_clip_eased_zoom)
+- Close/selector branch in ttpc_after_zoom_update: computes the clip on the eased close zoom (g_cur->floor_clip_eased_zoom)
   and writes the clipped value to currentZoomA/B (0x54/0x58); the eased target state is untouched so the camera
   eases back out to the normal close zoom when clear. Logs `close floor clip: zoom X -> Y (floor y=.. src=.. it=..)`
   rate-limited (30 calls / 0.2 m). Needs live verification + frame-cost check (one extra sweep per close-view frame).
-- dist/ttcp.elf 224768 B md5 (staged; console /data/nexHEN/plugins/ttcp.elf updated). Host tests all PASS.
+- dist/ttpc.elf 224768 B md5 (staged; console /data/nexHEN/plugins/ttpc.elf updated). Host tests all PASS.
 
 ## 2026-12-29 ~11:56: v1.02 close-view floor clip test -> partial only; root causes found -> v1.03
 
@@ -2241,7 +2241,7 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
      cam+0x13c). v1.02 wrote only 0x54/0x58, so a clipped 0x54 did not always reach the rendered position.
      v1.03 writes 0x15c directly in the close/selector branch (same value as 0x54/0x58); status prints z15c and the
      close clip log prints z15c (before write) + zd (zoomDelta).
-- v1.03 (dist/ttcp.elf 224712 B md5 staged; console /data/nexHEN/plugins/ttcp.elf updated). Needs live retest.
+- v1.03 (dist/ttpc.elf 224712 B md5 staged; console /data/nexHEN/plugins/ttpc.elf updated). Needs live retest.
 
 ## 2026-12-29 ~12:05: v1.04 - polish pass + close-view up-look cap (-45 deg default) + overlay lease/liveness fixes
 
@@ -2257,14 +2257,14 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
     to log_period=0; config.txt now also stores close_pitch_min_deg=-45.00.
   * overlay rows.json: 39 rows (added close_pitch_min), fixed stale descriptions (floor_clip now close+far,
     combat_intro_hold duplicate text, trigger_pitch wording); console rows.json updated (39 rows).
-  * overlay unload/reload: overlay consumes /system_tmp/ttc_overlay_unload on exit (v1.04 start also clears a stale
-    marker), closes model cleanly, heartbeats /system_tmp/ttc_overlay_ready every ~400 ms; plugin treats the overlay
+  * overlay unload/reload: overlay consumes /system_tmp/ttpc_overlay_unload on exit (v1.04 start also clears a stale
+    marker), closes model cleanly, heartbeats /system_tmp/ttpc_overlay_ready every ~400 ms; plugin treats the overlay
     as alive only when the marker mtime is < 6 s old and drops a stale capture lease / request (unlinks request when
     the heartbeat is lost) so a crashed overlay can't leave L3+R3 swallowed or the game pad neutralised.
-  * rebuilt shellui_overlay/bin/ttc_overlay_payload.elf + host_loader/bin/ttc_overlay_host.elf; re-injected into
+  * rebuilt shellui_overlay/bin/ttpc_overlay_payload.elf + host_loader/bin/ttpc_overlay_host.elf; re-injected into
     SceShellUI PID 58 via port 9021: overlay.log shows `model rows=39 presets=8`, Game scene attached, pad handle
-    opened; /system_tmp/ttc_overlay_ready present and being heartbeated.
-- v1.04 plugin staged (dist/ttcp.elf 224752 B md5 320d8276...). Host tests (plugin + overlay model rows=39) PASS.
+    opened; /system_tmp/ttpc_overlay_ready present and being heartbeated.
+- v1.04 plugin staged (dist/ttpc.elf 224752 B md5 320d8276...). Host tests (plugin + overlay model rows=39) PASS.
 
 ## 2026-12-29 ~12:07: v1.04 live load (PID 2613) + overlay re-inject (rows=39, heartbeat verified)
 
@@ -2272,9 +2272,9 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   -> no periodic status spam (event logs + frame stats only); close_pitch_min_deg=-45.00 present.
 - Overlay host re-injected into SceShellUI PID 58: first attempt exposed a heartbeat bug (open(O_TRUNC) on a 0-byte
   marker did not advance mtime -> plugin v1.04 liveness would consider the overlay dead). Fixed: heartbeat writes
-  "1\n" every ~400 ms. Old overlay unloaded cleanly via /system_tmp/ttc_overlay_unload ("unload requested" ->
-  "exit", marker consumed and removed, no ttc files left in /system_tmp). Re-injected fixed host:
-  `ttc_overlay: model rows=39 presets=8`, Game scene attached, pad handle=54723586; /system_tmp/ttc_overlay_ready
+  "1\n" every ~400 ms. Old overlay unloaded cleanly via /system_tmp/ttpc_overlay_unload ("unload requested" ->
+  "exit", marker consumed and removed, no ttpc files left in /system_tmp). Re-injected fixed host:
+  `ttpc_overlay: model rows=39 presets=8`, Game scene attached, pad handle=54723586; /system_tmp/ttpc_overlay_ready
   is 2 bytes with fresh mtime. Awaiting user test: close-view -45 deg cap + overlay menu row check.
 
 ## 2026-12-29 ~12:13: v1.05 - overlay idle-fade fix, optional view-mode popup, close up-look yaw diagnostics
@@ -2303,7 +2303,7 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
 - Cause: floor_clip_zoom_at validated the rotation vector with the L1 sum |x|+|y|+|z| in (0.5, 1.5). For a unit
   rotation vector the L1 sum ranges 1.00..1.73; at pitch -45 deg it is 0.707*(|sin|+|cos|)+0.707 = 1.414..1.707, so the
   check only passed near diagonal yaws (L1 >= 1.5) and returned early (it=0, no clip) elsewhere.
-- v1.06: L2 norm check rl2 in (0.25, 2.25). Host tests PASS. dist/ttcp.elf md5 a268d8bb..., staged. clip_debug stays 1
+- v1.06: L2 norm check rl2 in (0.25, 2.25). Host tests PASS. dist/ttpc.elf md5 a268d8bb..., staged. clip_debug stays 1
   on console for this verification round.
 - Overlay v1.05 confirmed by user: menu stays open (no auto-fade/hint) and view-mode popup optional default off.
 
@@ -2312,19 +2312,19 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
 - v1.06 (PID 2947): clipdbg at up-look cap: 66/66 cap rows clipped=1 (v1.05 had ~half clipped=0), all yaws from -3.11
   to +3.11 -> floor clip now active at every yaw; user: "cool, looks good". frame stats 59.9 fps mean 16.69 ms max
   17.95 ms wrap pre 49 / upd 98 / post 6 us. clip_debug reset to 0 in console config.
-- Relaunched the game WITHOUT injecting ttcp for the user's texture-loading A/B test (vanilla run; overlay host in
+- Relaunched the game WITHOUT injecting ttpc for the user's texture-loading A/B test (vanilla run; overlay host in
   ShellUI stays idle/closed and fails closed without the plugin's capture ack).
 
 ## 2026-12-29 ~12:28: wrap-up for v1.06 - release packaging, docs, sharing readiness
 
-- Final state: v1.06 (`dist/ttcp.elf` md5 a268d8bb..., overlay host `host_loader/bin/ttc_overlay_host.elf` built
-  12:12 with rows=40 payload; console has ttcp.elf v1.06, rows.json 40 rows, overlay injected, config log_period=0,
+- Final state: v1.06 (`dist/ttpc.elf` md5 a268d8bb..., overlay host `host_loader/bin/ttpc_overlay_host.elf` built
+  12:12 with rows=40 payload; console has ttpc.elf v1.06, rows.json 40 rows, overlay injected, config log_period=0,
   clip_debug=0, close_pitch_min_deg=-45).
-- Texture A/B test: vanilla relaunch (no ttcp injected, PID 3154) still showed slow texture load-in -> confirmed
+- Texture A/B test: vanilla relaunch (no ttpc injected, PID 3154) still showed slow texture load-in -> confirmed
   game/extracted-install environment, not the mod.
 - Added: COPYING (GPL-3.0 text), README rewritten (v1.06 features, install, requirements, verified/limitations,
   layout, build, licensing; console IP placeholder, scripts read TTC_PS5_IP), docs/RELEASE_NOTES.md,
-  scripts/make-release.sh -> dist/ttc-ps5-v1.06-src.tar.gz (1.6 MB, 253 files; excludes logs/, screenshots/,
+  scripts/make-release.sh -> dist/ttpc-ps5-v1.06-src.tar.gz (1.6 MB, 253 files; excludes logs/, screenshots/,
   host_tests/fn_38e1000.bin game-code sample, caches and compiled test binaries).
 - docs/FUTURE_CONSIDERATIONS.md + VERIFY_CHECKLIST.md updated to v1.06 final state.
 
@@ -2334,9 +2334,27 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   binaries, host_tests/fn_38e1000.bin (game-code sample), compiled host test binaries, __pycache__.
 - packages/ split (behaviour-preserving):
   * packages/shellui-mod-menu/{overlay,host_loader}: moved from shellui_overlay/ + host_loader/ (git mv); overlay-build.sh,
-    ttcp_settings_ui.py (rows path), make-release.sh, README/RELEASE_NOTES updated. Rebuilt payload + host loader and ran
+    ttpc_settings_ui.py (rows path), make-release.sh, README/RELEASE_NOTES updated. Rebuilt payload + host loader and ran
     overlay host tests: PASSED (rows=40).
   * packages/ps5-mod-kit/tools: moved tools/ (RE scripts); ps5ctl.py jxr path updated.
   * packages/bg3-ps5-camera: README scaffold documenting offsets/query boundary for the next extraction pass.
   * packages/README.md: package table, dependency direction, split-out order.
-- Release tarball regenerated: dist/ttc-ps5-v1.06-src.tar.gz (261 files).
+- Release tarball regenerated: dist/ttpc-ps5-v1.06-src.tar.gz (261 files).
+
+## 2026-12-29 ~12:58: v1.07 - rename everything to ttpс (TTPC) with legacy data-dir compatibility
+
+- Renamed: ps5/ttcp -> ps5/ttpc; dist/ttpc.elf; script ttpc_settings_ui.py; overlay payload/host ttpc_overlay_*.elf;
+  markers /system_tmp/ttpc_overlay_ready / _unload; data dir /data/ttpc; namespace ttc -> ttpc; TTPC-PS5 banners/toast;
+  namespace/symbol prefixes ttcp/ttcov -> ttpc/ttpcov; docs/readme/scripts strings. Local working folder ttpc-ps5
+  (symlink ttc-ps5 -> ttpc-ps5 kept for the old path).
+- Compatibility: plugin ensure_data_dir() creates /data/ttpc on start; if it did not exist and legacy /data/ttc does,
+  copies config.txt, settings.json, active_preset.txt, camera_state.json/txt, overlay_state.json, presets/*.json and
+  overlay/rows.json (never overwrites existing files). Overlay (host_glue / main) resolves /user/data/ttpc if present
+  else /user/data/ttc for config/presets/lease/status/log paths.
+- Console: copied data files /data/ttc -> /data/ttpc (16 files incl. 9 presets + overlay/rows.json); uploaded
+  dist/ttpc.elf (241288 B) -> /data/nexHEN/plugins/ttpc.elf and removed old ttcp.elf; rebuilt nexload.elf (reads
+  /data/ttpc/plugin_to_load.txt); unloaded old overlay via legacy marker, injected new host
+  (ttpc_overlay_host.elf 892800 B): /data/ttpc/overlay.log shows rows=40 presets=8 (/user/data/ttpc/settings.json),
+  /system_tmp/ttpc_overlay_ready present. Relaunched game + injected: TTPC-PS5 v1.07 start pid=3319 cfg_file=yes
+  close_view=1, crash.log 0 bytes.
+- Builds/host tests: plugin 241288 B, overlay payload 724880 B, host loader 892800 B, overlay host-test rows=40 PASS.

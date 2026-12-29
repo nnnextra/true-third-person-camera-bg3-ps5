@@ -1,5 +1,5 @@
 import sys, os
-sys.path.insert(0, '/work/ttc-ps5/tools')
+sys.path.insert(0, '/work/ttpc-ps5/tools')
 from elfimg import ElfImage
 img = ElfImage('/data/ps5/BG3_Camera/eboot.bin')
 va = int(sys.argv[1], 0); span = int(sys.argv[2], 0) if len(sys.argv)>2 else 0x4000

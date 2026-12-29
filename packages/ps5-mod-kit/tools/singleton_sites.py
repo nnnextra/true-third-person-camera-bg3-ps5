@@ -1,5 +1,5 @@
 import sys, os, struct
-sys.path.insert(0, '/work/ttc-ps5/tools')
+sys.path.insert(0, '/work/ttpc-ps5/tools')
 from elfimg import ElfImage
 from xrefs import scan
 from collections import defaultdict

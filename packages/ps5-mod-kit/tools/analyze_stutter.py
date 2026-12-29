@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Analyze per-frame character-on-screen stability from ttcp.log status lines.
+"""Analyze per-frame character-on-screen stability from ttpc.log status lines.
 Usage: analyze_stutter.py <logfile> [min_status] [max_status]
 Computes camera-space offset of character anchor (droot - root) along rot (depth) and perpendicular
 (screen-space lateral drift), speed of droot, and high-frequency jitter stats."""

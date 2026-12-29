@@ -24,7 +24,7 @@ static void plog(const char *fmt, ...)
     va_start(ap, fmt); n = vsnprintf(line, sizeof(line), fmt, ap); va_end(ap);
     if (n <= 0) return;
     if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
-    klog_printf("[ttc-probe] %.*s\n", n, line);
+    klog_printf("[ttpc-probe] %.*s\n", n, line);
     if (g_fd >= 0) { (void)write(g_fd, line, (size_t)n); (void)write(g_fd, "\n", 1); }
 }
 static void hexstr(char *out, const uint8_t *b, int n)
@@ -40,9 +40,9 @@ static void fault_handler(int sig) { if (g_can_jump) { g_can_jump = 0; siglongjm
 int main(void)
 {
     const int pid = (int)getpid();
-    mkdir("/data/ttc", 0777);
-    g_fd = open("/data/ttc/probe5.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
-    plog("=== ttcp_probe v5 start pid=%d", pid);
+    mkdir("/data/ttpc", 0777);
+    g_fd = open("/data/ttpc/probe5.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    plog("=== ttpc_probe v5 start pid=%d", pid);
 
     uint32_t handle = 0; uint64_t base = 0;
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
@@ -75,7 +75,7 @@ int main(void)
             char hs[40]; hexstr(hs, b, 16);
             plog("  READ @ +%#llx OK: %s", (unsigned long long)test_vas[i], hs);
             if (i == 1) {
-                int dfd = open("/data/ttc/code_sample.bin", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+                int dfd = open("/data/ttpc/code_sample.bin", O_WRONLY | O_CREAT | O_TRUNC, 0666);
                 if (dfd >= 0) { char buf[64]; memcpy(buf, (const void *)va, 64); (void)write(dfd, buf, 64); close(dfd); }
                 plog("  wrote code_sample.bin (64 bytes @ +0x38b22d0)");
             }
@@ -111,7 +111,7 @@ int main(void)
     }
 
     sigaction(SIGSEGV, &oldsegv, NULL); sigaction(SIGBUS, &oldbus, NULL);
-    plog("=== ttcp_probe v5 done");
+    plog("=== ttpc_probe v5 done");
     if (g_fd >= 0) close(g_fd);
     return 0;
 }

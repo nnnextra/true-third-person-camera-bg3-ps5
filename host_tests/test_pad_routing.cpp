@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cstdio>
 
-using namespace ttc;
+using namespace ttpc;
 
 int main() {
     int padA = -1, padB = -1;

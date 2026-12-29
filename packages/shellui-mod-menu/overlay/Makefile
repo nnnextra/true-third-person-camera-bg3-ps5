@@ -1,6 +1,6 @@
 # TTPC compact ShellUI overlay payload - reference build (ps5-payload-sdk, clang-18).
-# The ShellUI injector / HEN glue (see README.md) embeds bin/ttc_overlay_payload.elf and provides
-# the ttcov_host_* strong symbols (Mono resolver, pad read, pad capture lease).
+# The ShellUI injector / HEN glue (see README.md) embeds bin/ttpc_overlay_payload.elf and provides
+# the ttpcov_host_* strong symbols (Mono resolver, pad read, pad capture lease).
 ifndef PS5_PAYLOAD_SDK
   ifneq ($(wildcard $(HOME)/ps5-payload-sdk/toolchain/prospero.mk),)
     PS5_PAYLOAD_SDK := $(HOME)/ps5-payload-sdk
@@ -22,7 +22,7 @@ CXXFLAGS ?= -target x86_64-sie-ps5 -march=znver2 -fPIC -fPIE -O2 -std=c++17 -Wal
 KERNEL_LIB ?= /opt/ps5-payload-sdk/target/lib/crt1.o
 LDFLAGS ?= -nostartfiles -e _start -Wl,--allow-multiple-definition $(KERNEL_LIB)
 BIN := bin
-PAYLOAD := $(BIN)/ttc_overlay_payload.elf
+PAYLOAD := $(BIN)/ttpc_overlay_payload.elf
 SRCS := main.cpp pui_overlay.cpp overlay_model.cpp host_glue_ps5.cpp
 
 .PHONY: all clean host-test
@@ -35,8 +35,8 @@ $(PAYLOAD): $(SRCS) overlay_model.h pui_overlay.h host_glue.h rows.json | $(BIN)
 	$(CXX) $(CXXFLAGS) $(SRCS) $(LDFLAGS) -o $@
 
 host-test:
-	$(CXX) -std=c++17 -Wall -Wextra -I. tests/test_model.cpp overlay_model.cpp -o /tmp/ttcov_test_model
-	/tmp/ttcov_test_model
+	$(CXX) -std=c++17 -Wall -Wextra -I. tests/test_model.cpp overlay_model.cpp -o /tmp/ttpcov_test_model
+	/tmp/ttpcov_test_model
 
 clean:
 	rm -rf $(BIN)

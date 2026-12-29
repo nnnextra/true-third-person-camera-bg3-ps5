@@ -6,7 +6,7 @@ import nav_helper as nh
 from PIL import Image
 
 CX, CY, R = 1155, 130, 112
-MARK = "=== TTCP-PS5 v0.12 start"
+MARK = "=== TTPC-PS5 v0.12 start"
 
 def _clusters(path):
     im = Image.open(path).convert("RGB"); px = im.load()
@@ -59,7 +59,7 @@ def pos():
         return (0.0, 0.0)
 
 def read_log_since(marker):
-    out = subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttc/ttcp.log" % nh.c.IP], capture_output=True, text=True).stdout
+    out = subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttpc/ttpc.log" % nh.c.IP], capture_output=True, text=True).stdout
     i = out.rfind(marker)
     return out[i:] if i >= 0 else ""
 

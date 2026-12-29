@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Robust Remote Play readiness + input test helpers for TTCP-PS5 live testing.
+"""Robust Remote Play readiness + input test helpers for TTPC-PS5 live testing.
 
 Lessons learned (2026-12-28):
   * An RP session started while the game is still loading / showing a tutorial popup can
@@ -18,11 +18,11 @@ import time
 sys.path.insert(0, 'scripts')
 import ps5ctl as c
 
-MARK = "=== TTCP-PS5 v1.06 start"
+MARK = "=== TTPC-PS5 v1.06 start"
 
 
 def fetch_log():
-    return subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttc/ttcp.log" % c.IP],
+    return subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttpc/ttpc.log" % c.IP],
                           capture_output=True, text=True).stdout
 
 

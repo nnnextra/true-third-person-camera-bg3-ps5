@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Relaunch BG3, inject ttcp.elf, clear start popups with virtual pad, return with fresh RP session."""
+"""Relaunch BG3, inject ttpc.elf, clear start popups with virtual pad, return with fresh RP session."""
 import sys, time, subprocess
 sys.path.insert(0, 'scripts'); import ps5ctl as c
 
@@ -22,7 +22,7 @@ def relaunch_and_inject(wait_load=44, popup_crosses=9, stop_rp=True):
         time.sleep(1.5)
     print("new pid:", pid, flush=True)
     time.sleep(wait_load)
-    print("inject:", subprocess.run([sys.executable, 'scripts/ps5ctl.py', 'inject', '/data/nexHEN/plugins/ttcp.elf'], capture_output=True, text=True).stdout.strip().replace("\n", " | "), flush=True)
+    print("inject:", subprocess.run([sys.executable, 'scripts/ps5ctl.py', 'inject', '/data/nexHEN/plugins/ttpc.elf'], capture_output=True, text=True).stdout.strip().replace("\n", " | "), flush=True)
     time.sleep(1)
     c.pad(["cross"], 300, keep_s=3000); time.sleep(4.0)
     c.pad(["cross"], 300, keep_s=3000); time.sleep(6.0)

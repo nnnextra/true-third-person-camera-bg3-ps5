@@ -22,16 +22,16 @@ static void plog(const char *fmt, ...)
     va_start(ap, fmt); n = vsnprintf(line, sizeof(line), fmt, ap); va_end(ap);
     if (n <= 0) return;
     if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
-    klog_printf("[ttc-probe] %.*s\n", n, line);
+    klog_printf("[ttpc-probe] %.*s\n", n, line);
     if (g_fd >= 0) { (void)write(g_fd, line, (size_t)n); (void)write(g_fd, "\n", 1); }
 }
 
 int main(void)
 {
     const int pid = (int)getpid();
-    mkdir("/data/ttc", 0777);
-    g_fd = open("/data/ttc/probe4.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
-    plog("=== ttcp_probe v4 start pid=%d", pid);
+    mkdir("/data/ttpc", 0777);
+    g_fd = open("/data/ttpc/probe4.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    plog("=== ttpc_probe v4 start pid=%d", pid);
 
     uint32_t handle = 0; uint64_t base = 0;
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
@@ -52,7 +52,7 @@ int main(void)
     int prot_after = kernel_get_vmem_protection(pid, (intptr_t)tva, 0x1000);
     plog("kernel_set_vmem_protection(+0x38b2000 -> 7): ret=%d errno=%d prot_after=%d", kr, ke, prot_after);
 
-    plog("=== ttcp_probe v4 done");
+    plog("=== ttpc_probe v4 done");
     if (g_fd >= 0) close(g_fd);
     return 0;
 }

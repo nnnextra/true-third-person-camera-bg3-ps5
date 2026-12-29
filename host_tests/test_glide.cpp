@@ -5,7 +5,7 @@
 
 static void glide_eval(const float start[3], const float target[3], float elapsed, float dur, float out[3])
 {
-    const float t = ttc::Clamp(elapsed / dur, 0.f, 1.f);
+    const float t = ttpc::Clamp(elapsed / dur, 0.f, 1.f);
     const float sm = t * t * (3.f - 2.f * t);
     for (int k = 0; k < 3; ++k) out[k] = start[k] + (target[k] - start[k]) * sm;
 }

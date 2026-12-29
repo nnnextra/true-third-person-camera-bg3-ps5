@@ -1,6 +1,6 @@
 /*
  * Host test (x86-64 Linux, run in the SDK container) for the register-preserving
- * asm stub built by ttcp_hook's build_stub(). Verifies:
+ * asm stub built by ttpc_hook's build_stub(). Verifies:
  *   - stub calls the logger with idx and a1..a5 (rdi..r8) intact
  *   - logger observes correct SysV stack alignment (rsp % 16 == 8 on entry)
  *   - all six integer args (rdi..r9), xmm0 and xmm1 arrive at the original function intact

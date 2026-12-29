@@ -1,9 +1,9 @@
 # TTPC-PS5 hook test plugin (ps5-payload-sdk ELF). Build:
-#   ttc-ps5/scripts/sdk-build.sh make -C ps5/hook
+#   ttpc-ps5/scripts/sdk-build.sh make -C ps5/hook
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 CC      := $(PS5_PAYLOAD_SDK)/bin/prospero-clang
 OUT_DIR ?= ../../dist
-ELF     := ttcp_hook.elf
+ELF     := ttpc_hook.elf
 
 all: $(OUT_DIR)/$(ELF)
 

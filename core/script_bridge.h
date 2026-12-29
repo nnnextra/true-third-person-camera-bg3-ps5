@@ -6,7 +6,7 @@
 
 #include <math.h>
 
-namespace ttc {
+namespace ttpc {
 
 constexpr float kRecenterHeightOffset = 0.75f;
 constexpr float kRecenterDriftThreshold = 0.3f;
@@ -52,4 +52,4 @@ inline bool ActionRecenterFinished(bool saw_input_lock, bool input_active, doubl
     return false;
 }
 
-} // namespace ttc
+} // namespace ttpc

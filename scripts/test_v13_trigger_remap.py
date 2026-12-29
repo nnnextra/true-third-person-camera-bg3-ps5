@@ -3,7 +3,7 @@
 
 Expectations (close view OFF):
   * hold R2 (r2=1.0) ~700 ms -> pitch log shows r2=255 and camera pitch changes, but dz/z160 stay ~10.00
-    (native trigger zoom cancelled by ttc::ShouldCancelNativeTriggerZoom).
+    (native trigger zoom cancelled by ttpc::ShouldCancelNativeTriggerZoom).
   * hold L3 + R2 ~800 ms -> far-view zoom works: dz/z160 drop below 10.00 (L3 held => triggers zoom).
   * release and restore close view ON (Square toggle handled by caller / set_close_view(True)).
 """
@@ -13,7 +13,7 @@ import ps5ctl as c, rp_ready as rr, nav_helper as nh
 
 
 def fetch():
-    return subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttc/ttcp.log" % c.IP],
+    return subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttpc/ttpc.log" % c.IP],
                           capture_output=True, text=True).stdout
 
 

@@ -18,7 +18,7 @@ ELF plugin injected by nexHEN).
 Relocations: 305,692 (296,437 RELATIVE, 7,575 R_X86_64_64, 27 GLOB_DAT, 1,653 JUMP_SLOT). DT_INIT 0x10, DT_FINI 0x6e52ef0.
 Dynsym at 0x8bfc6d0, dynstr 0x8bf5480 (0x7250 bytes), SysV hash 0x9305780.
 
-Tooling in `ttc-ps5/tools/`: `elfimg.py` (minimal ELF reader), `xrefs.py` (RIP-rel xref scan),
+Tooling in `ttpc-ps5/tools/`: `elfimg.py` (minimal ELF reader), `xrefs.py` (RIP-rel xref scan),
 `find_calls.py`, `find_funcs_range.py`, `va_disasm.py` (objdump slice), `_dumpf.py`, `_dumprel.py`.
 
 ## Camera system singleton (live, heap)
@@ -71,7 +71,7 @@ Statics `.bss` object at 0x8a13638 (pointer slot 0x8a135b8, +0x28 slot 0x8a135c0
 registration object**: zero at runtime in main menu/gameplay (probe confirmed). The live camera singleton
 is the heap object above.
 
-## Live probe results (ttcp_probe.elf, 2026-12-28)
+## Live probe results (ttpc_probe.elf, 2026-12-28)
 
 - `kernel_dynlib_handle(eboot.bin) rc=0`, `base=0x51268000`.
 - Static template object at base+0x8a13638: all zeros (as expected).
@@ -80,7 +80,7 @@ is the heap object above.
   guarded SIGSEGV+siglongjmp did not recover (game crashed). Do NOT read/patch `.text` live in this setup;
   hooks need FSELF+NOXO route (or kernel-side patch) later.
 
-## Live probe v2 results (ttcp_probe.elf, 2026-12-28, PID 454, base 0x6854000) — CONFIRMED
+## Live probe v2 results (ttpc_probe.elf, 2026-12-28, PID 454, base 0x6854000) — CONFIRMED
 
 `logs/probe2.log`, `logs/singleton.bin` (5,312 bytes = 0x14C0):
 
@@ -146,7 +146,7 @@ is the heap object above.
 ### probe5 (after setting prot=7 on the two text pages)
 - `READ @ +0xea19be OK: 35e8d73907ba37000000e8934bf90548` (matches eboot file bytes).
 - `READ @ +0x38b22d0 OK: 554889e54157415641554154534883e4` = `push rbp; mov rbp,rsp; push r15..rbx; and rsp,-32` ✓
-- 64 bytes dumped to `/data/ttc/code_sample.bin` (matches static disassembly).
+- 64 bytes dumped to `/data/ttpc/code_sample.bin` (matches static disassembly).
 - `WRITE (same bytes) @ +0x38b22d0 OK: 554889e541574156 -> 554889e541574156 match=1`.
 - → **`kernel_set_vmem_protection(page, 7)` is our hooking enabler** (per 4 KiB page; call before patching; code pages
   only; restore prot=4 afterwards or keep RWX).
@@ -156,9 +156,9 @@ is the heap object above.
 `nexload.elf` (ps5-payload-sdk payload, source `ps5/nexload/main.c`) is sent from the Mac to the PS5 ELF loader
 (`nc -w 4 <ip> 9021 < dist/nexload.elf`; NOTE Apple `nc -N` fails here, use `-w 4`). It connects to nexHEN's local
 IPC `127.0.0.1:9030`, sends `SET_PLUGIN (5)` with args `int pid=-1 (open game)`, `string path`, `bool true`, and logs
-the reply to `/data/ttc/nexload.log` + klog `[nexload]`. Path is read from `/data/ttc/plugin_to_load.txt`.
-Wrapper: `ttc-ps5/scripts/load-plugin.sh <ip> <plugin_path_on_console>`. Verified: loaded `ttcp_hello.elf` and
-`ttcp_probe.elf` into running PID 882 remotely (`SET_PLUGIN -> 0 1`, daemon `[PASS] ... injected`).
+the reply to `/data/ttpc/nexload.log` + klog `[nexload]`. Path is read from `/data/ttpc/plugin_to_load.txt`.
+Wrapper: `ttpc-ps5/scripts/load-plugin.sh <ip> <plugin_path_on_console>`. Verified: loaded `ttpc_hello.elf` and
+`ttpc_probe.elf` into running PID 882 remotely (`SET_PLUGIN -> 0 1`, daemon `[PASS] ... injected`).
 nexHEN IPC wire format: request = u32be command; args type byte (0=int be32, 2=bool u8, 3=string be32 len+bytes);
 reply = u32be status (0=OK) + text. SET_PLUGIN is local-only (port 9030); network port 9028 exposes only
 UNJAIL/REJAIL/APP_INFO/PRX_LOAD/PRX_UNLOAD/EXIT_APP/INSTALL_PKG.
@@ -174,7 +174,7 @@ UNJAIL/REJAIL/APP_INFO/PRX_LOAD/PRX_UNLOAD/EXIT_APP/INSTALL_PKG.
      +0x40). PC caller pattern: large stack frame (0x4F8+), call UpdateCamera then `lea rcx,[rbp+...]`.
    - `CalculateCameraPitch` / `UpdateCameraPitch` / `AfterUpdateCameraZoom` / `SetDefaultZoom` / `HandleToggleInputMode` / SDL mouse.
 2. Probe v2 (safe, no .text touch): read singleton pointer from base+0x8bf0098, dump 0x14c0 bytes to
-   `/data/ttc/singleton.bin`, log definition values; optionally snapshot camera object (find via singleton
+   `/data/ttpc/singleton.bin`, log definition values; optionally snapshot camera object (find via singleton
    pointer fields) while moving camera. Also verify offsets 0x13d2/0x834/0x9c8/0xcf0 live.
 3. To actually install hooks on 14.42 retail: `.text` is XO → need FSELF backup + kstuff NOXO (Gate G1b),
    or test whether kernel R/W write to XO text works safely (ps5debug-NG docs say NOXO needed on 14.xx).
@@ -193,12 +193,12 @@ Root cause was in our hand-assembled asm stub (`ps5/hook/main.c` `build_stub()`)
   target with the exact 12-byte `0x38b22d0` prologue, stub logger observed `rsp%16==8`, all six GPR args
   (rdi..r9), xmm0+xmm1 intact at the original, int return in rax and float return in xmm0 correct across
   repeated calls → `RESULT: ALL PASS`.
-- Re-loaded as `/data/nexHEN/plugins/ttcp_hook4.elf` into PID 1161 (base `0x11178000`); all 5 hooks installed
+- Re-loaded as `/data/nexHEN/plugins/ttpc_hook4.elf` into PID 1161 (base `0x11178000`); all 5 hooks installed
   with slen=205. Waiting for gameplay to confirm live hits.
 
 Lessons: never use imm8 forms for stack adjustments in hand-assembled code; always objdump + host-test stubs.
 
-## Hook v3 crash #2 (PID 1161): stub slot overlap — fixed in ttcp_hook5 (2026-12-28 ~13:40)
+## Hook v3 crash #2 (PID 1161): stub slot overlap — fixed in ttpc_hook5 (2026-12-28 ~13:40)
 
 After the imm32 fix, hook fired with **real arguments**:
 `[38b22d0(UpdateCam?)] call #1 a1=0x201011040 a2=0x7eeaace58 a3=0x201133e40 a4=0x7eeaacce0 a5=0x204424398`
@@ -207,7 +207,7 @@ Cause: `g_stubs[NHOOKS][192]` slots are **192 bytes apart**, but the stub is **2
 Slot 0 @0x4f90d0080 ends at +205 = 0x4f90d014d; slot 1 starts @0x4f90d0140 and overwrote slot 0's final
 `jmp [rip+0]` + trampoline pointer with its own prologue pushes → stub 0 jumped to garbage after logging call #1.
 Fix: `#define STUB_SLOT 256` + runtime guard `if (sl > STUB_SLOT) abort`. Host test extended to 5 stubs x 5 rounds
-in 256-byte slots (`RESULT: ALL PASS`). Built + uploaded `/data/nexHEN/plugins/ttcp_hook5.elf`.
+in 256-byte slots (`RESULT: ALL PASS`). Built + uploaded `/data/nexHEN/plugins/ttpc_hook5.elf`.
 
 Also added `scripts/autoload-when-up.sh <ip> <plugin> <old_pid> [timeout]`: polls daemon.txt via FTP and injects
 the plugin into the new PID as soon as BG3 comes up (so the user only relaunches + starts New Game).
@@ -234,7 +234,7 @@ mov rax, entry+12 ; jmp rax        ; flags preserved -> entry+12 (jne +9) works
 ```
 Host test `host_tests/test_hook_38e1210.c` (real eboot bytes mapped at VA 0x38e1210, far trampoline):
 direct = hooked = 19.148272, RESULT: PASS.
-Live: mask=4 only (ttcp_hook10) survived into gameplay (#9600+ calls logged); then mask `01234` (all 5)
+Live: mask=4 only (ttpc_hook10) survived into gameplay (#9600+ calls logged); then mask `01234` (all 5)
 injected at menu → PID 2343 alive in gameplay (Jupiter, Nautiloid), screenshot `full_gameplay.jpg`.
 Hook log pid 2343: `38b22d0` every frame (`cam=0x21e90eac0`, `desiredZoom=10`, `currentZoom=10`,
 `pitch=31.716`, `root=(41.8,18.6,-421.4)`, `rot=(0.293,0.526,-0.799)`), `38e1210` ~every 600 calls,

@@ -1,5 +1,5 @@
 import sys
-p = '/work/ttc-ps5/ps5/ttcp/main.cpp'
+p = '/work/ttpc-ps5/ps5/ttpc/main.cpp'
 s = open(p).read()
 
 # 1) include pthread.h
@@ -17,7 +17,7 @@ old_tlog = '''static void tlog(const char *fmt, ...)
     va_end(ap);
     if (n <= 0) return;
     if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
-    klog_printf("[ttcp] %.*s\\n", n, line);
+    klog_printf("[ttpc] %.*s\\n", n, line);
     if (g_fd >= 0) {
         ssize_t r = write(g_fd, line, (size_t)n);
         (void)r;
@@ -28,7 +28,7 @@ old_tlog = '''static void tlog(const char *fmt, ...)
 '''
 assert s.count(old_tlog) == 1
 new_tlog = r'''/* ---- v0.24 async I/O: the game thread only formats + enqueues; a background thread writes
- * ttcp.log / fps.txt / frames.csv. Direct write()/klog_printf from UpdateCamera cost 12-20 ms per call
+ * ttpc.log / fps.txt / frames.csv. Direct write()/klog_printf from UpdateCamera cost 12-20 ms per call
  * (measured in v0.23 frames.csv: post_us ~20 ms every status log, pre_us ~12-20 ms every frame-stats
  * line -> periodic 24 ms frame hitches / lowered fps). */
 static char g_ring[65536];
@@ -74,7 +74,7 @@ static void *async_io_thread(void *arg)
             memcpy(snap, g_fps_txt_buf, sizeof(snap));
             g_fps_txt_dirty = 0;
             spin_unlock(&g_fps_txt_lock);
-            int ffd = open("/data/ttc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+            int ffd = open("/data/ttpc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (ffd >= 0) { ssize_t w = write(ffd, snap, strlen(snap)); (void)w; close(ffd); }
         }
         if (g_fps_csv_dirty) {
@@ -148,7 +148,7 @@ new_sync = r'''static void fps_csv_sync(void)
         g_fps_csv_buf[0] = 0;
         g_fps_csv_len = 0;
         g_fps_csv_dirty = 0;
-        g_fps_csv_fd = open("/data/ttc/frames.csv", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        g_fps_csv_fd = open("/data/ttpc/frames.csv", O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (g_fps_csv_fd >= 0) {
             const char *hdr = "t_ms,dt_ms,pre_us,upd_us,post_us,cam,flags,dz,pitch\n";
             ssize_t w = write(g_fps_csv_fd, hdr, strlen(hdr)); (void)w;
@@ -158,13 +158,13 @@ new_sync = r'''static void fps_csv_sync(void)
         g_fps_csv_fd = -1;
     }
     spin_unlock(&g_csv_lock);
-    tlog("frame_log: %s", want ? "csv -> /data/ttc/frames.csv" : "csv closed");
+    tlog("frame_log: %s", want ? "csv -> /data/ttpc/frames.csv" : "csv closed");
 }
 '''
 s = s[:old_sync_start] + new_sync + s[old_sync_end:]
 
 # 4) fps_frame_begin: fps.txt via pending buffer (no direct open/write)
-old = '''            int ffd = open("/data/ttc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+old = '''            int ffd = open("/data/ttpc/fps.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666);
             if (ffd >= 0) { ssize_t w = write(ffd, fb, (size_t)fl); (void)w; close(ffd); }'''
 assert s.count(old) == 1
 new = '''            (void)fl;
@@ -209,15 +209,15 @@ new_hook_block = '''    if (g_frame_dt_ms > 0.f) {
 s = s[:old_hook_start] + new_hook_block + s[idx_end:]
 
 # 6) start async io in main after g_fd open
-old = '''    g_fd = open("/data/ttc/ttcp.log", O_WRONLY | O_CREAT | O_APPEND, 0666);'''
+old = '''    g_fd = open("/data/ttpc/ttpc.log", O_WRONLY | O_CREAT | O_APPEND, 0666);'''
 assert s.count(old) == 1
 s = s.replace(old, old + "\n    async_io_start();", 1)
 
 # 7) version bump
-s = s.replace("=== TTCP-PS5 v0.23 start pid=", "=== TTCP-PS5 v0.24 start pid=")
-s = s.replace("=== TTCP-PS5 v0.23 installed (waiting for UpdateCamera)", "=== TTCP-PS5 v0.24 installed (waiting for UpdateCamera)")
+s = s.replace("=== TTPC-PS5 v0.23 start pid=", "=== TTPC-PS5 v0.24 start pid=")
+s = s.replace("=== TTPC-PS5 v0.23 installed (waiting for UpdateCamera)", "=== TTPC-PS5 v0.24 installed (waiting for UpdateCamera)")
 open(p, 'w').write(s)
-q = '/work/ttc-ps5/scripts/rp_ready.py'
-t = open(q).read().replace('MARK = "=== TTCP-PS5 v0.23 start"', 'MARK = "=== TTCP-PS5 v0.24 start"')
+q = '/work/ttpc-ps5/scripts/rp_ready.py'
+t = open(q).read().replace('MARK = "=== TTPC-PS5 v0.23 start"', 'MARK = "=== TTPC-PS5 v0.24 start"')
 open(q, 'w').write(t)
 print("patched ok")

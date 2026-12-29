@@ -2,20 +2,20 @@
 
 ## Gate G0: PASSED (2026-12-28)
 
-`ttcp_hello.elf` (plain ELF plugin built with ps5-payload-sdk) was injected by nexHEN into **BG3 PPSA14002, PID 176** while running:
+`ttpc_hello.elf` (plain ELF plugin built with ps5-payload-sdk) was injected by nexHEN into **BG3 PPSA14002, PID 176** while running:
 - toast "TTPC-PS5 hello ELF plugin loaded! PID: 176" shown,
-- `/data/ttc/hello.log` written (module_start line + 3 heartbeats + clean return),
-- klog lines `[ttc] ...` observed on port 3232,
-- nexHEN daemon log: `[PASS] [Plugins] ELF plugin /user/data/nexHEN/plugins/ttcp_hello.elf injected into PPSA14002 (PID 176)`.
+- `/data/ttpc/hello.log` written (module_start line + 3 heartbeats + clean return),
+- klog lines `[ttpc] ...` observed on port 3232,
+- nexHEN daemon log: `[PASS] [Plugins] ELF plugin /user/data/nexHEN/plugins/ttpc_hello.elf injected into PPSA14002 (PID 176)`.
 
-**What failed and why:** the OnionHEN-style FSELF PRX (`ttcp_hello.prx`, ET_SCE_DYNAMIC wrapped by nexHEN via `elf_to_fself`) was rejected by the game's rtld:
+**What failed and why:** the OnionHEN-style FSELF PRX (`ttpc_hello.prx`, ET_SCE_DYNAMIC wrapped by nexHEN via `elf_to_fself`) was rejected by the game's rtld:
 `entry load ... failed, 0x80020008 SCE_KERNEL_ERROR_ENOEXEC`, klog `Failed to calcurate layout: 8` / `[rtld] do_load_object: ... Load error`.
 So on 14.42 we use nexHEN's **ELF plugin** route (payload-sdk ELF started inside the game), not the game's PRX loader.
 
 Files in use on console:
-- `/data/nexHEN/plugins/ttcp_hello.elf`
-- `/data/nexHEN/plugins.ini` → `[PPSA14002]` `/data/nexHEN/plugins/ttcp_hello.elf?autoload`
-- `/data/ttc/` (hello.log, backup of failed prx)
+- `/data/nexHEN/plugins/ttpc_hello.elf`
+- `/data/nexHEN/plugins.ini` → `[PPSA14002]` `/data/nexHEN/plugins/ttpc_hello.elf?autoload`
+- `/data/ttpc/` (hello.log, backup of failed prx)
 
 ## Original runbook (kept for reference)
 
@@ -29,15 +29,15 @@ BG3 = `PPSA14002`, version `01.800.905`, SDK 4.00 metadata. GTA VI (`PPSA01547`)
 
 | Item | Where | Notes |
 |---|---|---|
-| SDK build container | Docker image `ttc-ps5-sdk` (Ubuntu 24.04 x86-64, clang/lld-18, ps5-payload-sdk pinned `ca939c8`) | `ttc-ps5/scripts/sdk-build.sh` |
-| `ttcp_hello.prx` | built from `ttc-ps5/ps5/hello_prx/` (adapted from OnionHEN `examples/sprx_hello`, GPL-3.0) | FSELF PRX, 7,763 bytes. Imports only `libkernel.prx`: getpid, sceKernelSendNotificationRequest, sceKernelDebugOutText, sceKernelUsleep, sceKernelGetProcessTime, sceKernelOpen/Write/Close, scePthreadCreate/Join |
-| `/data/nexHEN/plugins/ttcp_hello.prx` | uploaded via FTP | console auto-unwrapped the FSELF container into the raw ET_SCE_DYNAMIC PRX (66,819 bytes) — normal |
-| `/data/nexHEN/plugins.ini` | appended `[PPSA14002]` + `/data/nexHEN/plugins/ttcp_hello.prx?autoload` | original backed up at `ttc-ps5/logs/nexhen_plugins.ini.bak` |
-| `/data/ttc/README.txt` | created `/data/ttc/` on the console | plugin writes `/data/ttc/hello.log` (fallback `/data/hello.log`) |
+| SDK build container | Docker image `ttpc-ps5-sdk` (Ubuntu 24.04 x86-64, clang/lld-18, ps5-payload-sdk pinned `ca939c8`) | `ttpc-ps5/scripts/sdk-build.sh` |
+| `ttpc_hello.prx` | built from `ttpc-ps5/ps5/hello_prx/` (adapted from OnionHEN `examples/sprx_hello`, GPL-3.0) | FSELF PRX, 7,763 bytes. Imports only `libkernel.prx`: getpid, sceKernelSendNotificationRequest, sceKernelDebugOutText, sceKernelUsleep, sceKernelGetProcessTime, sceKernelOpen/Write/Close, scePthreadCreate/Join |
+| `/data/nexHEN/plugins/ttpc_hello.prx` | uploaded via FTP | console auto-unwrapped the FSELF container into the raw ET_SCE_DYNAMIC PRX (66,819 bytes) — normal |
+| `/data/nexHEN/plugins.ini` | appended `[PPSA14002]` + `/data/nexHEN/plugins/ttpc_hello.prx?autoload` | original backed up at `ttpc-ps5/logs/nexhen_plugins.ini.bak` |
+| `/data/ttpc/README.txt` | created `/data/ttpc/` on the console | plugin writes `/data/ttpc/hello.log` (fallback `/data/hello.log`) |
 
-`ttcp_hello.prx` on start:
+`ttpc_hello.prx` on start:
 1. shows a PS5 toast notification: `TTPC-PS5 hello plugin loaded!\nPID: <pid>`
-2. writes `[ttc t=...ms] module_start ok pid=... build=...` + the Gate G0 line to `/data/ttc/hello.log`
+2. writes `[ttpc t=...ms] module_start ok pid=... build=...` + the Gate G0 line to `/data/ttpc/hello.log`
 3. emits the same lines to klog (`sceKernelDebugOutText`, visible on TCP 3232)
 4. spawns a worker thread with 3 heartbeats, 5 s apart.
 
@@ -46,19 +46,19 @@ BG3 = `PPSA14002`, version `01.800.905`, SDK 4.00 metadata. GTA VI (`PPSA01547`)
 1. Close GTA VI (if still open) and **launch Baldur's Gate 3** (PPSA14002) from the home screen.
 2. Get to the title screen / into the game, wait ~15 s.
 3. Watch for the toast notification on screen.
-4. Then from the Mac run `ttc-ps5/scripts/check-gate0.sh 192.168.1.87` (looks at `/data/ttc/hello.log`, `/data/hello.log`, nexHEN daemon log, and a klog sample).
+4. Then from the Mac run `ttpc-ps5/scripts/check-gate0.sh 192.168.1.87` (looks at `/data/ttpc/hello.log`, `/data/hello.log`, nexHEN daemon log, and a klog sample).
 
-If nexHEN does not pick the plugin up (its boot-time storage scan reported "0 plugin(s)" before our upload), open the nexHEN Toolbox → Plugins page (it rescans `/data/nexHEN/plugins`) and bind/load `ttcp_hello.prx` to `PPSA14002`, or reload nexHEN. If the game reports error `0x80020063` (ESDKVERSION), rebuild `ttcp_hello.prx` with `SDK_VER/PPR_SDK/SDK_UNK` matching the game's SDK 4.00 metadata.
+If nexHEN does not pick the plugin up (its boot-time storage scan reported "0 plugin(s)" before our upload), open the nexHEN Toolbox → Plugins page (it rescans `/data/nexHEN/plugins`) and bind/load `ttpc_hello.prx` to `PPSA14002`, or reload nexHEN. If the game reports error `0x80020063` (ESDKVERSION), rebuild `ttpc_hello.prx` with `SDK_VER/PPR_SDK/SDK_UNK` matching the game's SDK 4.00 metadata.
 
 ## Helper commands
 
 ```sh
-ttc-ps5/scripts/ps5.sh ls   192.168.1.87 /data/nexHEN/plugins
-ttc-ps5/scripts/ps5.sh get  192.168.1.87 /data/ttc/hello.log ttc-ps5/logs/hello.log
-ttc-ps5/scripts/ps5.sh put  192.168.1.87 ttc-ps5/dist/ttcp_hello.prx /data/nexHEN/plugins/ttcp_hello.prx
-ttc-ps5/scripts/ps5.sh send 192.168.1.87 <payload.elf>          # elfldr :9021
-ttc-ps5/scripts/ps5.sh klog 192.168.1.87 4 'ttc|ttcp_hello'     # klog sample
-ttc-ps5/scripts/check-gate0.sh 192.168.1.87                     # Gate G0 evidence
+ttpc-ps5/scripts/ps5.sh ls   192.168.1.87 /data/nexHEN/plugins
+ttpc-ps5/scripts/ps5.sh get  192.168.1.87 /data/ttpc/hello.log ttpc-ps5/logs/hello.log
+ttpc-ps5/scripts/ps5.sh put  192.168.1.87 ttpc-ps5/dist/ttpc_hello.prx /data/nexHEN/plugins/ttpc_hello.prx
+ttpc-ps5/scripts/ps5.sh send 192.168.1.87 <payload.elf>          # elfldr :9021
+ttpc-ps5/scripts/ps5.sh klog 192.168.1.87 4 'ttpc|ttpc_hello'     # klog sample
+ttpc-ps5/scripts/check-gate0.sh 192.168.1.87                     # Gate G0 evidence
 ```
 
 Notes:

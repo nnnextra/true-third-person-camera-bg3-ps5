@@ -1,9 +1,9 @@
-# TTCP-PS5 native ELF plugin. Build:
-#   ttc-ps5/scripts/sdk-build.sh make -C ps5/ttcp
+# TTPC-PS5 native ELF plugin. Build:
+#   ttpc-ps5/scripts/sdk-build.sh make -C ps5/ttpc
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 CC      := $(PS5_PAYLOAD_SDK)/bin/prospero-clang
 OUT_DIR ?= ../../dist
-ELF     := ttcp.elf
+ELF     := ttpc.elf
 
 all: $(OUT_DIR)/$(ELF)
 

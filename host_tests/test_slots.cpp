@@ -7,7 +7,7 @@ static void chk(bool c, const char *m) { if (!c) { printf("FAIL %s\n", m); fails
 
 int main()
 {
-    ttc::PlayerSlotMap m;
+    ttpc::PlayerSlotMap m;
     chk(m.Find(1) == -1, "unknown pid before assignment");
     chk(m.FindOrAssign(1) == 0, "pid 1 -> slot 0");
     chk(m.FindOrAssign(1) == 0, "pid 1 again stays slot 0");

@@ -1,8 +1,8 @@
-p = '/work/ttc-ps5/ps5/ttcp/main.cpp'
+p = '/work/ttpc-ps5/ps5/ttpc/main.cpp'
 s = open(p).read()
 
 # 1) cave globals
-old = "unsigned long long g_cave_back = 0;\n}\nextern \"C\" void ttcp_input_cave(void);"
+old = "unsigned long long g_cave_back = 0;\n}\nextern \"C\" void ttpc_input_cave(void);"
 assert s.count(old) == 1
 new = """unsigned long long g_cave_back = 0;
 /* v0.27: upstream HandleToggleInputMode skip-toggle parity. Armed in the camera-input cave when a native
@@ -19,8 +19,8 @@ volatile int g_toggle_last_id = -1;
 unsigned long long g_toggle_slot_ptr = 0;
 unsigned long long g_toggle_back = 0;
 }
-extern "C" void ttcp_input_cave(void);
-extern "C" void ttcp_toggle_cave(void);"""
+extern "C" void ttpc_input_cave(void);
+extern "C" void ttpc_toggle_cave(void);"""
 s = s.replace(old, new, 1)
 
 # 2) arm skip flag in the zero-zoom branch of the input cave
@@ -41,7 +41,7 @@ new = '''    "  incl g_cave_zoomzero_hits(%rip)\\n"
     "  vxorps %xmm1, %xmm1, %xmm1\\n"'''
 s = s.replace(old, new, 1)
 
-# 3) toggle dispatcher entry cave (insert after ttcp_input_cave asm block)
+# 3) toggle dispatcher entry cave (insert after ttpc_input_cave asm block)
 anchor = '''    "  movzbl 0x1c(%rax), %eax\\n"
     "  jmp *g_cave_back(%rip)\\n"
     ".previous\\n"
@@ -54,9 +54,9 @@ cave = r'''
  * While skip flag is armed, swallow the next ToggleInputMode (0xC0) event by returning 1 ("handled"). */
 __asm__(
     ".text\n"
-    ".globl ttcp_toggle_cave\n"
-    ".type ttcp_toggle_cave,@function\n"
-    "ttcp_toggle_cave:\n"
+    ".globl ttpc_toggle_cave\n"
+    ".type ttpc_toggle_cave,@function\n"
+    "ttpc_toggle_cave:\n"
     "  test %rsi, %rsi\n"
     "  je 8f\n"
     "  movl (%rsi), %eax\n"
@@ -87,7 +87,7 @@ __asm__(
 s = s.replace(anchor, anchor + cave, 1)
 
 # 4) pre_update: publish L3 state for the cave
-old = "    g_zero_zoom_on = (g_cur->close_view || ttc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0)) ? 1 : 0;\n"
+old = "    g_zero_zoom_on = (g_cur->close_view || ttpc::IsPitchUnlockedForMode(flags, g_cfg.immersive_mode != 0, g_cfg.pitch_unlock != 0)) ? 1 : 0;\n"
 assert s.count(old) == 1
 s = s.replace(old, old + "    g_cave_l3_down = (g_pad_buttons & 0x2) ? 1 : 0;\n", 1)
 
@@ -123,7 +123,7 @@ hook = r'''
             g_toggle_back = entry + 14;
             g_toggle_slot_ptr = g_base + 0x8A6E668ULL;
             unsigned char patch[14] = {0xff, 0x25, 0x00, 0x00, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0};
-            uint64_t cave = (uint64_t)&ttcp_toggle_cave;
+            uint64_t cave = (uint64_t)&ttpc_toggle_cave;
             memcpy(patch + 6, &cave, 8);
             memcpy((void *)entry, patch, 14);
             __builtin___clear_cache((char *)entry, (char *)entry + 14);
@@ -135,11 +135,11 @@ hook = r'''
 s = s.replace(anchor, anchor + hook, 1)
 
 # 7) version bump
-s = s.replace("=== TTCP-PS5 v0.26 start pid=", "=== TTCP-PS5 v0.27 start pid=")
-s = s.replace("=== TTCP-PS5 v0.26 installed (waiting for UpdateCamera)", "=== TTCP-PS5 v0.27 installed (waiting for UpdateCamera)")
+s = s.replace("=== TTPC-PS5 v0.26 start pid=", "=== TTPC-PS5 v0.27 start pid=")
+s = s.replace("=== TTPC-PS5 v0.26 installed (waiting for UpdateCamera)", "=== TTPC-PS5 v0.27 installed (waiting for UpdateCamera)")
 open(p, 'w').write(s)
 
-q = '/work/ttc-ps5/scripts/rp_ready.py'
-t = open(q).read().replace('MARK = "=== TTCP-PS5 v0.26 start"', 'MARK = "=== TTCP-PS5 v0.27 start"')
+q = '/work/ttpc-ps5/scripts/rp_ready.py'
+t = open(q).read().replace('MARK = "=== TTPC-PS5 v0.26 start"', 'MARK = "=== TTPC-PS5 v0.27 start"')
 open(q, 'w').write(t)
 print("patched v0.27 ok")

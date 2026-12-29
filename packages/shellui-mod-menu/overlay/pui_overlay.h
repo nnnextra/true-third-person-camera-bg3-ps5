@@ -4,7 +4,7 @@
 
 #include "overlay_model.h"
 
-namespace ttcov {
+namespace ttpcov {
 
 struct MonoApi {
     void* (*mono_get_root_domain)();
@@ -127,4 +127,4 @@ private:
     void resolve_screen_size();
 };
 
-} // namespace ttcov
+} // namespace ttpcov

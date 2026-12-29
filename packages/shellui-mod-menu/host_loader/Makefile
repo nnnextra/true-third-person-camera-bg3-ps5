@@ -3,7 +3,7 @@
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 CC := $(PS5_PAYLOAD_SDK)/bin/prospero-clang
 BIN_DIR := bin
-LOADER_ELF := $(BIN_DIR)/ttc_overlay_host.elf
+LOADER_ELF := $(BIN_DIR)/ttpc_overlay_host.elf
 LOADER_CFLAGS := -target x86_64-sie-ps5 -O2 -Wall -Wno-unused-function -Iloader -Icommon
 LOADER_SRCS := loader/main.c loader/proc.c loader/ucred.c loader/injector.c loader/pt.c loader/elfldr.c loader/notify.c loader/loader_log.c loader/embedded_payload.S
 

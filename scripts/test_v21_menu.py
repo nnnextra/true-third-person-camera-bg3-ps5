@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """v0.21 live test: R3-hold in-game menu + PS5 toast feedback + config.txt write-back.
 
-Run after deploying dist/ttcp.elf (v0.21) and launching the game into gameplay with RP available.
+Run after deploying dist/ttpc.elf (v0.21) and launching the game into gameplay with RP available.
 Checks:
-  1. startup toast probe (needs /data/ttc/toast_test.txt before load): "toast: ... send rc=" lines
-  2. hold R3 0.6 s -> "toast: send rc=0 body='Menu open...'" in ttcp.log, frame captured
+  1. startup toast probe (needs /data/ttpc/toast_test.txt before load): "toast: ... send rc=" lines
+  2. hold R3 0.6 s -> "toast: send rc=0 body='Menu open...'" in ttpc.log, frame captured
   3. d-pad down/right adjust -> toast lines, log changes
   4. Circle -> "menu: settings saved to config.txt", config.txt values updated on PS5
 Restores the original config.txt afterwards.
@@ -30,12 +30,12 @@ def log_len():
     return len(out[i:]) if i >= 0 else 0
 
 def cfg_get():
-    return subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttc/config.txt" % c.IP],
+    return subprocess.run(["curl", "-s", "-m", "10", "ftp://%s:2121/data/ttpc/config.txt" % c.IP],
                           capture_output=True, text=True).stdout
 
 def main():
     orig_cfg = cfg_get()
-    open('/tmp/_ttcp_cfg_backup.txt', 'w').write(orig_cfg)
+    open('/tmp/_ttpc_cfg_backup.txt', 'w').write(orig_cfg)
     print("orig close_zoom line:", [l for l in orig_cfg.splitlines() if l.startswith("close_zoom=")], flush=True)
     # startup toast probe already happened if marker existed before launch; print toast lines so far
     out = fetch_log()
@@ -72,12 +72,12 @@ def main():
     print("far_zoom after:", [l for l in cfg2.splitlines() if l.startswith("far_zoom=")], flush=True)
 
     # restore original config.txt
-    open('/tmp/_ttcp_cfg_restore.txt', 'w').write(orig_cfg)
-    subprocess.run(["curl", "-s", "-m", "10", "-T", "/tmp/_ttcp_cfg_restore.txt",
-                    "ftp://%s:2121/data/ttc/config.txt" % c.IP], timeout=30)
+    open('/tmp/_ttpc_cfg_restore.txt', 'w').write(orig_cfg)
+    subprocess.run(["curl", "-s", "-m", "10", "-T", "/tmp/_ttpc_cfg_restore.txt",
+                    "ftp://%s:2121/data/ttpc/config.txt" % c.IP], timeout=30)
     print("config restored", flush=True)
     time.sleep(1.5)
-    crash = subprocess.run(["curl", "-s", "-m", "8", "ftp://%s:2121/data/ttc/crash.log" % c.IP],
+    crash = subprocess.run(["curl", "-s", "-m", "8", "ftp://%s:2121/data/ttpc/crash.log" % c.IP],
                            capture_output=True, text=True).stdout
     print("crash bytes:", len(crash), "alive:", bool(c.game_proc()), flush=True)
 

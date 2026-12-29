@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-using namespace ttcov;
+using namespace ttpcov;
 
 static void write_file(const std::string& p, const std::string& s) {
     FILE* f = fopen(p.c_str(), "wb"); assert(f); fwrite(s.data(), 1, s.size(), f); fclose(f);
@@ -16,7 +16,7 @@ static void write_file(const std::string& p, const std::string& s) {
 static bool near(double a, double b) { return std::fabs(a - b) < 1e-6; }
 
 int main() {
-    char tmpl[] = "/tmp/ttcov_test_XXXXXX";
+    char tmpl[] = "/tmp/ttpcov_test_XXXXXX";
     char* dir = mkdtemp(tmpl); assert(dir);
     std::string root = dir;
     mkdir((root + "/presets").c_str(), 0777);

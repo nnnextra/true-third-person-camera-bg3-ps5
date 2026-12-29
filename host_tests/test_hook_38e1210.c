@@ -1,7 +1,7 @@
 /*
  * Host harness: run the REAL eboot function 0x38e1210 (GetDefaultPitch) from a
  * fixed-address mapping, call it directly, then call it through the exact
- * ttcp_hook entry-patch + trampoline + asm-stub used for hook index 4.
+ * ttpc_hook entry-patch + trampoline + asm-stub used for hook index 4.
  * Verifies the hook path returns the same float as the direct call.
  */
 #define _GNU_SOURCE
@@ -106,7 +106,7 @@ int main(void)
     float direct2 = fn(obj, 0, 0);
     printf("direct call (sil=0) result: %.6f\n", direct2);
 
-    /* 4. build the hook exactly like ttcp_hook (L=12, i==4 trampoline) */
+    /* 4. build the hook exactly like ttpc_hook (L=12, i==4 trampoline) */
     unsigned char *page = mmap(NULL, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); /* far from entry, like the plugin */
     unsigned char *tramp = page;
     unsigned char *stub = page + 0x200;

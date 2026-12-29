@@ -57,7 +57,7 @@ static void hlog(const char *fmt, ...)
     va_end(ap);
     if (n <= 0) return;
     if ((size_t)n >= sizeof(line)) n = (int)sizeof(line) - 1;
-    klog_printf("[ttc-hook] %.*s\n", n, line);
+    klog_printf("[ttpc-hook] %.*s\n", n, line);
     if (g_fd >= 0) {
         (void)write(g_fd, line, (size_t)n);
         (void)write(g_fd, "\n", 1);
@@ -244,22 +244,22 @@ static void install_crash_handler(void)
 int main(void)
 {
     const int pid = (int)getpid();
-    mkdir("/data/ttc", 0777);
-    g_fd = open("/data/ttc/hook.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
-    g_crash_fd = open("/data/ttc/crash.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    mkdir("/data/ttpc", 0777);
+    g_fd = open("/data/ttpc/hook.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    g_crash_fd = open("/data/ttpc/crash.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     install_crash_handler();
 
     uint32_t handle = 0;
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
-    hlog("=== ttcp_hook v3 (safe multihook) start pid=%d base=%#llx", pid, (unsigned long long)g_base);
+    hlog("=== ttpc_hook v3 (safe multihook) start pid=%d base=%#llx", pid, (unsigned long long)g_base);
     if (g_base < 0x10000ULL) return 1;
 
-    /* optional selection: /data/ttc/hook_mask.txt with indices like "0" or "0,4" (default: all) */
+    /* optional selection: /data/ttpc/hook_mask.txt with indices like "0" or "0,4" (default: all) */
     int sel[NHOOKS];
     for (int i = 0; i < NHOOKS; ++i) sel[i] = 1;
     {
-        int mfd = open("/data/ttc/hook_mask.txt", O_RDONLY);
+        int mfd = open("/data/ttpc/hook_mask.txt", O_RDONLY);
         if (mfd >= 0) {
             char mb[64]; ssize_t mn = read(mfd, mb, sizeof(mb) - 1); close(mfd);
             if (mn > 0) {
@@ -336,6 +336,6 @@ int main(void)
         hlog("[%s] entry %#llx prot %d->%d L=%d -> stub %#llx tramp %#llx (tlen %d slen %d)",
              kName[i], (unsigned long long)entry, p0, p1, L, (unsigned long long)s, (unsigned long long)t, tl, sl);
     }
-    hlog("=== ttcp_hook v3 installed");
+    hlog("=== ttpc_hook v3 installed");
     return 0;
 }

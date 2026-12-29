@@ -13,7 +13,7 @@ void _start(void* arg) {
     Boot* b = (Boot*)arg;
     if (b) g_dbg = (dbg_fn)b->debug_out_addr;
     say("TTCOV_MIN payload alive");
-    try_path("/user/data/ttc/min_libc.log", "userdata-ttc-open-ok\n");
+    try_path("/user/data/ttpc/min_libc.log", "userdata-ttpc-open-ok\n");
     try_path("/user/data/overlay/min_libc.log", "userdata-overlay-open-ok\n");
     try_path("/system_tmp/min_libc.log", "systemtmp-open-ok\n");
     for (;;) usleep(1000000);

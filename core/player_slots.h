@@ -5,7 +5,7 @@
 // Header-only, no OS dependencies: host tests + PS5 payload SDK.
 #pragma once
 
-namespace ttc {
+namespace ttpc {
 
 struct PlayerSlotMap
 {
@@ -68,4 +68,4 @@ inline int ResolvePadIndex(int captured_pad, int slot_fallback, int nhandles)
     return idx;
 }
 
-} // namespace ttc
+} // namespace ttpc

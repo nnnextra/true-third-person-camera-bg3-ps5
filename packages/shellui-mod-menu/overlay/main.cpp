@@ -14,25 +14,30 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <string>
 
 // ---- host integration seam (weak: provide strong definitions in the ShellUI injector / HEN plugin) ----
 extern "C" {
-__attribute__((weak)) bool ttcov_host_resolve_mono(ttcov::MonoApi* api) { (void)api; return false; }
-__attribute__((weak)) bool ttcov_host_pad_read(ttcov::PadState* out) { (void)out; return false; }
-__attribute__((weak)) bool ttcov_host_pad_capture_acquire(void) { return false; }
-__attribute__((weak)) void ttcov_host_pad_capture_release(void) {}
-__attribute__((weak)) long long ttcov_host_now_ms(void) {
+__attribute__((weak)) bool ttpcov_host_resolve_mono(ttpcov::MonoApi* api) { (void)api; return false; }
+__attribute__((weak)) bool ttpcov_host_pad_read(ttpcov::PadState* out) { (void)out; return false; }
+__attribute__((weak)) bool ttpcov_host_pad_capture_acquire(void) { return false; }
+__attribute__((weak)) void ttpcov_host_pad_capture_release(void) {}
+__attribute__((weak)) long long ttpcov_host_now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (long long)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
 }
 }
 
-using namespace ttcov;
+using namespace ttpcov;
+
+static std::string data_file(const char* name) {
+    return std::string(ttpcov::data_root()) + "/" + name;
+}
 
 static void ov_log(const char* fmt, ...) {
-    int fd = open("/user/data/ttc/overlay.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
-    if (fd < 0) fd = open("/system_tmp/ttc_overlay.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+    int fd = open(data_file("overlay.log").c_str(), O_WRONLY | O_CREAT | O_APPEND, 0666);
+    if (fd < 0) fd = open("/system_tmp/ttpc_overlay.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
     if (fd < 0) return;
     char buf[512];
     va_list ap;
@@ -112,11 +117,11 @@ bool json_bool_or(const char* js, const char* key, bool def) {
 
 int read_camera_close_view(void) {
     char b[256];
-    if (read_small_file("/user/data/ttc/camera_state.txt", b, sizeof(b)) > 0) {
+    if (read_small_file(data_file("camera_state.txt").c_str(), b, sizeof(b)) > 0) {
         const char* p = strstr(b, "close_view=");
         if (p) return atoi(p + 11) ? 1 : 0;
     }
-    if (read_small_file("/user/data/ttc/camera_state.json", b, sizeof(b)) > 0)
+    if (read_small_file(data_file("camera_state.json").c_str(), b, sizeof(b)) > 0)
         return json_bool_or(b, "CloseViewMode", false) ? 1 : 0;
     return 0;
 }
@@ -132,7 +137,7 @@ bool settings_bool_or(const OverlayModel& m, const char* key, bool def) {
 
 void build_camera_status(StatusPopup* sp) {
     char js[4096];
-    if (read_small_file("/user/data/ttc/settings.json", js, sizeof(js)) <= 0) js[0] = 0;
+    if (read_small_file(data_file("settings.json").c_str(), js, sizeof(js)) <= 0) js[0] = 0;
     const int close = read_camera_close_view();
     const double close_zoom = json_num_or(js, "ZoomToggleCloseValue", 2.5);
     const double close_fov = json_num_or(js, "ZoomToggleCloseFOV", 40.0);
@@ -160,30 +165,39 @@ void build_camera_status(StatusPopup* sp) {
 }
 } // namespace
 
-extern "C" int ttc_overlay_payload_main(void) {
-    ov_log("ttc_overlay: payload start\n");
+extern "C" int ttpc_overlay_payload_main(void) {
+    ov_log("ttpc_overlay: payload start\n");
     MonoApi api;
-    if (!ttcov_host_resolve_mono(&api)) {
-        ov_log("ttc_overlay: fail-closed - no Mono resolver from host glue\n");
+    if (!ttpcov_host_resolve_mono(&api)) {
+        ov_log("ttpc_overlay: fail-closed - no Mono resolver from host glue\n");
         return 1;
     }
     PuiOverlay pui;
     if (!pui.init(&api)) {
-        ov_log("ttc_overlay: fail-closed - PUI/Mono classes unavailable\n");
+        ov_log("ttpc_overlay: fail-closed - PUI/Mono classes unavailable\n");
         return 1;
     }
-    ov_log("ttc_overlay: PUI init ok\n");
+    ov_log("ttpc_overlay: PUI init ok\n");
     OverlayModel model;
     std::string err;
-    if (!model.init(ConfigPaths{}, &err)) {
-        ov_log("ttc_overlay: model init failed: %s\n", err.c_str());
+    ConfigPaths cp;
+    {
+        const std::string root = ttpcov::data_root();
+        cp.rows = root + "/overlay/rows.json";
+        cp.settings = root + "/settings.json";
+        cp.active_preset = root + "/active_preset.txt";
+        cp.presets_dir = root + "/presets";
+        cp.overlay_state = root + "/overlay_state.json";
+    }
+    if (!model.init(cp, &err)) {
+        ov_log("ttpc_overlay: model init failed: %s\n", err.c_str());
         return 1;
     }
-    ov_log("ttc_overlay: model rows=%zu presets=%zu (%s)\n", model.rows().size(), model.presets().size(), model.paths().settings.c_str());
+    ov_log("ttpc_overlay: model rows=%zu presets=%zu (%s)\n", model.rows().size(), model.presets().size(), model.paths().settings.c_str());
 
-    int ready_fd = open("/system_tmp/ttc_overlay_ready", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    int ready_fd = open("/system_tmp/ttpc_overlay_ready", O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (ready_fd >= 0) close(ready_fd);
-    unlink("/system_tmp/ttc_overlay_unload"); /* v1.04: clear a stale unload request from a previous session */
+    unlink("/system_tmp/ttpc_overlay_unload"); /* v1.04: clear a stale unload request from a previous session */
 
     bool captured = false;
     bool combo_latched = false;
@@ -201,44 +215,44 @@ extern "C" int ttc_overlay_payload_main(void) {
     int status_logs = 0;
 
     for (;;) {
-        const long long now = ttcov_host_now_ms();
+        const long long now = ttpcov_host_now_ms();
         {   /* v1.04: heartbeat the ready marker (~400 ms) so the game plugin can tell a live overlay from a dead
              * one and drop a stale capture lease / pad-neutralisation instead of staying stuck. */
             static long long last_hb = 0;
             if (now - last_hb >= 400) {
                 last_hb = now;
                 /* write content (not just O_TRUNC) so the mtime really advances on every filesystem */
-                int hb = open("/system_tmp/ttc_overlay_ready", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+                int hb = open("/system_tmp/ttpc_overlay_ready", O_WRONLY | O_CREAT | O_TRUNC, 0666);
                 if (hb >= 0) { ssize_t w = write(hb, "1\n", 2); (void)w; close(hb); }
             }
         }
-        if (access("/system_tmp/ttc_overlay_unload", F_OK) == 0) {
-            ov_log("ttc_overlay: unload requested\n");
-            unlink("/system_tmp/ttc_overlay_unload"); /* v1.04: consume the request so a re-inject starts cleanly */
+        if (access("/system_tmp/ttpc_overlay_unload", F_OK) == 0) {
+            ov_log("ttpc_overlay: unload requested\n");
+            unlink("/system_tmp/ttpc_overlay_unload"); /* v1.04: consume the request so a re-inject starts cleanly */
             break;
         }
         if (!pui.ensure_attached()) {
             if (attached_once) {
-                ov_log("ttc_overlay: Game scene gone - detaching\n");
+                ov_log("ttpc_overlay: Game scene gone - detaching\n");
                 pui.detach();
                 if (model.is_open()) model.close();
-                if (captured) { ttcov_host_pad_capture_release(); captured = false; }
+                if (captured) { ttpcov_host_pad_capture_release(); captured = false; }
                 attached_once = false;
             } else {
                 static long long last_wait_log = 0;
                 if (now - last_wait_log >= 3000) {
                     last_wait_log = now;
-                    ov_log("ttc_overlay: waiting for Game scene (%s)\n", pui.last_error());
+                    ov_log("ttpc_overlay: waiting for Game scene (%s)\n", pui.last_error());
                 }
             }
             usleep(100 * 1000);
             continue;
         }
-        if (!attached_once) ov_log("ttc_overlay: Game scene attached\n");
+        if (!attached_once) ov_log("ttpc_overlay: Game scene attached\n");
         attached_once = true;
 
         PadState pad;
-        if (!ttcov_host_pad_read(&pad)) { usleep(16 * 1000); continue; }
+        if (!ttpcov_host_pad_read(&pad)) { usleep(16 * 1000); continue; }
         const unsigned b = pad.buttons;
         const unsigned pressed = b & ~prev_buttons;
         prev_buttons = b;
@@ -251,17 +265,17 @@ extern "C" int ttc_overlay_payload_main(void) {
             if (!combo_latched && now - combo_start >= tm.combo_hold_ms) {
                 combo_latched = true;
                 if (!model.is_open()) {
-                    if (ttcov_host_pad_capture_acquire()) {
+                    if (ttpcov_host_pad_capture_acquire()) {
                         captured = true;
                         model.open(now);
-                        ov_log("ttc_overlay: open (capture acquired)\n");
+                        ov_log("ttpc_overlay: open (capture acquired)\n");
                     } else {
-                        ov_log("ttc_overlay: open refused - pad capture lease unavailable (fail-closed)\n");
+                        ov_log("ttpc_overlay: open refused - pad capture lease unavailable (fail-closed)\n");
                     }
                 } else {
                     model.close();
-                    if (captured) { ttcov_host_pad_capture_release(); captured = false; }
-                    ov_log("ttc_overlay: close (combo)\n");
+                    if (captured) { ttpcov_host_pad_capture_release(); captured = false; }
+                    ov_log("ttpc_overlay: close (combo)\n");
                 }
             }
         } else {
@@ -333,8 +347,8 @@ extern "C" int ttc_overlay_payload_main(void) {
                 if (pressed & kBtnCross) model.cross(now);
                 if (pressed & kBtnCircle) {
                     if (model.circle(now)) {
-                        if (captured) { ttcov_host_pad_capture_release(); captured = false; }
-                        ov_log("ttc_overlay: close (circle)\n");
+                        if (captured) { ttpcov_host_pad_capture_release(); captured = false; }
+                        ov_log("ttpc_overlay: close (circle)\n");
                     }
                 }
             }
@@ -343,7 +357,7 @@ extern "C" int ttc_overlay_payload_main(void) {
             pui.render(v, tm, model.layout(), now);
             StatusPopup none;
             pui.render_status(none, model.layout());
-            if (!model.is_open() && captured) { ttcov_host_pad_capture_release(); captured = false; }
+            if (!model.is_open() && captured) { ttpcov_host_pad_capture_release(); captured = false; }
             // ~60 Hz UI loop
             usleep(16 * 1000);
         } else {
@@ -355,12 +369,12 @@ extern "C" int ttc_overlay_payload_main(void) {
 
     if (model.is_open()) model.close();
     pui.detach();
-    if (captured) ttcov_host_pad_capture_release();
-    unlink("/system_tmp/ttc_overlay_unload");
-    unlink("/system_tmp/ttc_overlay_ready");
-    ov_log("ttc_overlay: exit\n");
+    if (captured) ttpcov_host_pad_capture_release();
+    unlink("/system_tmp/ttpc_overlay_unload");
+    unlink("/system_tmp/ttpc_overlay_ready");
+    ov_log("ttpc_overlay: exit\n");
     return 0;
 }
 
 // PS5 ELF entry point (the ShellUI injector starts a thread at _start with the bootstrap args pointer).
-extern "C" void _start(void* arg) { ttcov_set_bootstrap(arg); (void)ttc_overlay_payload_main(); }
+extern "C" void _start(void* arg) { ttpcov_set_bootstrap(arg); (void)ttpc_overlay_payload_main(); }

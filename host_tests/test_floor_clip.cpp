@@ -1,11 +1,11 @@
-// Host unit test for ttc::FarFloorClipZoom (upstream AdjustCameraZoomForPitch math).
+// Host unit test for ttpc::FarFloorClipZoom (upstream AdjustCameraZoomForPitch math).
 // Build: c++ -std=c++17 -I../core test_floor_clip.cpp -o /tmp/test_floor_clip && /tmp/test_floor_clip
 #include "camera_math.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 
-using namespace ttc;
+using namespace ttpc;
 
 int main() {
     bool ch = false;

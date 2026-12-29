@@ -4,7 +4,7 @@
 #   dist/ploader.elf      - PS5 plugin loader (entity6/ps5-plugin-loader, GPL-3.0)
 #   dist/ploader.toml     - loader config template
 #
-# Usage: ttc-ps5/scripts/build-dist.sh
+# Usage: ttpc-ps5/scripts/build-dist.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE/.."

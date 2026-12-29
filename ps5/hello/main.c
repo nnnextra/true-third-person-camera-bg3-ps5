@@ -4,7 +4,7 @@
  * Injected into the Baldur's Gate 3 PS5 process by ploader (or another PRX injector).
  * Proves that:
  *   1. a homebrew PRX can be mapped and executed inside the PPSA title on 14.42,
- *   2. the plugin can write a log file under /data/ttc (requires ploader expose_data=true),
+ *   2. the plugin can write a log file under /data/ttpc (requires ploader expose_data=true),
  *   3. kernel log lines reach dmesg / ps5debug-NG's klog forwarder.
  *
  * Entry symbol: ploader's manual mapper looks for the SCE NID of "module_start"
@@ -26,8 +26,8 @@
 
 #include <ps5/klog.h>
 
-#define TTC_DIR       "/data/ttc"
-#define TTC_LOG_FILE  "/data/ttc/hello.log"
+#define TTC_DIR       "/data/ttpc"
+#define TTC_LOG_FILE  "/data/ttpc/hello.log"
 #define TTC_FALLBACK  "/data/hello.log"
 
 static int g_log_fd = -1;
@@ -66,7 +66,7 @@ static void ttc_log(const char *fmt, ...)
         write_all(g_log_fd, "\n", 1);
     }
     /* Also mirror to the kernel log: visible via ps5debug-NG klog forwarder (port 3232). */
-    klog_printf("[ttc] %.*s\n", n, line);
+    klog_printf("[ttpc] %.*s\n", n, line);
 }
 
 static void open_log(void)
@@ -80,14 +80,14 @@ static void open_log(void)
         return;
     }
     err = errno;
-    klog_printf("[ttc] open(%s) failed errno=%d; trying fallback\n", TTC_LOG_FILE, err);
+    klog_printf("[ttpc] open(%s) failed errno=%d; trying fallback\n", TTC_LOG_FILE, err);
 
     g_log_fd = open(TTC_FALLBACK, O_WRONLY | O_CREAT | O_APPEND, 0666);
     if (g_log_fd >= 0) {
         g_log_path = TTC_FALLBACK;
         return;
     }
-    klog_printf("[ttc] open(%s) failed errno=%d; file logging disabled\n", TTC_FALLBACK, errno);
+    klog_printf("[ttpc] open(%s) failed errno=%d; file logging disabled\n", TTC_FALLBACK, errno);
 }
 
 /*
@@ -102,14 +102,14 @@ int ttc_module_start(unsigned long argc, void *argv, void *envp)
     (void)argv;
     (void)envp;
 
-    klog_puts("[ttc] hello.prx: module_start entered\n");
+    klog_puts("[ttpc] hello.prx: module_start entered\n");
     open_log();
 
     ttc_log("============================================================");
     ttc_log("TTPC-PS5 hello plugin running inside Baldur's Gate 3");
     ttc_log("pid=%d uid=%d log=%s fd=%d", (int)getpid(), (int)getuid(), g_log_path, g_log_fd);
     ttc_log("compiled %s %s", __DATE__, __TIME__);
-    ttc_log("if you can read this from /data/ttc/hello.log, Gate G0 is OPEN");
+    ttc_log("if you can read this from /data/ttpc/hello.log, Gate G0 is OPEN");
     ttc_log("============================================================");
 
     if (g_log_fd >= 0) {
