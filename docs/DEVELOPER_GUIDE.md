@@ -1,7 +1,11 @@
-# Developer guide — building on the ttpс-ps5 toolkit
+# Developer guide — building on the ttpc-ps5 toolkit
 
-This page is for PS5 modders who want to reuse pieces of ttpс-ps5 instead of starting from scratch. Everything here is
-GPL-3.0-or-later; no game code or assets are included. The reusable code lives in [`packages/`](../packages/README.md):
+This page is for PS5 modders who want to reuse pieces of ttpc-ps5 instead of starting from scratch. Everything here is
+GPL-3.0-or-later; no game code or assets are included. The reusable code lives in [`packages/`](../packages/README.md)
+and is also published as standalone repositories:
+[shellui-mod-menu](https://github.com/nnnextra/shellui-mod-menu) ·
+[ps5-mod-kit](https://github.com/nnnextra/ps5-mod-kit) ·
+[bg3-ps5-camera](https://github.com/nnnextra/bg3-ps5-camera).
 
 | package | what you get | use it for |
 |---|---|---|

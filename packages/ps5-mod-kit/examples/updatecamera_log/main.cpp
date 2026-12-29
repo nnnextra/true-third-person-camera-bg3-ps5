@@ -30,7 +30,12 @@
 
 #include "ps5kit_hook.h"
 #include "ps5kit_mem.h"
-#include "bg3ps5_camera.h"   /* OFF_UPDATE_CAMERA, CAM_DESIRED_ROOT */
+
+/* Offsets used by this example (the full camera offset table lives in the sibling bg3-ps5-camera package).
+ * PPSA14002 v01.800.905 ONLY — re-verify after any game update. */
+#define EXAMPLE_OFF_UPDATE_CAMERA 0x38B22D0ULL
+#define EXAMPLE_CAM_DESIRED_ROOT  0x24ULL /* CameraObject: Vector3 desiredCameraRootPos */
+#define EXAMPLE_CAM_DESIRED_ZOOM  0x5CULL /* CameraObject: float desiredZoom */
 
 static int g_log_fd = -1;
 static void elog(const char *fmt, ...)
@@ -56,10 +61,10 @@ static void hook_update_camera(uint64_t a1, uint64_t a2, uint64_t a3, void *ctx)
         if (ctx) memcpy(&cam, (const char *)ctx + 0x30, 8);
         elog("UpdateCamera #%llu: cam=%#llx desiredRoot=(%.2f,%.2f,%.2f) desiredZoom=%.2f\n",
              (unsigned long long)n, (unsigned long long)cam,
-             (double)(cam ? rdf(cam + CAM_DESIRED_ROOT) : 0.f),
-             (double)(cam ? rdf(cam + CAM_DESIRED_ROOT + 4) : 0.f),
-             (double)(cam ? rdf(cam + CAM_DESIRED_ROOT + 8) : 0.f),
-             (double)(cam ? rdf(cam + CAM_DESIRED_ZOOM) : 0.f));
+             (double)(cam ? rdf(cam + EXAMPLE_CAM_DESIRED_ROOT) : 0.f),
+             (double)(cam ? rdf(cam + EXAMPLE_CAM_DESIRED_ROOT + 4) : 0.f),
+             (double)(cam ? rdf(cam + EXAMPLE_CAM_DESIRED_ROOT + 8) : 0.f),
+             (double)(cam ? rdf(cam + EXAMPLE_CAM_DESIRED_ZOOM) : 0.f));
     }
     g_tramp_update(a1, a2, a3, ctx); /* always run the original function */
 }
@@ -75,7 +80,7 @@ int main(void)
     const uint64_t base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     if (base < 0x10000ULL) { elog("bad eboot base\n"); return 1; }
 
-    const uint64_t entry = base + OFF_UPDATE_CAMERA;
+    const uint64_t entry = base + EXAMPLE_OFF_UPDATE_CAMERA;
     const uint64_t page = entry & ~0xFFFULL;
     const int prot0 = kernel_get_vmem_protection(pid, (intptr_t)page, 0x1000);
     if (prot0 != 7) kernel_set_vmem_protection(pid, (intptr_t)page, 0x1000, 7);

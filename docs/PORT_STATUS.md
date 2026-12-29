@@ -2341,7 +2341,7 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   * packages/README.md: package table, dependency direction, split-out order.
 - Release tarball regenerated: dist/ttpc-ps5-v1.06-src.tar.gz (261 files).
 
-## 2026-12-29 ~12:58: v1.07 - rename everything to ttpс (TTPC) with legacy data-dir compatibility
+## 2026-12-29 ~12:58: v1.07 - rename everything to ttpc (TTPC) with legacy data-dir compatibility
 
 - Renamed: ps5/ttcp -> ps5/ttpc; dist/ttpc.elf; script ttpc_settings_ui.py; overlay payload/host ttpc_overlay_*.elf;
   markers /system_tmp/ttpc_overlay_ready / _unload; data dir /data/ttpc; namespace ttc -> ttpc; TTPC-PS5 banners/toast;

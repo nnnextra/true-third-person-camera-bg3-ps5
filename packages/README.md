@@ -10,6 +10,14 @@ have a clear boundary and can later be lifted into their own repositories withou
 | `bg3-ps5-camera/` | BG3 camera native layer for PPSA14002 v01.800.905: `include/bg3ps5_camera.h` (hook offsets, CameraObject/CameraDefinition offsets, API) + `src/bg3ps5_camera.cpp` (camera query hook context cache, real floor query via 0x38c3bd0, iterative floor-clip). | other camera / photo-mode / FOV mods | **extracted and used by the mod** (v1.08) |
 | `bg3-ps5-bridge/` *(future)* | Script-Extender-less game-state readers: component manager walk, FixedString resolver, character/trigger lookup, status scan conventions. | any BG3 PS5 mod needing live game state | planned — currently inside `ps5/ttpc/main.cpp` |
 
+## Standalone repositories
+
+Each package is also published as its own repository (plain-language READMEs, examples, notices):
+
+- https://github.com/nnnextra/shellui-mod-menu
+- https://github.com/nnnextra/ps5-mod-kit
+- https://github.com/nnnextra/bg3-ps5-camera
+
 ## How the mod uses them
 
 `ps5/ttpc/main.cpp` includes the packages directly from the repo (no submodules yet). The ShellUI menu talks to the

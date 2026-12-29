@@ -1,4 +1,18 @@
-# ttpс-ps5 v1.09 — developer resources release
+# ttpс-ps5 v1.10 — plain-language docs + standalone package repositories
+
+- The main README is rewritten for players first: what the mod does in plain words, what you need, step-by-step
+  install, controls, in-game menu, troubleshooting, limitations — with the technical details, build instructions and
+  developer links further down.
+- The reusable packages are now also published as their own repositories, each with a newcomer-friendly README,
+  examples and license/notices: [shellui-mod-menu](https://github.com/nnnextra/shellui-mod-menu),
+  [ps5-mod-kit](https://github.com/nnnextra/ps5-mod-kit), [bg3-ps5-camera](https://github.com/nnnextra/bg3-ps5-camera).
+- `packages/ps5-mod-kit/examples/updatecamera_log` is now self-contained (defines the 3 addresses it uses locally) and
+  `docs/DEVELOPER_GUIDE.md` links the standalone repos.
+- Plugin binary unchanged (still reports `TTPC-PS5 v1.08`).
+
+---
+
+# ttpc-ps5 v1.09 — developer resources release
 
 Plugin binary unchanged from v1.08 (still reports `TTPC-PS5 v1.08`); this release adds the community/developer material:
 - `docs/DEVELOPER_GUIDE.md` — build and inject your first PS5 plugin, trampoline hook pattern, using `bg3-ps5-camera`
@@ -11,7 +25,7 @@ Plugin binary unchanged from v1.08 (still reports `TTPC-PS5 v1.08`); this releas
 
 ---
 
-# ttpс-ps5 v1.08 — release notes
+# ttpc-ps5 v1.08 — release notes
 
 Package extraction (refactor, no behaviour change):
 - `packages/ps5-mod-kit/include/ps5kit_mem.h` — inline memory read/write helpers (rd64/rdf/wrf/rdvec3/...).
@@ -25,7 +39,7 @@ Package extraction (refactor, no behaviour change):
 
 ---
 
-# ttpс-ps5 v1.07 — release notes
+# ttpc-ps5 v1.07 — release notes
 
 Naming release: everything is now consistently **ttpc** (`True Third-Person Camera`):
 - repo/folder `ttpc-ps5`; plugin source `ps5/ttpc/` → `dist/ttpc.elf`; console plugin path `/data/nexHEN/plugins/ttpc.elf`.

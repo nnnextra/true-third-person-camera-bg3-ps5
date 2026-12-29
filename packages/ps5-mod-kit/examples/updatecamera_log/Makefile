@@ -6,10 +6,10 @@ HERE    := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ROOT    := $(abspath $(HERE)../../../..)
 OUT_DIR ?= $(HERE)out
 ELF     := example_updatecamera.elf
-INC     := -I$(ROOT)/packages/ps5-mod-kit/include -I$(ROOT)/packages/bg3-ps5-camera/include
+INC     := -I$(ROOT)/packages/ps5-mod-kit/include
 
 all: $(OUT_DIR)/$(ELF)
-$(OUT_DIR)/$(ELF): main.cpp $(ROOT)/packages/ps5-mod-kit/include/ps5kit_hook.h $(ROOT)/packages/ps5-mod-kit/include/ps5kit_mem.h $(ROOT)/packages/bg3-ps5-camera/include/bg3ps5_camera.h
+$(OUT_DIR)/$(ELF): main.cpp $(ROOT)/packages/ps5-mod-kit/include/ps5kit_hook.h $(ROOT)/packages/ps5-mod-kit/include/ps5kit_mem.h
 	@mkdir -p $(OUT_DIR)
 	$(CC) -O2 -Wall -Wextra -std=c++17 $(INC) -o $@ main.cpp
 clean:

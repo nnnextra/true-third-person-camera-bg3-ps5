@@ -1,144 +1,188 @@
-# True Third-Person Camera for Baldur's Gate 3 PS5 (jailbroken)
+# True Third-Person Camera for Baldur's Gate 3 on PS5
 
-PS5 port of the Baldur's Gate 3 PC mod **True Third-Person Camera** (Nexus 23959, Relysia; GPL-3.0-or-later),
-targeting `PPSA14002` **v01.800.905** on a jailbroken PS5 (developed and verified on firmware **14.42**).
-No game code, game assets or keys are included in this repository or its release archives.
+A PS5 port of the popular PC camera mod **True Third-Person Camera**. It gives Baldur's Gate 3 a close,
+over-the-shoulder camera that follows your character the way modern action games do — with free look, a dynamic combat
+camera, presets, and a proper in-game settings menu — all controlled with the DualSense and no PC needed while playing.
 
-Current release: **v1.09** (`dist/ttpc.elf`). Release notes: [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md);
-full per-version evidence log: [`docs/PORT_STATUS.md`](docs/PORT_STATUS.md); backlog / limitations:
-[`docs/FUTURE_CONSIDERATIONS.md`](docs/FUTURE_CONSIDERATIONS.md); verification state:
-[`docs/VERIFY_CHECKLIST.md`](docs/VERIFY_CHECKLIST.md).
+New here? Read [Install](#install-for-players) and [Controls](#controls), then you're set.
 
-## For modders — reusable packages and developer guide
-
-The PS5-specific pieces are reusable by other mods and live under [`packages/`](packages/README.md):
-
-- [`packages/ps5-mod-kit`](packages/ps5-mod-kit/README.md) — memory/hook helpers (`ps5kit_mem.h`, `ps5kit_hook.h`),
-  RE tools, and a ~100-line minimal example plugin (`examples/updatecamera_log/`) that hooks `UpdateCamera`.
-- [`packages/bg3-ps5-camera`](packages/bg3-ps5-camera/README.md) — BG3 `PPSA14002` v01.800.905 camera offsets/structs,
-  camera query hook, real floor query (`GetFloorLevel` equivalent) and iterative floor clip.
-- [`packages/shellui-mod-menu`](packages/shellui-mod-menu/README.md) — generic ShellUI overlay settings menu
-  (MCM-style `rows.json`, preset picker, controller capture-lease protocol) with a minimal `examples/minimal_rows.json`.
-
-**Start here:** [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) — build/inject your first plugin, upload a minimal
-menu, use the camera layer, capture-lease protocol, pitfalls and versioning.
-
-## Requirements
-
-- Jailbroken PS5 able to inject ELF plugins into the running game (developed against **nexHEN**; any loader that
-  can inject an ELF into the game process works).
-- A way to inject an ELF into **SceShellUI** for the in-game menu (the included `host_loader/bin/ttpc_overlay_host.elf`,
-  built from ps5-new-overlay loader sources; the optional menu simply stays closed if it is not running — the game
-  plugin still works with the built-in R3 fallback menu).
-- Game: Baldur's Gate 3 `PPSA14002` v01.800.905 (PS5). Other versions have different code offsets and will not work.
+> **Use an existing install from before v1.07?** Your settings, presets and logs moved from `/data/ttc/` to `/data/ttpc/`.
+> The mod copies everything over automatically the first time it starts — nothing is lost, and your old folder is left
+> untouched. The plugin file is now `ttpc.elf`.
 
 ## What it does
 
-- **Close third-person camera** in exploration and immersive combat: 2.5 m zoom, FOV 40/40, horizontal 0.50,
-  vertical 0.74, One-Euro filtered position lock; far view / selector / combat-action camera mirror upstream
-  `CloseViewFraming.cpp`, `PitchControl.cpp`, `ActionModeSuspend.cpp`, `CameraZoomHook.cpp`.
-- **Real floor clipping in close and far view**: queries the real floor through the game's own camera physics sweep
-  (native helper `0x38c3bd0`, the PS5 equivalent of `GetFloorLevel`) and pulls the zoom in when looking up would put
-  the camera under the floor. Close view also caps up-look at **-45°** by default (`close_pitch_min_deg` /
-  `ClosePitchMinDeg`, adjustable; this cap and the close-view floor clip are port-side improvements beyond the PC mod).
-- **Controller-first**: right stick camera, pitch unlock (exploration; combat optional), L3 tap cursor mode,
-  R3 hold fallback menu, L3+R3 hold in-game ShellUI menu, hold Square toggles close/far view, hold Triangle swaps
-  shoulder, L2/R2 stay native (optional pitch remap via `trigger_pitch`).
-- **Auto-detection from live game state** (no Script Extender on PS5): turn-based/FTB state, wild-shape forms with all
-  15 forms' height/zoom table, combat selector/action camera, enemy action / combat-intro cameras bypassed with a
-  continuous 0.55 s resume glide.
-- **Settings & presets**: same schema/keys as the PC mod (`settings.json`, `config.txt`, `active_preset.txt`,
-  `presets/*.json` built-ins + custom presets), hot-reloaded within ~0.5 s; web settings panel
-  (`scripts/ttpc_settings_ui.py`).
-- **In-game mod menu (ShellUI overlay, L3+R3 hold 0.6 s)**: 4 tabs (Global, Close Camera, Combat Camera, Far Camera),
-  40 rows, preset picker, optional "View Mode Popup" (default off), controller capture lease with heartbeat/watchdog;
-  injected into SceShellUI by `host_loader/bin/ttpc_overlay_host.elf`. R3-hold kernel-toast menu (19 rows) is a fallback
-  only.
+- **Close third-person view** — press and hold **Square** to move the camera in close behind your character; hold again
+  to return to the normal wide view. The game's normal camera is still there whenever you want it.
+- **Free look** — tilt the camera up and down with the right stick instead of being stuck at the game's fixed angles.
+- **Combat camera** — on your turn it stays close and over the shoulder; while aiming/targeting it pulls back for a
+  clear view. Enemy turns use the game's own cameras, then glide smoothly back to you.
+- **Always knows what's going on** — switches automatically for turn-based/combat mode, wild shapes (all 15 forms have
+  their own height/zoom tuning), and works whether you're walking, running, crouching or back at camp.
+- **Never sinks into the ground** — it asks the game for the real floor height and pulls the camera in when you look
+  up, plus close view stops at a comfortable -45° so the camera doesn't swing under your feet.
+- **Nine ready-made camera styles** — Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2, Elden Ring,
+  Batman: Arkham Knight, Avatar, Split Screen and Wide Angle — plus any custom presets you add.
+- **Proper in-game menu** — hold **L3 + R3** to open a four-tab settings panel (Global, Close Camera, Combat Camera,
+  Far Camera) with 40 options, a preset picker and plain-English descriptions. Everything applies instantly.
+- **Optional extras** — choose how the game looks/feels with settings like FOV, offsets, zoom limits, sensitivity,
+  shoulder swap and more. A basic built-in menu is also available if you don't install the fancy one.
 
-## Install (console)
+## What you need
 
-1. Copy `dist/ttpc.elf` → `/data/nexHEN/plugins/ttpc.elf`.
-2. (Menu) Copy `packages/shellui-mod-menu/overlay/rows.json` → `/data/ttpc/overlay/rows.json`.
-3. (Optional) Copy `presets/*.json` → `/data/ttpc/presets/`; copy `config.txt`/`settings.json` only if you want custom
-   defaults (the plugin/menu create them on first run).
-4. Launch the game, then inject the plugin: `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf`
-   (or load it from your plugin manager). **One ELF per game process** — relaunch the game to load a new build.
-5. (Optional in-game menu) With the game running, inject the overlay host into SceShellUI:
-   `./scripts/ps5.sh send <console-ip> packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` (the dev loader
-   listens on port 9021).
-   To unload the overlay write `/system_tmp/ttpc_overlay_unload` (it cleans up and can be re-injected).
+- A **jailbroken PS5** with a way to load ELF plugins into a running game — the project was developed on **firmware
+  14.42** with **nexHEN** (other loaders that inject ELF files should work too).
+- **Baldur's Gate 3 on PS5, title `PPSA14002`, game version `v01.800.905`.** This exact version is required — other
+  versions have different code addresses, and the mod safely refuses to load rather than risk breaking anything.
+  A future game patch will need an updated release.
+- For the fancy in-game menu: a way to inject an ELF into the PS5's system UI (`SceShellUI`) — the included
+  `ttpc_overlay_host.elf` does that for you once launched with a compatible loader. Without it the mod still works
+  using the simple hold-R3 menu.
+- **No game files are included or needed** — just your own copy of the game.
 
-Reusable packages for other modders live under [`packages/`](packages/README.md) (`shellui-mod-menu`,
-`ps5-mod-kit`, `bg3-ps5-camera`).
+## Install (for players)
 
-`scripts/ps5.sh`, `scripts/ps5ctl.py`, `scripts/ttpc_settings_ui.py` read the console IP from the `TTC_PS5_IP`
-environment variable (default is the development console — change it or export `TTC_PS5_IP=<console-ip>`).
+You need the files from the [latest release](https://github.com/nnnextra/ttpc-ps5/releases/latest) (the
+`-src.tar.gz` contains everything below) and a way to move files to your PS5 (FTP or a file-manager app).
 
-## Verified live (PS5 fw 14.42, PPSA14002 v01.800.905)
+1. **Copy the plugin** — put `dist/ttpc.elf` on your PS5 at `/data/nexHEN/plugins/ttpc.elf`
+   (or anywhere you like if you use a different loader).
+2. **Copy the menu layout** (for the in-game menu) — put
+   `packages/shellui-mod-menu/overlay/rows.json` at `/data/ttpc/overlay/rows.json`.
+3. **Optional:** copy the `presets/*.json` files to `/data/ttpc/presets/` if you want to swap presets quickly.
+4. **Start the game**, load a save, then load the plugin:
+   - with nexHEN: `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf` from a PC on the same network
+     (set `TTC_PS5_IP=<your PS5's IP>` first; or load it from nexHEN's plugin manager if yours supports that), or
+   - any other ELF injector: inject `ttpc.elf` into the running game process.
+5. **(Fancy menu only)** With the game running, launch `ttpc_overlay_host.elf` from
+   `packages/shellui-mod-menu/host_loader/bin/` using the loader you use for system-UI ELFs (the project's own
+   instructions are in the [developer guide](docs/DEVELOPER_GUIDE.md)).
+6. Done! In game, **hold Square** to switch the close camera on/off, and **hold L3 + R3** for the settings menu.
 
-Close/far framing, FOV/offset settings, zoom limits, pitch unlock, position lock, presets (built-in, custom hot-reload,
-manifest custom presets in the R3 menu), ShellUI overlay menu + preset picker + capture lease, real floor clip in far
-view and close view (flat ground, slopes, ledges; 60 fps), -45° close up-look cap, combat camera (selector/action,
-pitch preserved on combat entry, stock intro + continuous resume glide, enemy-turn glide skip), FTB 0→1 and 1→0
-(700 ms clear debounce), combat recenter bridge (select-exit and action-window), real controller pad index, character
-switch, wild-shape detection/height (cat/bear/owlbear live; all 15 forms coded), host tests for core math/glide/anchor/
-slots/bridge/input remap/preset manifest and the overlay model.
+**Updating:** close the game, replace `/data/nexHEN/plugins/ttpc.elf` with the new release, relaunch and inject again.
+One plugin per game session — relaunching is how you unload it.
 
-## Not verifiable / known limitations
+## Controls
 
-- **Content-gated (no save tested)**: Lv10+ druid forms (myrmidon / elemental flag), planar ally summons (detection is
-  currently inactive on PS5 — the client template name could not be located via probes; harmless), Steeped in Bliss
-  unstable bounds.
-- **Split-screen two-controller routing**: code present, single-controller verified; two physical pads not tested here.
-- **Enemy-turn camera selection** is left as stock game behaviour (the engine's own enemy cameras).
-- **Combat-intro camera hold** option exists but is inactive/default off (the intro cinematic is rendered by an engine
-  path outside the camera object fields we can write); default = stock "Commence Battle!" intro + resume glide.
-- Texture streaming slow load-in observed on the development console was reproduced **without** the mod loaded
-  (vanilla run) — it is the game/extracted-install environment, not this mod.
+| Action | Control |
+|---|---|
+| Switch close view ↔ normal view | hold **Square** (~0.25 s) |
+| Swap shoulder (left/right side) | hold **Triangle** (~0.25 s) |
+| Turn / tilt the camera | **right stick** (left/right turns, up/down tilts freely) |
+| Zoom in normal (far) view | hold **L3** + **L2/R2** |
+| Action wheel (as usual) | **R2** |
+| Cursor / target selection | tap **L3** (as in the base game) |
+| Open/close the settings menu | hold **L3 + R3** (~0.6 s) |
+| Menu navigation | **D-pad** move, **L1/R1** change tab, **left/right** change a value, **Cross** opens the preset picker, **Circle** closes |
+| Simple fallback menu | hold **R3** (~0.45 s) — only needed if the fancy menu isn't installed |
 
-## Layout
+## The in-game menu
+
+Hold **L3 + R3** while playing. Four tabs:
+
+- **Global** — preset picker, look sensitivity, invert pitch, pitch limits, FOV/offset options, position/zoom lock,
+  L2/R2 pitch remap, the close up-look limit, and whether the little "view changed" popup appears.
+- **Close Camera** — close distance, field of view, horizontal/vertical framing, running/crouch/cast adjustments.
+- **Combat Camera** — combat zoom/FOV and aiming-camera options.
+- **Far Camera** — normal-view zoom/FOV and "Use Vanilla Camera in Far View".
+
+Changes apply **immediately** and are saved automatically to `/data/ttpc/settings.json`. The menu also remembers where
+you left off, and while it's open the game ignores the controller so you don't accidentally move your character. Close
+it with **Circle** (it no longer disappears on its own).
+
+**Presets:** select the **Preset** row and press **Cross** to pick from the built-in styles. To add your own, drop a
+JSON file in `/data/ttpc/presets/` shaped like the included ones (`{ "name": "...", "preset": { "key": value, ... } }`).
+
+**Settings files (for tinkerers):** `/data/ttpc/settings.json` (shared with the menu), `/data/ttpc/config.txt`
+(advanced), `/data/ttpc/active_preset.txt`. Edit any of them while playing and the change applies within a second.
+There is also an optional web panel (`scripts/ttpc_settings_ui.py`) for editing settings from a PC browser.
+
+## If something goes wrong
+
+- **Nothing happens / the log says "prologue mismatch":** your game isn't version `v01.800.905` (or an update moved
+  the code). The mod detects this and stops without touching the game. Update the mod when a new release exists.
+- **The plugin won't load:** it must be injected into the *running game* after it has started; a new build needs a
+  game relaunch first. Look at `/data/ttpc/ttpc.log` and `/data/ttpc/crash.log`.
+- **L3+R3 menu doesn't open:** the optional `ttpc_overlay_host.elf` must be running (it's injected into the PS5 shell
+  process, not the game). Meanwhile, hold **R3** for the simple built-in menu. The overlay's log is
+  `/data/ttpc/overlay.log`.
+- **Menu closed / controller not reaching the game:** the mod releases the controller automatically ~6 s after the
+  menu stops responding. You can also request a clean unload by creating the file `/system_tmp/ttpc_overlay_unload`
+  (or just restart the game).
+- **Textures load in slowly:** this happens without the mod too (we tested a vanilla launch) — it's the game/install
+  environment, not this mod.
+- **Camera clips or does something odd?** Log files are at `/data/ttpc/` (`ttpc.log`, `overlay.log`); include them when
+  reporting an issue.
+
+## Known limitations
+
+- Only for the exact game version `PPSA14002 v01.800.905` (tested on PS5 firmware 14.42).
+- Not yet testable with the saves available here: high-level druid wild shapes (Lv10+), planar ally summons (their
+  auto-detection is inactive on PS5), and the "Steeped in Bliss" status effect; two-controller split-screen. These are
+  coded but unverified — if you have the saves, feedback is welcome!
+- The "Commence Battle!" combat intro is still the game's own cinematic (an optional experimental setting exists but
+  is inactive); the camera then smoothly returns to you.
+- Enemy turn camera moves are the game's stock behaviour.
+- PC-only extras (Script Extender mods, keyboard/mouse bindings, the PC MCM menu) don't apply on PS5.
+
+## For modders and developers
+
+Everything reusable is open source and documented separately, written to be friendly if you're new to PS5 modding:
+
+| repository | what it is | start with |
+|---|---|---|
+| **[shellui-mod-menu](https://github.com/nnnextra/shellui-mod-menu)** | A ready-made in-game settings menu for *any* PS5 mod (the same menu this mod uses) — describe your options in JSON, no Script Extender needed. | its README's "Try it in 5 minutes" |
+| **[ps5-mod-kit](https://github.com/nnnextra/ps5-mod-kit)** | Small helpers for writing PS5 game plugins: memory read/write, function hooking, reverse-engineering tools, and a buildable ~100-line example plugin. | its "Try the example" section |
+| **[bg3-ps5-camera](https://github.com/nnnextra/bg3-ps5-camera)** | BG3 PS5 camera addresses and helpers: read/change the camera and ask the game for the real floor height (PS5 equivalent of `GetFloorLevel`). | its README's usage examples |
+
+Inside this repo the same code lives in [`packages/`](packages/README.md), and our
+**[developer guide](docs/DEVELOPER_GUIDE.md)** walks you through building and injecting your first plugin, using the
+camera layer, or building your own menu. More technical notes: [docs/PORT_STATUS.md](docs/PORT_STATUS.md) (full
+development/verification log), [docs/GATE1_FINDINGS.md](docs/GATE1_FINDINGS.md) (reverse-engineering notes),
+[docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md).
+
+## Project layout
 
 ```
-ttpc-ps5/
-├── ps5/ttpc/main.cpp        PS5 plugin source (UpdateCamera / pitch / zoom / input hooks, camera query, floor clip)
-├── core/                    shared camera math headers (host-testable)
-├── host_tests/              host unit tests for core math/glide/anchor/slots/bridge/input remap/manifest
-├── packages/                reusable pieces for other modders (see packages/README.md)
-│   ├── shellui-mod-menu/    generic ShellUI overlay menu: overlay/ payload+model+rows, host_loader/ ELF loader
-│   ├── ps5-mod-kit/         PS5 plugin infrastructure + RE tools/ (further extraction planned)
-│   └── bg3-ps5-camera/      BG3 camera native layer scaffold (offsets/floor query to be extracted)
-├── scripts/                 build (sdk-build.sh, overlay-build.sh, make-release.sh), deploy (ps5.sh, ps5ctl.py),
-│                            web settings UI (ttpc_settings_ui.py), verification helpers
-├── docs/                    RELEASE_NOTES.md, PORT_STATUS.md (evidence log), FUTURE_CONSIDERATIONS.md,
-│                            VERIFY_CHECKLIST.md, SHELLUI_OVERLAY_SPEC.md, RUNBOOK.md, GATE1_FINDINGS.md
-├── third_party/             ploader (GPL-3.0), onionhen_sprx_hello example
-├── presets/                 PC-compatible preset JSONs
-├── dist/                    release binaries (ttpc.elf, ttpc_overlay_host.elf) + source tarball
-├── COPYING                  GPL-3.0 license text
-└── THIRD_PARTY_NOTICES.md   attribution & licenses
+ttpc-ps5/                     (you are here)
+├── dist/                      built files: ttpc.elf (plugin), ttpc_overlay_host.elf (menu loader)
+├── packages/                  reusable pieces (also published as the three repos above)
+│   ├── shellui-mod-menu/      overlay payload + host loader + rows.json + examples
+│   ├── ps5-mod-kit/           include/ps5kit_mem.h, ps5kit_hook.h, tools/, examples/updatecamera_log/
+│   └── bg3-ps5-camera/        camera offsets, floor query, floor clip (headers + source)
+├── ps5/ttpc/main.cpp          the plugin itself (camera behaviour, settings, detection)
+├── core/                      shared camera math (host-testable)
+├── host_tests/                unit tests (run with any C++17 compiler)
+├── scripts/                   build / deploy / web settings panel helpers
+├── docs/                      developer guide, release notes, evidence log, verification checklist
+├── presets/                   the nine built-in camera presets
+└── third_party/               third-party sources (GPL-3.0 notices in THIRD_PARTY_NOTICES.md)
 ```
 
-(`logs/` and `screenshots/` in the work tree are development captures and are excluded from release archives;
-`host_tests/fn_38e1000.bin` is a 4 KB game-code byte sample used only by a local RE test and is excluded too.)
-
-## Build
+## Building it yourself (technical)
 
 ```sh
 ./scripts/sdk-build.sh make -C ps5/ttpc clean all           # plugin -> dist/ttpc.elf
-./scripts/overlay-build.sh                                  # overlay payload -> packages/shellui-mod-menu/overlay/bin/
+./scripts/overlay-build.sh                                  # menu payload -> packages/shellui-mod-menu/overlay/bin/
 cp packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf packages/shellui-mod-menu/host_loader/bin/overlay_payload.elf
-./scripts/sdk-build.sh make -C packages/shellui-mod-menu/host_loader clean all   # -> .../host_loader/bin/ttpc_overlay_host.elf
-make -C packages/shellui-mod-menu/overlay host-test        # overlay model host test (needs host c++)
-./scripts/make-release.sh v1.07                             # clean source+binary tarball -> dist/
+./scripts/sdk-build.sh make -C packages/shellui-mod-menu/host_loader clean all
+make -C packages/shellui-mod-menu/overlay host-test         # menu model unit test (host C++17)
+./scripts/make-release.sh v1.09                             # clean source+binary tarball -> dist/
 ```
 
-SDK container: `docker/Dockerfile.sdk` (Ubuntu 24.04 + clang/lld-18 + ps5-payload-sdk). Host tests for `core/` can be
-compiled with any C++17 host compiler (`c++ -std=c++17 -Icore host_tests/test_floor_clip.cpp -o /tmp/t && /tmp/t`).
+SDK container: `docker/Dockerfile.sdk` (Ubuntu 24.04 + clang/lld-18 + ps5-payload-sdk). `scripts/ps5.sh`,
+`scripts/ps5ctl.py` and `scripts/ttpc_settings_ui.py` read the console IP from `TTC_PS5_IP`.
 
-## Licensing / credits
+## Credits, license and technical background
 
-GPL-3.0-or-later. This is a derivative of **True Third-Person Camera** by Relysia (GPL-3.0) and builds on **Native
-Camera Tweaks** by Ershin (GPL-3.0). `packages/shellui-mod-menu/host_loader/` derives from **ps5-new-overlay** (GPL-3.0, smoxa / John Tornblom);
-`third_party/ploader` is GPL-3.0 (entity6); `ps5-payload-sdk` is GPL-3.0-or-later (toolchain only, not redistributed).
-All trademarks and game content remain with their owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
-and [`COPYING`](COPYING).
+GPL-3.0-or-later. This is a derivative of **[True Third-Person Camera](https://github.com/TheRelysia/BG3-True-Third-Person-Camera)**
+by Relysia (GPL-3.0) and builds on **[Native Camera Tweaks](https://github.com/ersh1/BG3_NativeCameraTweaks)** by
+Ershin (GPL-3.0). The ShellUI host loader derives from [ps5-new-overlay](https://github.com/smoxa/ps5-new-overlay)
+(GPL-3.0, smoxa / John Tornblom). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`COPYING`](COPYING) for
+the full attribution and license texts. All trademarks and game content remain with their owners.
+
+How it works in one paragraph: a native ELF plugin hooks the game's camera update, pitch, zoom/input and camera-query
+functions, re-implements the PC mod's camera behaviour against the PS5 build, reads game state (turn-based mode,
+wild shapes, statuses) directly from the engine's components, and uses the engine's own physics sweep to find the real
+floor height. The in-game menu is a separate overlay drawn by the PS5 system shell with the controller "leased" to it
+while open. Everything is implemented from scratch against the retail binary; no Script Extender, no game files.
