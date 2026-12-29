@@ -6,10 +6,6 @@ camera, presets, and a proper in-game settings menu — all controlled with the 
 
 New here? Read [Install](#install-for-players) and [Controls](#controls), then you're set.
 
-> **Use an existing install from before v1.07?** Your settings, presets and logs moved from `/data/ttc/` to `/data/ttpc/`.
-> The mod copies everything over automatically the first time it starts — nothing is lost, and your old folder is left
-> untouched. The plugin file is now `ttpc.elf`.
-
 ## What it does
 
 - **Close third-person view** — press and hold **Square** to move the camera in close behind your character; hold again
