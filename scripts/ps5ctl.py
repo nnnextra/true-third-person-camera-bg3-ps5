@@ -150,7 +150,7 @@ def fetch_shot(name, remote):
     rel_jxr = "/work/ttc-ps5/screenshots/" + name + ".jxr"
     rel_bmp = "/work/ttc-ps5/screenshots/" + name + ".bmp"
     cmd = [os.path.join(HERE, "sdk-build.sh"), "bash", "-lc",
-           "LD_LIBRARY_PATH=/work/ttc-ps5/tools/jxr /work/ttc-ps5/tools/jxr/JxrDecApp -i %s -o %s >/dev/null 2>&1" % (rel_jxr, rel_bmp)]
+           "LD_LIBRARY_PATH=/work/ttc-ps5/packages/ps5-mod-kit/tools/jxr /work/ttc-ps5/packages/ps5-mod-kit/tools/jxr/JxrDecApp -i %s -o %s >/dev/null 2>&1" % (rel_jxr, rel_bmp)]
     subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     bmp = base + ".bmp"
     if not os.path.exists(bmp):

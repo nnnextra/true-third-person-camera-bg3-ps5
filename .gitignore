@@ -16,8 +16,6 @@
 /host_tests/test_hook_stub
 # build outputs (built by scripts; release tarballs attached to GitHub Releases)
 /dist/
-/shellui_overlay/bin/
-/host_loader/bin/
 /packages/shellui-mod-menu/overlay/bin/
 /packages/shellui-mod-menu/host_loader/bin/
 /ps5/*/build/

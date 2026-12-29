@@ -6,11 +6,12 @@ PS5 port of **True Third-Person Camera** (BG3 PC mod, Nexus 23959, Relysia, GPL-
 ## Contents
 
 - `dist/ttcp.elf` — game plugin (inject into the running game via nexHEN or any ELF injector).
-- `host_loader/bin/ttc_overlay_host.elf` — ShellUI host loader embedding the in-game menu payload (GPL-3.0,
-  derived from ps5-new-overlay).
-- `shellui_overlay/rows.json` — in-game menu layout (40 rows, 4 tabs); copy to `/data/ttc/overlay/rows.json`.
+- `packages/shellui-mod-menu/host_loader/bin/ttc_overlay_host.elf` — ShellUI host loader embedding the in-game menu
+  payload (GPL-3.0, derived from ps5-new-overlay).
+- `packages/shellui-mod-menu/overlay/rows.json` — in-game menu layout (40 rows, 4 tabs); copy to `/data/ttc/overlay/rows.json`.
 - `presets/*.json` — PC-compatible camera presets; copy to `/data/ttc/presets/`.
-- Source: `ps5/`, `core/`, `shellui_overlay/`, `host_loader/`, `scripts/`, `tools/`, `host_tests/`, `docs/`.
+- Source: `ps5/`, `core/`, `packages/` (`shellui-mod-menu`, `ps5-mod-kit`, `bg3-ps5-camera`), `scripts/`,
+  `host_tests/`, `docs/`. See `packages/README.md` for the reusable pieces.
 
 ## Highlights
 

@@ -270,8 +270,8 @@ def write_preset(name):
     time.sleep(1.4)
     return {"ok": ok, "preset": name, "reload": last_reload_line()}
 
-# ---- MCM settings.json channel (same declarative rows as the ShellUI overlay, shellui_overlay/rows.json) ----
-MCM_ROWS_PATH = os.path.join(ROOT, "shellui_overlay", "rows.json")
+# ---- MCM settings.json channel (same declarative rows as the ShellUI overlay, packages/shellui-mod-menu/overlay/rows.json) ----
+MCM_ROWS_PATH = os.path.join(ROOT, "packages", "shellui-mod-menu", "overlay", "rows.json")
 
 
 def mcm_spec():

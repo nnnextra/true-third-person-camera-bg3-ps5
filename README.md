@@ -44,14 +44,18 @@ full per-version evidence log: [`docs/PORT_STATUS.md`](docs/PORT_STATUS.md); bac
 ## Install (console)
 
 1. Copy `dist/ttcp.elf` → `/data/nexHEN/plugins/ttcp.elf`.
-2. (Menu) Copy `shellui_overlay/rows.json` → `/data/ttc/overlay/rows.json`.
+2. (Menu) Copy `packages/shellui-mod-menu/overlay/rows.json` → `/data/ttc/overlay/rows.json`.
 3. (Optional) Copy `presets/*.json` → `/data/ttc/presets/`; copy `config.txt`/`settings.json` only if you want custom
    defaults (the plugin/menu create them on first run).
 4. Launch the game, then inject the plugin: `python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttcp.elf`
    (or load it from your plugin manager). **One ELF per game process** — relaunch the game to load a new build.
 5. (Optional in-game menu) With the game running, inject the overlay host into SceShellUI:
-   `./scripts/ps5.sh send <console-ip> host_loader/bin/ttc_overlay_host.elf` (the dev loader listens on port 9021).
+   `./scripts/ps5.sh send <console-ip> packages/shellui-mod-menu/host_loader/bin/ttc_overlay_host.elf` (the dev loader
+   listens on port 9021).
    To unload the overlay write `/system_tmp/ttc_overlay_unload` (it cleans up and can be re-injected).
+
+Reusable packages for other modders live under [`packages/`](packages/README.md) (`shellui-mod-menu`,
+`ps5-mod-kit`, `bg3-ps5-camera`).
 
 `scripts/ps5.sh`, `scripts/ps5ctl.py`, `scripts/ttcp_settings_ui.py` read the console IP from the `TTC_PS5_IP`
 environment variable (default is the development console — change it or export `TTC_PS5_IP=<console-ip>`).
@@ -85,11 +89,12 @@ ttc-ps5/
 ├── ps5/ttcp/main.cpp        PS5 plugin source (UpdateCamera / pitch / zoom / input hooks, camera query, floor clip)
 ├── core/                    shared camera math headers (host-testable)
 ├── host_tests/              host unit tests for core math/glide/anchor/slots/bridge/input remap/manifest
-├── shellui_overlay/         ShellUI PUI/Mono overlay payload + MCM-style model (rows.json, host tests)
-├── host_loader/             ps5-new-overlay derived ELF loader embedding overlay_payload.elf
+├── packages/                reusable pieces for other modders (see packages/README.md)
+│   ├── shellui-mod-menu/    generic ShellUI overlay menu: overlay/ payload+model+rows, host_loader/ ELF loader
+│   ├── ps5-mod-kit/         PS5 plugin infrastructure + RE tools/ (further extraction planned)
+│   └── bg3-ps5-camera/      BG3 camera native layer scaffold (offsets/floor query to be extracted)
 ├── scripts/                 build (sdk-build.sh, overlay-build.sh, make-release.sh), deploy (ps5.sh, ps5ctl.py),
 │                            web settings UI (ttcp_settings_ui.py), verification helpers
-├── tools/                   PS5 ELF reverse-engineering helper scripts (no game data)
 ├── docs/                    RELEASE_NOTES.md, PORT_STATUS.md (evidence log), FUTURE_CONSIDERATIONS.md,
 │                            VERIFY_CHECKLIST.md, SHELLUI_OVERLAY_SPEC.md, RUNBOOK.md, GATE1_FINDINGS.md
 ├── third_party/             ploader (GPL-3.0), onionhen_sprx_hello example
@@ -106,10 +111,10 @@ ttc-ps5/
 
 ```sh
 ./scripts/sdk-build.sh make -C ps5/ttcp clean all           # plugin -> dist/ttcp.elf
-./scripts/overlay-build.sh                                  # ShellUI overlay payload -> shellui_overlay/bin/
-cp shellui_overlay/bin/ttc_overlay_payload.elf host_loader/bin/overlay_payload.elf
-./scripts/sdk-build.sh make -C host_loader clean all        # host loader -> host_loader/bin/ttc_overlay_host.elf
-make -C shellui_overlay host-test                           # overlay model host test (needs host c++)
+./scripts/overlay-build.sh                                  # overlay payload -> packages/shellui-mod-menu/overlay/bin/
+cp packages/shellui-mod-menu/overlay/bin/ttc_overlay_payload.elf packages/shellui-mod-menu/host_loader/bin/overlay_payload.elf
+./scripts/sdk-build.sh make -C packages/shellui-mod-menu/host_loader clean all   # -> .../host_loader/bin/ttc_overlay_host.elf
+make -C packages/shellui-mod-menu/overlay host-test        # overlay model host test (needs host c++)
 ./scripts/make-release.sh v1.06                             # clean source+binary tarball -> dist/
 ```
 
@@ -119,7 +124,7 @@ compiled with any C++17 host compiler (`c++ -std=c++17 -Icore host_tests/test_fl
 ## Licensing / credits
 
 GPL-3.0-or-later. This is a derivative of **True Third-Person Camera** by Relysia (GPL-3.0) and builds on **Native
-Camera Tweaks** by Ershin (GPL-3.0). `host_loader/` derives from **ps5-new-overlay** (GPL-3.0, smoxa / John Tornblom);
+Camera Tweaks** by Ershin (GPL-3.0). `packages/shellui-mod-menu/host_loader/` derives from **ps5-new-overlay** (GPL-3.0, smoxa / John Tornblom);
 `third_party/ploader` is GPL-3.0 (entity6); `ps5-payload-sdk` is GPL-3.0-or-later (toolchain only, not redistributed).
 All trademarks and game content remain with their owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 and [`COPYING`](COPYING).

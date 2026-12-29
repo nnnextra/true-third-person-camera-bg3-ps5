@@ -2327,3 +2327,16 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   scripts/make-release.sh -> dist/ttc-ps5-v1.06-src.tar.gz (1.6 MB, 253 files; excludes logs/, screenshots/,
   host_tests/fn_38e1000.bin game-code sample, caches and compiled test binaries).
 - docs/FUTURE_CONSIDERATIONS.md + VERIFY_CHECKLIST.md updated to v1.06 final state.
+
+## 2026-12-29 ~12:35: repository packaging - git baseline + packages/ split (shellui-mod-menu extracted)
+
+- Initialised git repo (branch main, tag v1.06). .gitignore excludes logs/, screenshots/, dist/, compiled payload/host
+  binaries, host_tests/fn_38e1000.bin (game-code sample), compiled host test binaries, __pycache__.
+- packages/ split (behaviour-preserving):
+  * packages/shellui-mod-menu/{overlay,host_loader}: moved from shellui_overlay/ + host_loader/ (git mv); overlay-build.sh,
+    ttcp_settings_ui.py (rows path), make-release.sh, README/RELEASE_NOTES updated. Rebuilt payload + host loader and ran
+    overlay host tests: PASSED (rows=40).
+  * packages/ps5-mod-kit/tools: moved tools/ (RE scripts); ps5ctl.py jxr path updated.
+  * packages/bg3-ps5-camera: README scaffold documenting offsets/query boundary for the next extraction pass.
+  * packages/README.md: package table, dependency direction, split-out order.
+- Release tarball regenerated: dist/ttc-ps5-v1.06-src.tar.gz (261 files).
