@@ -71,9 +71,10 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 
 - A **jailbroken PS5 with nexHEN running**, plus a way to send one ELF payload to it (for example **Payload Manager**,
   elfldr on port 9021, or `scripts/install.py` from a PC). Tested on **firmware 14.42**.
-  **nexHEN is required:** it provides the game-plugin loader and autoload/IPC the installer and watcher use.
+  **It has to be nexHEN specifically** — tested with **nexHEN v1.50 build 240**. The installer, watcher and autoload
+  use nexHEN's IPC (`127.0.0.1:9030`) and `/data/nexHEN/payloads.ini`; other HENs are not supported.
   ElNino + Payload Manager alone only runs payloads — add nexHEN to your autoload chain or start it from Payload
-  Manager before installing. Other HENs are not supported by the installer yet.
+  Manager before installing.
 - **Baldur's Gate 3 on PS5, title `PPSA14002`, game version `v01.800.905`.** This exact version is required — other
   versions have different code addresses, and the mod safely refuses to load rather than risk breaking anything.
   A future game patch will need an updated release.

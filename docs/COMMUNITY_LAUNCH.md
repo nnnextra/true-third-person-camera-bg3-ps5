@@ -15,9 +15,10 @@ ready-to-post drafts and a short checklist so the same message can be posted in 
 ## Keep these facts straight
 
 - Port of Relysia's **True Third-Person Camera** (PC), which builds on Ershin's Native Camera Tweaks. GPL-3.0-or-later.
-- **Requires a jailbroken PS5 with nexHEN running** plus a way to send one ELF payload (Payload Manager, elfldr, etc.;
-  tested on firmware 14.42) and **Baldur's Gate 3 on PS5, `PPSA14002 v01.800.905`** — exact game version required.
-  ElNino + Payload Manager users must autoload/start nexHEN first.
+- **Requires a jailbroken PS5 with nexHEN running** (specifically nexHEN, tested with v1.50 build 240; other HENs are
+  not supported) plus a way to send one ELF payload (Payload Manager, elfldr, etc.; tested on firmware 14.42) and
+  **Baldur's Gate 3 on PS5, `PPSA14002 v01.800.905`** — exact game version required. ElNino + Payload Manager users
+  must autoload/start nexHEN first.
 - **Install is one payload:** the player sends `dist/ttpc_install.elf` with their existing ELF loader and starts the
   game; the payload installs the plugin, settings files, overlay and a small autoload watcher.
 - The full L3 + R3 settings menu needs `ttpc_overlay_host.elf` loaded into the PS5 system shell. Without it, the mod
@@ -60,7 +61,7 @@ For Discord, link the site and the toggle GIF.
 > wider view.
 >
 > **Requirements**
-> - Jailbroken PS5 with **nexHEN running** (ElNino/Payload Manager users: autoload nexHEN or start it from Payload Manager) plus a payload sender (Payload Manager, elfldr, etc.); tested on firmware 14.42
+> - Jailbroken PS5 with **nexHEN running** (specifically nexHEN, tested v1.50 build 240; other HENs not supported; ElNino/Payload Manager users: autoload nexHEN or start it from Payload Manager) plus a payload sender (Payload Manager, elfldr, etc.); tested on firmware 14.42
 > - Baldur's Gate 3 on PS5, title `PPSA14002`, version `v01.800.905` — this exact version is required
 > - The installer sets up the menu overlay automatically; a hold-R3 fallback menu works without it
 >
@@ -78,7 +79,7 @@ For Discord, link the site and the toggle GIF.
 **Body:**
 
 > I ported Relysia's True Third-Person Camera mod to PS5. It is a free, open-source plugin for **jailbroken PS5
-> consoles with nexHEN** running Baldur's Gate 3 `PPSA14002 v01.800.905` — it is not usable on a retail/unmodified PS5.
+> consoles with nexHEN** running — specifically nexHEN, tested with v1.50 build 240; other HENs are not supported — and Baldur's Gate 3 `PPSA14002 v01.800.905` — it is not usable on a retail/unmodified PS5.
 >
 > It adds a close, over-the-shoulder camera with free look, a combat camera, presets, shoulder swap and an in-game
 > settings menu. Here is the same spot on the Rosymorn Monastery Trail with the stock camera and with the mod:
@@ -104,8 +105,9 @@ For Discord, link the site and the toggle GIF.
 > one installer payload sets up the plugin, overlay and boot autoload, and a hold-R3 fallback menu is available without
 > the overlay.
 >
-> **Requirements:** a jailbroken PS5 with **nexHEN running** and a payload sender (Payload Manager, elfldr, etc.;
-> tested on firmware 14.42), and Baldur's Gate 3 on PS5, title `PPSA14002`, version `v01.800.905`. Other game versions
+> **Requirements:** a jailbroken PS5 with **nexHEN running** (specifically nexHEN, tested with v1.50 build 240; other
+> HENs not supported) and a payload sender (Payload Manager, elfldr, etc.; tested on firmware 14.42), and Baldur's Gate 3
+> on PS5, title `PPSA14002`, version `v01.800.905`. Other game versions
 > are rejected safely.
 >
 > **Links**
