@@ -160,7 +160,7 @@
       <a class="btn" href="#install">Install steps</a>
       <a class="btn" href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5">Source on GitHub</a>
     </div>
-    <p class="small">Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> · Tested on PS5 firmware 14.42 · GPL-3.0-or-later · No game files included.</p>
+    <p class="small">Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> · Requires a jailbroken PS5 with <strong>nexHEN</strong> running · Tested on firmware 14.42 · GPL-3.0-or-later · No game files included.</p>
   </div>
 </header>
 
@@ -299,7 +299,7 @@
     </div>
     <div class="aside">
       <div class="callout warn">
-        <strong>Requirements.</strong> A jailbroken PS5 with an ELF payload loader (tested on firmware 14.42 with nexHEN), and Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong>. The mod refuses to load on other game versions. A future game patch will need an updated release.
+        <strong>Requirements.</strong> A jailbroken PS5 with <strong>nexHEN running</strong> and a way to send an ELF payload (Payload Manager, elfldr or <code>install.py</code>), tested on firmware 14.42. ElNino + Payload Manager alone is not enough — add nexHEN to your autoload chain or start it from Payload Manager first. Also: Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> (other game versions are refused; a future game patch will need an updated release).
       </div>
       <div class="callout">
         <strong>Updating / after a reboot.</strong> Both the plugin watcher and the menu overlay host are registered at boot, so after a PS5 reboot just start the game. To update, close the game and send the new <code>ttpc_install.elf</code>. If the overlay ever isn't running, hold <kbd>R3</kbd> for the simple menu or send the installer again.

@@ -6,6 +6,10 @@ Plugin version: `TTPC-PS5 v1.08`.
 
 - Close over-the-shoulder camera, free look, combat camera, presets and in-game settings menu for Baldur's Gate 3 on
   PS5 (`PPSA14002 v01.800.905`).
+- **Requirements:** a jailbroken PS5 with **nexHEN running** (the HEN provides game-plugin loading/autoload and the IPC
+  used by the installer/watcher) plus a payload sender (Payload Manager, elfldr or `install.py`). ElNino + Payload
+  Manager alone is not enough; autoload/start nexHEN first. The installer stops with a clear error if nexHEN is not
+  running.
 - **One-payload install:** download `ttpc_install.elf` (also attached to this release) and send it with your ELF
   loader, or run `python3 scripts/install.py <ip>` from a PC. It writes the plugin, menu layout, presets and overlay,
   installs and starts the autoload watcher (`ttpc_watch.elf`) and the overlay host (`ttpc_overlay_host.elf`), and

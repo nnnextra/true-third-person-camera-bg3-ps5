@@ -109,8 +109,9 @@ Include `bg3ps5_camera.h` (and `ps5kit_mem.h` for `rdf`/`wrF` etc.). Quick tour:
   `host_tests/test_installer_ini.cpp`), removes any stale `plugins.ini` autoload line, and starts the watcher and
   overlay host through nexHEN IPC `ACTION_LAUNCH_PAYLOAD` unless their heartbeats are fresh. Build:
   `./scripts/sdk-build.sh make -C ps5/ttpc_watch && ./scripts/sdk-build.sh make -C packages/shellui-mod-menu/host_loader clean all && ./scripts/sdk-build.sh make -C ps5/ttpc_install`;
-  send it with `python3 scripts/install.py <ip>` or any payload sender. Logs: `/data/ttpc/install.log`,
-  `/data/ttpc/watch.log`, `/data/ttpc/overlay.log`, `/data/overlay/overlay.log`.
+  send it with `python3 scripts/install.py <ip>` or any payload sender. It needs **nexHEN running**: it aborts with a
+  clear error if nexHEN IPC `127.0.0.1:9030` is unreachable. Logs: `/data/ttpc/install.log`, `/data/ttpc/watch.log`,
+  `/data/ttpc/overlay.log`, `/data/overlay/overlay.log`.
 - **Overlay host as payload:** `ttpc_overlay_host.elf` is safe to start at boot: it retries `SceShellUI` for up to
   20 s and exits immediately if `/system_tmp/ttpc_overlay_ready` is fresh (overlay already active).
 - **nexHEN v1.50 quirk:** `plugins.ini` `?autoload` misclassifies a plain payload-SDK ELF plugin as a PS4 module

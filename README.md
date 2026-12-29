@@ -69,8 +69,11 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 
 ## What you need
 
-- A **jailbroken PS5** with a way to send ELF payloads to it (for example an ELF loader on port 9021 or ps5upload).
-  The project was developed on **firmware 14.42** with **nexHEN**; other loaders may work too.
+- A **jailbroken PS5 with nexHEN running**, plus a way to send one ELF payload to it (for example **Payload Manager**,
+  elfldr on port 9021, or `scripts/install.py` from a PC). Tested on **firmware 14.42**.
+  **nexHEN is required:** it provides the game-plugin loader and autoload/IPC the installer and watcher use.
+  ElNino + Payload Manager alone only runs payloads — add nexHEN to your autoload chain or start it from Payload
+  Manager before installing. Other HENs are not supported by the installer yet.
 - **Baldur's Gate 3 on PS5, title `PPSA14002`, game version `v01.800.905`.** This exact version is required — other
   versions have different code addresses, and the mod safely refuses to load rather than risk breaking anything.
   A future game patch will need an updated release.
@@ -81,7 +84,8 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
 ## Install (for players)
 
 Everything is installed from the [latest release](https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest)
-(`-src.tar.gz`). Close Baldur's Gate 3 before installing.
+(`-src.tar.gz`). Close Baldur's Gate 3 before installing, and make sure **nexHEN is running** (the installer stops with
+a clear message if it isn't).
 
 ### Easy install (one payload)
 

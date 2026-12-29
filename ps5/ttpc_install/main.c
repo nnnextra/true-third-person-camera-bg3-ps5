@@ -286,6 +286,20 @@ static void ipc_put32be(uint8_t *p, uint32_t v)
     p[2] = (uint8_t)(v >> 8);  p[3] = (uint8_t)v;
 }
 
+static int nexhen_ipc_available(void)
+{
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) return 0;
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(9030);
+    sa.sin_addr.s_addr = htonl(0x7F000001u);
+    int ok = connect(s, (struct sockaddr *)&sa, sizeof(sa)) == 0;
+    close(s);
+    return ok;
+}
+
 /* ACTION (0), action kind 8 (ACTION_LAUNCH_PAYLOAD), string name, string path */
 static int nexhen_launch_payload(const char *name, const char *path, char *reply, size_t reply_cap)
 {
@@ -322,6 +336,14 @@ int main(int argc, char const *argv[])
              emb_size(emb_overlay_host_start, emb_overlay_host_end),
              emb_size(emb_rows_start, emb_rows_end),
              sizeof(g_presets) / sizeof(g_presets[0]));
+
+    if (!nexhen_ipc_available()) {
+        LOG_ERROR("nexHEN IPC 127.0.0.1:9030 is not reachable");
+        LOG_ERROR("RESULT: FAILED - nexHEN is not running. Start nexHEN (HEN) and send the installer again.");
+        notify_send("TTPC install failed: start nexHEN first.");
+        return 1;
+    }
+    LOG_INFO("nexHEN IPC is reachable");
 
     make_dir("/data", 0);
     make_dir("/data/ttpc", 1);

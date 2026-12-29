@@ -15,8 +15,9 @@ ready-to-post drafts and a short checklist so the same message can be posted in 
 ## Keep these facts straight
 
 - Port of Relysia's **True Third-Person Camera** (PC), which builds on Ershin's Native Camera Tweaks. GPL-3.0-or-later.
-- **Requires a jailbroken PS5** with an ELF plugin loader (tested on firmware 14.42 with nexHEN) and **Baldur's Gate 3
-  on PS5, `PPSA14002 v01.800.905`** — exact game version required.
+- **Requires a jailbroken PS5 with nexHEN running** plus a way to send one ELF payload (Payload Manager, elfldr, etc.;
+  tested on firmware 14.42) and **Baldur's Gate 3 on PS5, `PPSA14002 v01.800.905`** — exact game version required.
+  ElNino + Payload Manager users must autoload/start nexHEN first.
 - **Install is one payload:** the player sends `dist/ttpc_install.elf` with their existing ELF loader and starts the
   game; the payload installs the plugin, settings files, overlay and a small autoload watcher.
 - The full L3 + R3 settings menu needs `ttpc_overlay_host.elf` loaded into the PS5 system shell. Without it, the mod
@@ -59,9 +60,9 @@ For Discord, link the site and the toggle GIF.
 > wider view.
 >
 > **Requirements**
-> - Jailbroken PS5 with an ELF plugin loader (tested on firmware 14.42 with nexHEN)
+> - Jailbroken PS5 with **nexHEN running** (ElNino/Payload Manager users: autoload nexHEN or start it from Payload Manager) plus a payload sender (Payload Manager, elfldr, etc.); tested on firmware 14.42
 > - Baldur's Gate 3 on PS5, title `PPSA14002`, version `v01.800.905` — this exact version is required
-> - For the full menu: load `ttpc_overlay_host.elf` into `SceShellUI` (optional; a hold-R3 fallback menu works without it)
+> - The installer sets up the menu overlay automatically; a hold-R3 fallback menu works without it
 >
 > Screenshots, clips, install steps and controls: https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
 >
@@ -77,7 +78,7 @@ For Discord, link the site and the toggle GIF.
 **Body:**
 
 > I ported Relysia's True Third-Person Camera mod to PS5. It is a free, open-source plugin for **jailbroken PS5
-> consoles** running Baldur's Gate 3 `PPSA14002 v01.800.905` — it is not usable on a retail/unmodified PS5.
+> consoles with nexHEN** running Baldur's Gate 3 `PPSA14002 v01.800.905` — it is not usable on a retail/unmodified PS5.
 >
 > It adds a close, over-the-shoulder camera with free look, a combat camera, presets, shoulder swap and an in-game
 > settings menu. Here is the same spot on the Rosymorn Monastery Trail with the stock camera and with the mod:
@@ -100,10 +101,12 @@ For Discord, link the site and the toggle GIF.
 >
 > The plugin hooks the game's camera functions and adds a close over-the-shoulder view with free look, a combat camera,
 > shoulder swap and eight presets. A separate ShellUI overlay adds a four-tab, 40-option settings menu (hold L3 + R3);
-> without the overlay, a hold-R3 fallback menu is available.
+> one installer payload sets up the plugin, overlay and boot autoload, and a hold-R3 fallback menu is available without
+> the overlay.
 >
-> **Requirements:** jailbroken PS5 with an ELF loader (tested on firmware 14.42 with nexHEN) and Baldur's Gate 3 on
-> PS5, title `PPSA14002`, version `v01.800.905`. Other game versions are rejected safely.
+> **Requirements:** a jailbroken PS5 with **nexHEN running** and a payload sender (Payload Manager, elfldr, etc.;
+> tested on firmware 14.42), and Baldur's Gate 3 on PS5, title `PPSA14002`, version `v01.800.905`. Other game versions
+> are rejected safely.
 >
 > **Links**
 > - Visuals, install steps and controls: https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
@@ -117,7 +120,7 @@ For Discord, link the site and the toggle GIF.
 ## Post 4 — Discord short blurb
 
 > **True Third-Person Camera for Baldur's Gate 3 on PS5** — open-source port of the PC mod. Close over-the-shoulder
-> camera, free look, combat camera, presets, shoulder swap and an in-game menu. Requires a jailbroken PS5 + game
+> camera, free look, combat camera, presets, shoulder swap and an in-game menu. Requires a jailbroken PS5 with nexHEN + game
 > version `v01.800.905`. Screenshots, clips and install: https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
 > Source: https://github.com/nnnextra/true-third-person-camera-bg3-ps5
 
@@ -125,7 +128,7 @@ For Discord, link the site and the toggle GIF.
 
 > True Third-Person Camera for Baldur's Gate 3 on PS5: a free, open-source port of Relysia's PC camera mod.
 > Close over-the-shoulder view, free look, combat camera, presets and an in-game menu.
-> Requires a jailbroken PS5 + game v01.800.905.
+> Requires a jailbroken PS5 with nexHEN + game v01.800.905.
 > Visuals & install: https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
 > Source: https://github.com/nnnextra/true-third-person-camera-bg3-ps5
 

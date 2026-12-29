@@ -11,7 +11,8 @@ Usage:
   TTC_PS5_IP=192.168.1.87 python3 scripts/install.py
   python3 scripts/install.py 192.168.1.87 --port 9022 --ftp-port 2121
 
-Close Baldur's Gate 3 before installing. The plugin loads on the next game launch.
+Close Baldur's Gate 3 before installing. nexHEN must be running on the PS5 (the installer uses its IPC);
+the script prints a clear error if it is not. The plugin loads on the next game launch.
 Needs `nc` (netcat) and `curl` on PATH; Python sockets are used only if `nc` is missing.
 """
 import argparse
