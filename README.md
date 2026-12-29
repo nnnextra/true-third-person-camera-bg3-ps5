@@ -280,7 +280,7 @@ cp packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf packages/shell
 make -C packages/shellui-mod-menu/overlay host-test         # menu model unit test (host C++17)
 cc -c -std=c99 ps5/ttpc_install/autoload_ini.c -o /tmp/autoload_ini.o
 c++ -std=c++17 host_tests/test_installer_ini.cpp /tmp/autoload_ini.o -o host_tests/test_installer_ini && host_tests/test_installer_ini
-./scripts/make-release.sh v1.10                             # clean source+binary tarball -> dist/
+./scripts/make-release.sh v1.13                             # clean source+binary tarball -> dist/
 ```
 
 SDK container: `docker/Dockerfile.sdk` (Ubuntu 24.04 + clang/lld-18 + ps5-payload-sdk). `scripts/ps5.sh`,

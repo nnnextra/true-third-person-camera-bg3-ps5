@@ -1,8 +1,8 @@
 # Release notes
 
-## v1.11 (docs r1.13) — current release
+## v1.13 — current release
 
-Plugin `TTPC-PS5 v1.11` · installer 1.4
+Plugin `TTPC-PS5 v1.13` · installer 1.5
 
 - **Far-view zoom:** tap **R3** to toggle zoom mode, then right stick up/down zooms; tap R3 again for free look.
   L3 + L2/R2 also zooms, without opening cursor mode or the trigger menus.

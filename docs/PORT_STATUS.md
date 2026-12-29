@@ -2460,3 +2460,11 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
     zoomed (6.45 -> 4.04) with no L3 tap / menu.
   * crash.log 0 bytes; 59.9 fps. Settings restored (VanillaFarCamera=false), config close_view=1/log_period=0,
     camera_state close_view=1, RP stopped. Final plugin/installer dropped in by installer on next step.
+
+## 2026-12-29 ~22:16: version scheme consolidated - one version number for mod, docs and release
+
+- Removed the separate docs revision (`docs rX.Y`) from release files and merged numbering: plugin, release title/tag
+  and docs now use the same version `v1.13`; installer version 1.5 logs `plugin TTPC-PS5 v1.13`; source archive is
+  `ttpc-ps5-v1.13-src.tar.gz`. No behaviour change in the plugin binary beyond the version strings.
+- Developer guide now records both rules: short change-only release notes, and one shared version number across
+  mod/docs/release (no docs revision suffix).

@@ -136,5 +136,8 @@ offsets, hook sites and the camera query helper were located).
 - **Keep release notes short:** only list what changed in that version (a few user-facing bullets). Do not repeat
   requirements, install steps, controls, package lists or the feature summary — those live in the README/site;
   link to them instead.
+- **Use one version number:** the plugin version, release/tag, docs and source archive all use the same version
+  (for example `v1.13`). Do not add a separate docs revision number or a `docs rX.Y` suffix to titles, notes, logs or
+  asset names.
 
 *Questions / ideas: open an issue on the [project GitHub repo](https://github.com/nnnextra/true-third-person-camera-bg3-ps5).*
