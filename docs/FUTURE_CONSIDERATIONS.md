@@ -44,7 +44,38 @@ cameras untouched); both are stock game behaviour, plus one port-only experiment
 - **Enemy-turn camera selection (spider -> spider cuts)**: left as stock engine behaviour (user agreed); enemy
   cameras are bypassed and return to the player camera with one glide (enemy-turn consecutive bypasses skip glide).
 
-## 5. Reference
+## 5. Experimental: self-injecting watcher (HEN-free autoload)
+
+**Status: not started — needs explicit go-ahead.** The shipped one-payload installer, game-start watcher and overlay
+autoload require **nexHEN v1.50 build 240**. Other HENs are manual-use only (inject `ttpc.elf` into the running game
+each launch, send `ttpc_overlay_host.elf` for the menu); see README "Using another HEN (not nexHEN)". A self-injecting
+watcher could remove the nexHEN dependency.
+
+**Idea:** extend `ps5/ttpc_watch/main.c` to ptrace-inject `ttpc.elf` into `PPSA14002` itself when the game starts,
+instead of calling nexHEN IPC `SET_PLUGIN` (port 9030). The watcher already detects the game process, and working
+ptrace ELF-injection code exists in the overlay host loader. The overlay host could be started the same way or still
+sent once per boot by a payload loader.
+
+**Honest confidence assessment:**
+
+- **That it can work on our console: fairly high.** Process detection and ELF injection are both proven pieces; the
+  main work is adapting the injector to target the game process. Likely a handful of live iterations.
+- **That it will be robust for the majority of users right away: not something to promise.** Risks:
+  - Injecting into the game process is riskier than injecting the ShellUI overlay. Timing during game
+    startup/loading matters; a badly timed attach can slow or crash the game.
+  - Module/symbol resolution for the plugin inside `eboot.bin` differs from the overlay's target and needs live
+    testing on every game build.
+  - Testing is limited to one PS5 (firmware 14.42) and game `PPSA14002 v01.800.905`; other firmware or loader
+    setups are unverified.
+  - Each bootloader has its own autoload list format (ElNino `autoload.txt`, Payload Manager, etc.), so "automatic
+    for everyone" also needs per-loader handling or documented one-time setup.
+
+**Rollout plan:** keep nexHEN as the supported install path. Ship the self-injecting watcher as an **experimental /
+beta** path only after repeated cold launches and a no-nexHEN boot test, then collect feedback from other HEN setups
+before treating it as a default. Requires live console iteration and permission to relaunch the game for launch-path
+testing.
+
+## 6. Reference
 
 - `docs/PORT_STATUS.md` - full per-version evidence log (v1.01 at the end: floor query RE + live verification).
 - `docs/VERIFY_CHECKLIST.md` - current open verification items.
