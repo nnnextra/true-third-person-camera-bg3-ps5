@@ -9,6 +9,20 @@ full per-version evidence log: [`docs/PORT_STATUS.md`](docs/PORT_STATUS.md); bac
 [`docs/FUTURE_CONSIDERATIONS.md`](docs/FUTURE_CONSIDERATIONS.md); verification state:
 [`docs/VERIFY_CHECKLIST.md`](docs/VERIFY_CHECKLIST.md).
 
+## For modders — reusable packages and developer guide
+
+The PS5-specific pieces are reusable by other mods and live under [`packages/`](packages/README.md):
+
+- [`packages/ps5-mod-kit`](packages/ps5-mod-kit/README.md) — memory/hook helpers (`ps5kit_mem.h`, `ps5kit_hook.h`),
+  RE tools, and a ~100-line minimal example plugin (`examples/updatecamera_log/`) that hooks `UpdateCamera`.
+- [`packages/bg3-ps5-camera`](packages/bg3-ps5-camera/README.md) — BG3 `PPSA14002` v01.800.905 camera offsets/structs,
+  camera query hook, real floor query (`GetFloorLevel` equivalent) and iterative floor clip.
+- [`packages/shellui-mod-menu`](packages/shellui-mod-menu/README.md) — generic ShellUI overlay settings menu
+  (MCM-style `rows.json`, preset picker, controller capture-lease protocol) with a minimal `examples/minimal_rows.json`.
+
+**Start here:** [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) — build/inject your first plugin, upload a minimal
+menu, use the camera layer, capture-lease protocol, pitfalls and versioning.
+
 ## Requirements
 
 - Jailbroken PS5 able to inject ELF plugins into the running game (developed against **nexHEN**; any loader that

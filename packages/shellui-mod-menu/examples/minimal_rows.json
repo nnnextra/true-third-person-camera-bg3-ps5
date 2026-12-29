@@ -1,0 +1,17 @@
+{
+  "version": 4,
+  "module": "ExampleMod",
+  "title": "Example Mod Settings",
+  "settings_path": "/user/data/ttpc/settings.json",
+  "active_preset_path": "/user/data/ttpc/active_preset.txt",
+  "presets_dir": "/user/data/ttpc/presets",
+  "overlay_state_path": "/user/data/ttpc/overlay_state.json",
+  "combo": { "hold_ms": 600 },
+  "timing": { "idle_fade_ms": 0, "fade_ms": 300, "repeat_delay_ms": 450, "repeat_every_ms": 90, "close_after_idle_ms": 0, "wake_fade_ms": 120 },
+  "layout": { "anchor": "right-center", "menu_width_px": 800, "row_height_px": 32, "row_font_px": 20, "desc_font_px": 17 },
+  "rows": [
+    { "id": "example_toggle", "tab": "Global", "section": "Example", "type": "toggle", "key": "ExampleToggle", "label": "Example Toggle", "desc": "A demo toggle written to settings.json as \"ExampleToggle\": true/false.", "default": false },
+    { "id": "example_number", "tab": "Global", "section": "Example", "type": "float", "key": "ExampleNumber", "label": "Example Slider", "desc": "A demo slider written to settings.json as \"ExampleNumber\": <number>.", "min": 0.0, "max": 10.0, "step": 0.5, "format": "%.1f", "default": 5.0 },
+    { "id": "example_info", "tab": "Global", "section": "Example", "type": "info", "label": "Info Row", "value": "read only", "desc": "An info row (not editable)." }
+  ]
+}

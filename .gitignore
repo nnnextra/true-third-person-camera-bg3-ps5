@@ -25,3 +25,6 @@ __pycache__/
 
 # leftover test payload from the host-loader bring-up
 /packages/shellui-mod-menu/host_loader/min_payload.elf
+
+# example build outputs
+/packages/ps5-mod-kit/examples/*/out/
