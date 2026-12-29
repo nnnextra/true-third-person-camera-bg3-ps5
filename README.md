@@ -9,6 +9,8 @@ camera, presets, and a proper in-game settings menu — all controlled with the 
 *In-game on PS5, close view on the Rosymorn Monastery Trail.*
 
 New here? Read [Install](#install-for-players) and [Controls](#controls), then you're set.
+Prefer a web page? There is a visual site with the screenshots and clips at
+**[nnnextra.github.io/ttpc-ps5](https://nnnextra.github.io/ttpc-ps5/)**.
 
 ## See it in action
 
@@ -137,6 +139,10 @@ There is also an optional web panel (`scripts/ttpc_settings_ui.py`) for editing 
 - **Menu closed / controller not reaching the game:** the mod releases the controller automatically ~6 s after the
   menu stops responding. You can also request a clean unload by creating the file `/system_tmp/ttpc_overlay_unload`
   (or just restart the game).
+- **BG3 Photo Mode doesn't open with L3+R3:** while the menu overlay is running it owns **L3+R3**, so the game's own
+  Photo Mode never sees that chord. Unload the overlay (create `/system_tmp/ttpc_overlay_unload`, or don't launch the
+  overlay host) and **L3+R3** opens Photo Mode again; close/far view and the simple hold-**R3** menu keep working.
+  Launch the overlay host again to get the full menu back.
 - **Textures load in slowly:** this happens without the mod too (we tested a vanilla launch) — it's the game/install
   environment, not this mod.
 - **Camera clips or does something odd?** Log files are at `/data/ttpc/` (`ttpc.log`, `overlay.log`); include them when

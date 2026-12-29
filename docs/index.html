@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True Third-Person Camera for Baldur's Gate 3 on PS5</title>
+<meta name="description" content="A close, over-the-shoulder camera for Baldur's Gate 3 on PS5: free look, a combat camera, presets and a proper in-game settings menu. Free, open source, GPL-3.0.">
+<meta property="og:title" content="True Third-Person Camera for Baldur's Gate 3 on PS5">
+<meta property="og:description" content="Free look, a combat camera, presets and an in-game settings menu — all on the DualSense.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="visuals/hero-1080.jpg">
+<style>
+  :root {
+    --bg: #13110e;
+    --panel: #1d1a16;
+    --panel-2: #24201b;
+    --line: #3b342a;
+    --text: #f3ead9;
+    --muted: #bfb39f;
+    --gold: #f2b441;
+    --gold-ink: #241a05;
+    --red: #e0645f;
+    --max: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--gold); text-underline-offset: 3px; }
+  a:hover { color: #ffd98a; }
+  img, video { max-width: 100%; height: auto; display: block; }
+  .wrap { width: min(var(--max), calc(100% - 40px)); margin-inline: auto; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: var(--gold-ink); padding: 8px 12px; border-radius: 6px; z-index: 99; }
+  .skip:focus { left: 12px; }
+
+  /* top bar */
+  .topbar { position: sticky; top: 0; z-index: 50; background: rgba(19,17,14,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .topbar .wrap { display: flex; align-items: center; gap: 18px; min-height: 56px; flex-wrap: wrap; padding-block: 6px; }
+  .brand { font-weight: 800; letter-spacing: .02em; color: var(--text); text-decoration: none; margin-right: auto; display: flex; align-items: center; gap: 10px; }
+  .brand span.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); display: inline-block; }
+  .topbar nav { display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; }
+  .topbar nav a { color: var(--muted); text-decoration: none; }
+  .topbar nav a:hover { color: var(--text); }
+
+  /* hero */
+  .hero { padding: 56px 0 22px; background:
+      radial-gradient(900px 380px at 15% -10%, rgba(242,180,65,.16), transparent 65%),
+      radial-gradient(700px 300px at 95% 0%, rgba(80,160,150,.12), transparent 60%); }
+  .eyebrow { margin: 0 0 10px; color: var(--gold); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0; font-size: clamp(34px, 6vw, 62px); line-height: 1.04; letter-spacing: -.02em; }
+  h1 span { color: var(--gold); display: block; font-size: .6em; margin-top: 10px; letter-spacing: 0; }
+  .lead { font-size: clamp(18px, 2.2vw, 22px); color: #e8decd; max-width: 760px; margin: 18px 0 24px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 700; background: var(--panel); }
+  .btn:hover { border-color: var(--gold); color: var(--text); }
+  .btn.primary { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+  .btn.primary:hover { background: #ffcb62; color: var(--gold-ink); }
+  .small { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+
+  /* sections */
+  section { padding: 34px 0; }
+  h2 { font-size: clamp(26px, 3.6vw, 38px); line-height: 1.12; margin: 0 0 10px; letter-spacing: -.01em; }
+  h3 { font-size: 21px; margin: 0 0 8px; }
+  .sub { color: var(--muted); max-width: 780px; margin: 0 0 22px; }
+  .kicker { color: var(--gold); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 800; margin: 0 0 6px; }
+
+  figure { margin: 0; }
+  .frame { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .frame img, .frame video { width: 100%; }
+  .frame a img { transition: transform .25s ease; }
+  .frame a:hover img { transform: scale(1.012); }
+  figcaption { padding: 12px 16px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); background: var(--panel); }
+  figcaption strong { color: var(--text); }
+  .media { margin: 8px 0 0; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card p { margin: 0; color: var(--muted); }
+  .card p + p { margin-top: 10px; }
+  .card h3 { display: flex; gap: 10px; align-items: baseline; }
+  .num { color: var(--gold); font-size: 15px; font-weight: 800; }
+  .feat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+  .feat .card { padding: 18px; }
+  .feat h3 { font-size: 18px; margin-bottom: 6px; color: var(--text); }
+
+  .callout { border-left: 4px solid var(--gold); background: var(--panel); padding: 14px 18px; border-radius: 0 10px 10px 0; color: #e8decd; }
+  .callout.warn { border-left-color: var(--red); }
+  .callout strong { color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 16px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--text); white-space: normal; }
+  kbd { display: inline-block; padding: 2px 7px; border-radius: 5px; border: 1px solid #5a5142; background: #2b261f; color: var(--text); font: 600 14px/1.4 inherit; white-space: nowrap; }
+
+  .install { display: grid; grid-template-columns: 1.35fr .9fr; gap: 20px; align-items: start; }
+  ol.steps { margin: 0; padding-left: 22px; }
+  ol.steps li { margin-bottom: 10px; }
+  ol.steps li:last-child { margin-bottom: 0; }
+  .aside { display: grid; gap: 16px; }
+
+  .repo-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+  .repo-links a.card { text-decoration: none; display: block; }
+  .repo-links a.card:hover { border-color: var(--gold); }
+  .repo-links h3 { color: var(--gold); }
+  .repo-links p { font-size: 15px; }
+
+  .releasenote { margin-top: 18px; color: var(--muted); font-size: 15px; }
+  footer { border-top: 1px solid var(--line); margin-top: 20px; padding: 30px 0 46px; color: var(--muted); font-size: 15px; }
+  footer p { margin: 0 0 10px; max-width: 900px; }
+
+  @media (max-width: 900px) {
+    .feat, .grid-3, .repo-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .install { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .topbar nav { font-size: 14px; gap: 12px; }
+    .grid-2, .feat, .grid-3, .repo-links { grid-template-columns: 1fr; }
+    table { font-size: 15px; }
+    th, td { padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span> True Third-Person Camera · PS5</a>
+    <nav aria-label="Page sections">
+      <a href="#see">See it</a>
+      <a href="#inside">Indoors</a>
+      <a href="#menu">Menu</a>
+      <a href="#install">Install</a>
+      <a href="#controls">Controls</a>
+      <a href="#modders">Modders</a>
+      <a href="https://github.com/nnnextra/ttpc-ps5">GitHub</a>
+    </nav>
+  </div>
+</div>
+
+<main id="main">
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow">Baldur's Gate 3 · PlayStation 5 · Free &amp; open source</p>
+    <h1>True Third-Person Camera <span>for Baldur's Gate 3 on PS5</span></h1>
+    <p class="lead">A close, over-the-shoulder camera that follows your character the way modern action games do — with free look, a dynamic combat camera, nine ready-made presets and a proper in-game settings menu. All controlled with the DualSense, no PC needed while playing.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/nnnextra/ttpc-ps5/releases/latest">Download the latest release</a>
+      <a class="btn" href="#install">How to install</a>
+      <a class="btn" href="https://github.com/nnnextra/ttpc-ps5">Source on GitHub</a>
+    </div>
+    <p class="small">For Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> · Tested on PS5 firmware 14.42 · GPL-3.0-or-later · No game files included.</p>
+  </div>
+</header>
+
+<section class="wrap" aria-label="Hero screenshot">
+  <figure class="frame media">
+    <a href="visuals/hero.jpg" title="Open the 4K still"><img src="visuals/hero-1080.jpg" width="1920" height="1080" alt="Hera, a high elf with pale hair and a long staff, stands on a sunlit mountain trail looking out over a golden valley and distant peaks."></a>
+    <figcaption><strong>In-game on PS5.</strong> Close view on the Rosymorn Monastery Trail, Act 2. <a href="visuals/hero.jpg">Open the 4K still</a> (3840×2160).</figcaption>
+  </figure>
+</section>
+
+<section id="see" class="wrap">
+  <p class="kicker">See the difference</p>
+  <h2>Same save. Same spot. Press Square.</h2>
+  <p class="sub">The stock Baldur's Gate 3 camera stays high above the party. Hold <kbd>Square</kbd> and the camera drops in behind your character, free to look wherever you want. Hold it again and the normal camera is back.</p>
+  <figure class="frame">
+    <a href="visuals/stock-vs-ttpc.jpg" title="Open the full-size comparison"><img src="visuals/stock-vs-ttpc.jpg" width="2560" height="720" alt="Side-by-side comparison. Left: stock camera looking down at the party on the trail. Right: True Third-Person Camera close behind Hera, looking out over the valley."></a>
+    <figcaption><strong>Left:</strong> stock camera. <strong>Right:</strong> True Third-Person Camera, captured one after the other without moving. <a href="visuals/stock-vs-ttpc.jpg">Open the full-size comparison</a>.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" aria-label="Toggle clip">
+  <p class="kicker">Watch it switch</p>
+  <h2>Press Square, and back again</h2>
+  <p class="sub">The same switch in motion while exploring: close view on the trail, <kbd>Square</kbd> to the stock camera, <kbd>Square</kbd> back to close view. No sound.</p>
+  <figure class="frame">
+    <video controls autoplay loop muted playsinline preload="metadata" poster="visuals/toggle-poster.jpg" width="1920" height="1080" aria-label="Clip of the camera switching between close view and the stock camera with Square">
+      <source src="visuals/toggle.mp4" type="video/mp4">
+      Your browser can't play this clip. <a href="visuals/toggle.mp4">Download the MP4</a> or view the <a href="visuals/toggle.gif">GIF preview</a>.
+    </video>
+    <figcaption><strong>10 seconds, 1080p60.</strong> <a href="visuals/toggle.mp4">Download the clip (MP4, 16 MB)</a> · <a href="visuals/toggle.gif">GIF preview (6 MB)</a> · <a href="visuals/stock-vs-ttpc.jpg">Comparison still</a>.</figcaption>
+  </figure>
+</section>
+
+<section id="inside" class="wrap">
+  <p class="kicker">Free look</p>
+  <h2>Indoors too — tilt the camera up</h2>
+  <p class="sub">The stock camera is locked to a downward angle. Here the right stick tilts the view up into the vaulted ceilings and arches of Moonrise Towers, with no sinking into the floor.</p>
+  <div class="grid-2">
+    <figure class="frame">
+      <a href="visuals/moonrise-stairway.jpg" title="Open the 4K still"><img src="visuals/moonrise-stairway-1080.jpg" width="1920" height="1080" alt="Hera stands at the bottom of a grand stone staircase in Moonrise Towers, looking up at a vaulted ceiling between two towering armored statue knights with spears." loading="lazy"></a>
+      <figcaption><strong>The grand staircase.</strong> Moonrise Towers Main Floor, ceiling and statue knights above. <a href="visuals/moonrise-stairway.jpg">4K still</a>.</figcaption>
+    </figure>
+    <figure class="frame">
+      <a href="visuals/moonrise-vault.jpg" title="Open the 4K still"><img src="visuals/moonrise-vault-1080.jpg" width="1920" height="1080" alt="Hera looks up at the dark vaulted stone ceiling and teal-lit arches of Moonrise Towers beside an ornate metal gate." loading="lazy"></a>
+      <figcaption><strong>The vault and gates.</strong> Looking up in the same hall, with the teal glow and wrought-iron doors. <a href="visuals/moonrise-vault.jpg">4K still</a>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="menu" class="wrap">
+  <p class="kicker">Your camera, your rules</p>
+  <h2>Everything is adjustable in-game</h2>
+  <p class="sub">Hold <kbd>L3</kbd> + <kbd>R3</kbd> while playing to open the settings menu. Four tabs and 40 options, a preset picker and plain-English descriptions — changes apply instantly and save themselves. While the menu is open the game ignores the controller so you don't accidentally move.</p>
+  <div class="grid-2">
+    <figure class="frame">
+      <a href="visuals/menu-global.jpg" title="Open the full-size menu screenshot"><img src="visuals/menu-global.jpg" width="1920" height="1080" alt="The True Third-Person Camera Global Settings menu over the game on the Rosymorn trail: options for preset, camera toggle, shoulder swap, sensitivity, pitch limits and more." loading="lazy"></a>
+      <figcaption><strong>Global.</strong> Presets, sensitivity, camera toggle and shoulder-swap bindings, pitch limits, up-look cap and more.</figcaption>
+    </figure>
+    <figure class="frame">
+      <a href="visuals/menu-close-camera.jpg" title="Open the full-size menu screenshot"><img src="visuals/menu-close-camera.jpg" width="1920" height="1080" alt="The Close Camera Settings tab of the in-game menu: zoom, field of view, horizontal and vertical offsets, crouch and running options." loading="lazy"></a>
+      <figcaption><strong>Close Camera.</strong> Zoom, field of view, framing offsets, running and crouch tweaks, and immersive combat camera.</figcaption>
+    </figure>
+  </div>
+  <div class="feat">
+    <div class="card"><h3>Nine camera styles</h3><p>Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2, Elden Ring, Batman: Arkham Knight, Avatar, Split Screen and Wide Angle — plus your own custom presets.</p></div>
+    <div class="card"><h3>Combat camera</h3><p>On your turn the camera stays close over the shoulder; when you aim or cast it pulls back for a clear view, then glides back. Enemy turns use the game's own cameras.</p></div>
+    <div class="card"><h3>Knows what's happening</h3><p>Switches automatically for turn-based mode and combat, supports all 15 wild-shape forms with their own height and zoom tuning, and works while walking, running, crouching or at camp.</p></div>
+    <div class="card"><h3>Never sinks into the ground</h3><p>It asks the game for the real floor height and pulls the camera in when you look up. Close view stops at a comfortable −45° so the camera stays out of the floor.</p></div>
+    <div class="card"><h3>Still the normal game</h3><p>The game's own camera is there whenever you want it. Press Square to switch back for sneaking, positioning or checking a companion's warning.</p></div>
+    <div class="card"><h3>Built for the DualSense</h3><p>Square switches views, Triangle swaps shoulders, the right stick looks around, and the settings menu is fully navigable with the controller.</p></div>
+  </div>
+</section>
+
+<section id="install" class="wrap">
+  <p class="kicker">Install</p>
+  <h2>Up and running in a few minutes</h2>
+  <p class="sub">You need the files from the <a href="https://github.com/nnnextra/ttpc-ps5/releases/latest">latest release</a> and a way to copy files to your PS5 (FTP or a file-manager app). The full, plain-language guide is in the <a href="https://github.com/nnnextra/ttpc-ps5#install-for-players">README</a>.</p>
+  <div class="install">
+    <div class="card">
+      <ol class="steps">
+        <li><strong>Copy the plugin</strong> <code>dist/ttpc.elf</code> to <code>/data/nexHEN/plugins/ttpc.elf</code> on your PS5 (or anywhere your loader expects).</li>
+        <li><strong>Copy the menu layout</strong> <code>packages/shellui-mod-menu/overlay/rows.json</code> to <code>/data/ttpc/overlay/rows.json</code>.</li>
+        <li><strong>Optional:</strong> copy <code>presets/*.json</code> to <code>/data/ttpc/presets/</code>.</li>
+        <li><strong>Start the game</strong>, load a save, then load the plugin — with nexHEN: <code>python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf</code> from a PC on the same network.</li>
+        <li><strong>Fancy menu only:</strong> launch <code>ttpc_overlay_host.elf</code> with your ShellUI ELF loader while the game is running.</li>
+        <li><strong>Play.</strong> Hold <kbd>Square</kbd> to switch close / normal view, hold <kbd>L3</kbd> + <kbd>R3</kbd> for the settings menu.</li>
+      </ol>
+    </div>
+    <div class="aside">
+      <div class="callout warn">
+        <strong>Before you start.</strong> You need a jailbroken PS5 with a way to load ELF plugins into a running game (the project was developed on firmware 14.42 with nexHEN), and Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong>. This exact version is required — the mod safely refuses to load on anything else. A future game patch will need an updated release.
+      </div>
+      <div class="callout">
+        <strong>Updating.</strong> Close the game, replace <code>/data/nexHEN/plugins/ttpc.elf</code> with the new release, relaunch and inject again. One plugin per game session — relaunching is how you unload it.
+      </div>
+      <div class="callout">
+        <strong>Using BG3 Photo Mode?</strong> While the full menu overlay is loaded it owns <kbd>L3</kbd> + <kbd>R3</kbd>, so the game's Photo Mode won't open on that chord. Unload the overlay (see <a href="https://github.com/nnnextra/ttpc-ps5#if-something-goes-wrong">troubleshooting</a>) and <kbd>L3</kbd> + <kbd>R3</kbd> reaches Photo Mode again; close/far view and the simple hold-<kbd>R3</kbd> menu keep working.
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="controls" class="wrap">
+  <p class="kicker">Controls</p>
+  <h2>On the controller</h2>
+  <p class="sub">Everything works from the DualSense. The game's normal controls are unchanged — the camera only takes over the stick while you use it.</p>
+  <table>
+    <thead><tr><th scope="col">Action</th><th scope="col">Control</th></tr></thead>
+    <tbody>
+      <tr><td>Switch close view ↔ normal view</td><td>hold <kbd>Square</kbd> (~0.25 s)</td></tr>
+      <tr><td>Swap shoulder (left / right side)</td><td>hold <kbd>Triangle</kbd> (~0.25 s)</td></tr>
+      <tr><td>Turn / tilt the camera</td><td><kbd>Right stick</kbd> — left/right turns, up/down tilts freely</td></tr>
+      <tr><td>Zoom in normal (far) view</td><td>hold <kbd>L3</kbd> + <kbd>L2</kbd>/<kbd>R2</kbd></td></tr>
+      <tr><td>Action wheel (as usual)</td><td><kbd>R2</kbd></td></tr>
+      <tr><td>Cursor / target selection</td><td>tap <kbd>L3</kbd> (as in the base game)</td></tr>
+      <tr><td>Open / close the settings menu</td><td>hold <kbd>L3</kbd> + <kbd>R3</kbd> (~0.6 s)</td></tr>
+      <tr><td>Menu navigation</td><td><kbd>D-pad</kbd> move · <kbd>L1</kbd>/<kbd>R1</kbd> change tab · <kbd>Left</kbd>/<kbd>Right</kbd> change a value · <kbd>Cross</kbd> opens the preset picker · <kbd>Circle</kbd> closes</td></tr>
+      <tr><td>Simple fallback menu</td><td>hold <kbd>R3</kbd> (~0.45 s) — only needed if the fancy menu isn't installed</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap" aria-label="Good to know">
+  <p class="kicker">Good to know</p>
+  <h2>If something looks off</h2>
+  <div class="feat">
+    <div class="card"><h3>Nothing happens?</h3><p>Your game isn't version <code>v01.800.905</code> (or an update moved the code). The mod detects this and stops without touching the game — update the mod when a new release exists.</p></div>
+    <div class="card"><h3>Menu won't open?</h3><p>The optional <code>ttpc_overlay_host.elf</code> must be running in the PS5 system shell. Until then, hold <kbd>R3</kbd> for the simple built-in menu. Logs live at <code>/data/ttpc/</code>.</p></div>
+    <div class="card"><h3>Controller not reaching the game?</h3><p>The mod releases the controller automatically about 6 seconds after the menu stops responding. You can also request a clean unload with the file <code>/system_tmp/ttpc_overlay_unload</code>, or just restart the game.</p></div>
+  </div>
+  <p class="releasenote">Known limitations: only for <code>PPSA14002 v01.800.905</code>; a few coded features (high-level wild shapes, planar ally summons, the "Steeped in Bliss" status and two-controller split-screen) are still unverified on PS5; enemy-turn camera moves and the "Commence Battle!" intro are the game's stock behaviour; PC-only extras don't apply. Details in the <a href="https://github.com/nnnextra/ttpc-ps5#known-limitations">README</a>.</p>
+</section>
+
+<section id="modders" class="wrap">
+  <p class="kicker">For modders</p>
+  <h2>Built from reusable, documented pieces</h2>
+  <p class="sub">Everything reusable is open source and published separately, written to be friendly if you're new to PS5 modding.</p>
+  <div class="repo-links">
+    <a class="card" href="https://github.com/nnnextra/shellui-mod-menu">
+      <h3>shellui-mod-menu</h3>
+      <p>A ready-made in-game settings menu for any PS5 mod — describe your options in JSON, no Script Extender needed.</p>
+    </a>
+    <a class="card" href="https://github.com/nnnextra/ps5-mod-kit">
+      <h3>ps5-mod-kit</h3>
+      <p>Small helpers for writing PS5 game plugins: memory read/write, function hooking, RE tools and a buildable example plugin.</p>
+    </a>
+    <a class="card" href="https://github.com/nnnextra/bg3-ps5-camera">
+      <h3>bg3-ps5-camera</h3>
+      <p>BG3 PS5 camera addresses and helpers: read/change the camera and ask the game for the real floor height.</p>
+    </a>
+  </div>
+  <p class="releasenote">Inside this repo the same code lives in <a href="https://github.com/nnnextra/ttpc-ps5/tree/main/packages">packages/</a>, and the <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/DEVELOPER_GUIDE.md">developer guide</a> walks you through building and injecting your first plugin, using the camera layer, or building your own menu. More notes: <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/PORT_STATUS.md">development log</a>, <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/GATE1_FINDINGS.md">reverse-engineering notes</a>, <a href="https://github.com/nnnextra/ttpc-ps5/blob/main/docs/RELEASE_NOTES.md">release notes</a>.</p>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Credits &amp; license.</strong> GPL-3.0-or-later. This is a derivative of <a href="https://github.com/TheRelysia/BG3-True-Third-Person-Camera">True Third-Person Camera</a> by Relysia (GPL-3.0) and builds on <a href="https://github.com/ersh1/BG3_NativeCameraTweaks">Native Camera Tweaks</a> by Ershin (GPL-3.0). The ShellUI host loader derives from <a href="https://github.com/smoxa/ps5-new-overlay">ps5-new-overlay</a> (GPL-3.0, smoxa / John Tornblom). See the repo's <code>THIRD_PARTY_NOTICES.md</code> and <code>COPYING</code> for full attribution and license texts.</p>
+    <p>No game files are included or needed — just your own copy of Baldur's Gate 3. Baldur's Gate 3 and all related trademarks and game content belong to their owners (Larian Studios). This is an unofficial fan project, not affiliated with or endorsed by Larian.</p>
+    <p><a href="https://github.com/nnnextra/ttpc-ps5">Source, issues and releases on GitHub</a> · <a href="https://github.com/nnnextra/ttpc-ps5/releases/latest">Download the latest release</a></p>
+  </div>
+</footer>
+</body>
+</html>
