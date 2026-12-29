@@ -2468,3 +2468,22 @@ clipped into the floor several times. Log analysis (345 status rows + 109 `far f
   `ttpc-ps5-v1.13-src.tar.gz`. No behaviour change in the plugin binary beyond the version strings.
 - Developer guide now records both rules: short change-only release notes, and one shared version number across
   mod/docs/release (no docs revision suffix).
+
+## 2026-12-29 ~23:55: v1.14 - free R3 World Info; fallback menu moved to L3 + D-pad Up
+
+- User request: holding R3 (native BG3 World Info, used to highlight unopened containers/objects) must not open the
+  fallback menu. The old R3-hold fallback also spammed the top-left PS5 "Debug:" notification boxes.
+- Plugin change:
+  * `menu_handle_input` no longer opens/closes on R3 hold. Plain R3 is never consumed: hold = native World Info, tap
+    (< 0.35 s in far view) still toggles `zoom_mode` as in v1.11.
+  * Simple fallback menu (overlay not installed) now opens/closes with hold L3 + D-pad Up (~0.6 s). While raw L3 is
+    held as the modifier, `pad_filter_l3_zoom_modifier` also hides D-pad Up from the game during that chord and marks
+    the L3 tap replay suppressed, so a short chord press does not jump/examine or open cursor mode on release.
+  * Modal input release mask includes L3/D-pad Up; overlay menu (L3+R3) and Photo Mode behavior when overlay is not
+    running are unchanged. Toast on load: "v1.14 loaded - L3+R3 menu / L3+D-pad Up simple".
+  * Version strings -> v1.14; installer -> 1.6 (also updates installer fallback text to L3 + D-pad Up).
+- Built: dist/ttpc.elf 241752 B md5 56720731b719a9faae47c429b30581e7; dist/ttpc_install.elf 1408136 B md5
+  fd367257b6c2bb88f0dee95424bc25a7. Installed via installer 1.6; watcher reloaded v1.14 into PID 1986, all hooks
+  installed, crash.log 0 bytes.
+- Live test (user): confirmed "looks good!" after holding R3 in game (World Info works, no fallback menu) and checking
+  the new fallback chord. Docs/README/site/community launch/release notes updated for v1.14.

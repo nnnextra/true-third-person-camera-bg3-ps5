@@ -271,7 +271,7 @@
     <li>Switches automatically for turn-based mode and combat. The height/zoom table covers all 15 wild-shape forms (higher-level forms are not yet verified on PS5); works while walking, running, crouching or at camp.</li>
     <li>Floor clipping using the game's floor height, so the camera stays above the ground when you look up; close view stops at −45°.</li>
     <li>Eight built-in camera presets (Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2, Elden Ring, Batman: Arkham Knight, Avatar, Split Screen) plus custom presets.</li>
-    <li>In-game settings menu (40 options, 4 tabs) and a simple hold-<kbd>R3</kbd> fallback menu if the overlay isn't installed.</li>
+    <li>In-game settings menu (40 options, 4 tabs) and a simple hold-<kbd>L3</kbd> + <kbd>D-pad Up</kbd> fallback menu if the overlay isn't installed. Holding <kbd>R3</kbd> stays native World Info.</li>
     <li>Shoulder swap, FOV, offsets, zoom limits, sensitivity, L2/R2 pitch remap and other options.</li>
   </ul>
 </section>
@@ -295,7 +295,7 @@
           <li>Inject the plugin into the running game with <code>python3 scripts/ps5ctl.py inject /data/nexHEN/plugins/ttpc.elf</code> (set <code>TTC_PS5_IP</code> first; once per game launch). For automatic loading instead, copy <code>dist/ttpc_watch.elf</code> to <code>/data/nexHEN/payloads/ttpc_watch.elf</code> and add <code>ttpc_watch.elf?autoload</code> to <code>/data/nexHEN/payloads.ini</code>.</li>
           <li>For automatic loading and the menu, copy <code>ttpc_watch.elf</code> and <code>ttpc_overlay_host.elf</code> to <code>/data/nexHEN/payloads/</code> and add both names with <code>?autoload</code> to <code>/data/nexHEN/payloads.ini</code>. Or send <code>ttpc_overlay_host.elf</code> with your ELF loader while the game is running to inject the menu once.</li>
         </ol>
-        <p class="small"><strong>Using another HEN (not nexHEN)?</strong> The installer and autoload are nexHEN-specific and other HENs are untested. If your HEN can inject an ELF into the running game process: copy <code>ttpc.elf</code> to <code>/data/ttpc/ttpc.elf</code>, <code>rows.json</code> to <code>/data/ttpc/overlay/rows.json</code> and <code>presets/*.json</code> to <code>/data/ttpc/presets/</code>; inject <code>ttpc.elf</code> into the running game each launch; and send <code>ttpc_overlay_host.elf</code> with your payload loader for the menu (otherwise hold <kbd>R3</kbd> for the simple menu). No one-payload install or game-start autoload for other HENs yet.</p>
+        <p class="small"><strong>Using another HEN (not nexHEN)?</strong> The installer and autoload are nexHEN-specific and other HENs are untested. If your HEN can inject an ELF into the running game process: copy <code>ttpc.elf</code> to <code>/data/ttpc/ttpc.elf</code>, <code>rows.json</code> to <code>/data/ttpc/overlay/rows.json</code> and <code>presets/*.json</code> to <code>/data/ttpc/presets/</code>; inject <code>ttpc.elf</code> into the running game each launch; and send <code>ttpc_overlay_host.elf</code> with your payload loader for the menu (otherwise hold <kbd>L3</kbd> + <kbd>D-pad Up</kbd> for the simple menu). No one-payload install or game-start autoload for other HENs yet.</p>
       </details>
     </div>
     <div class="aside">
@@ -303,10 +303,10 @@
         <strong>Requirements.</strong> A jailbroken PS5 with <strong>nexHEN running</strong> — specifically nexHEN (tested with v1.50 build 240; other HENs are not supported) — and a way to send an ELF payload (Payload Manager, elfldr or <code>install.py</code>), tested on firmware 14.42. ElNino + Payload Manager alone is not enough: add nexHEN to your autoload chain or start it from Payload Manager first. Also: Baldur's Gate 3 on PS5, title <strong>PPSA14002</strong>, version <strong>v01.800.905</strong> (other game versions are refused; a future game patch will need an updated release).
       </div>
       <div class="callout">
-        <strong>Updating / after a reboot.</strong> Both the plugin watcher and the menu overlay host are registered at boot, so after a PS5 reboot just start the game. To update, close the game and send the new <code>ttpc_install.elf</code>. If the overlay ever isn't running, hold <kbd>R3</kbd> for the simple menu or send the installer again.
+        <strong>Updating / after a reboot.</strong> Both the plugin watcher and the menu overlay host are registered at boot, so after a PS5 reboot just start the game. To update, close the game and send the new <code>ttpc_install.elf</code>. If the overlay ever isn't running, hold <kbd>L3</kbd> + <kbd>D-pad Up</kbd> for the simple menu or send the installer again.
       </div>
       <div class="callout">
-        <strong>Photo Mode.</strong> BG3 Photo Mode also uses <kbd>L3</kbd> + <kbd>R3</kbd>. While the menu overlay is running it owns that combo, so Photo Mode won't open. Unload the overlay (see <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#if-something-goes-wrong">troubleshooting</a>) to use Photo Mode; close/far view and the hold-<kbd>R3</kbd> fallback menu still work.
+        <strong>Photo Mode.</strong> BG3 Photo Mode also uses <kbd>L3</kbd> + <kbd>R3</kbd>. While the menu overlay is running it owns that combo, so Photo Mode won't open. Unload the overlay (see <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#if-something-goes-wrong">troubleshooting</a>) to use Photo Mode; close/far view and the hold-<kbd>L3</kbd> + <kbd>D-pad Up</kbd> fallback menu still work.
       </div>
     </div>
   </div>
@@ -321,9 +321,10 @@
       <tr><td>Swap shoulder</td><td>hold <kbd>Triangle</kbd> (~0.25 s)</td></tr>
       <tr><td>Turn and tilt the camera</td><td><kbd>Right stick</kbd></td></tr>
       <tr><td>Zoom in far view</td><td><strong>tap <kbd>R3</kbd></strong> to toggle zoom mode, then <strong>right stick up/down</strong> (tap <kbd>R3</kbd> again to exit); or hold <kbd>L3</kbd> + <kbd>L2</kbd>/<kbd>R2</kbd></td></tr>
+      <tr><td>World Info / highlight containers</td><td>hold <kbd>R3</kbd> (native, unchanged)</td></tr>
       <tr><td>Open / close the settings menu</td><td>hold <kbd>L3</kbd> + <kbd>R3</kbd> (~0.6 s)</td></tr>
       <tr><td>Menu navigation</td><td><kbd>D-pad</kbd> move · <kbd>L1</kbd>/<kbd>R1</kbd> change tab · <kbd>Left</kbd>/<kbd>Right</kbd> change value · <kbd>Cross</kbd> preset picker · <kbd>Circle</kbd> close</td></tr>
-      <tr><td>Simple fallback menu (overlay not installed)</td><td>hold <kbd>R3</kbd> (~0.45 s)</td></tr>
+      <tr><td>Simple fallback menu (overlay not installed)</td><td>hold <kbd>L3</kbd> + <kbd>D-pad Up</kbd> (~0.6 s)</td></tr>
     </tbody>
   </table>
   <p class="small"><strong>Zoom:</strong> in far view, tap <kbd>R3</kbd> to switch the right stick to zoom (up = closer, down = wider); tap <kbd>R3</kbd> again to return to free look. <kbd>L3</kbd> + <kbd>L2</kbd>/<kbd>R2</kbd> also zooms without opening cursor mode or the trigger menus. A quick <kbd>L3</kbd> tap still opens the game cursor. In close view, change the distance under <strong>Close Camera → Normal Zoom</strong>.</p>
@@ -333,7 +334,7 @@
   <h2>Troubleshooting</h2>
   <div class="grid-2">
     <div class="card"><h3>Plugin does nothing</h3><p>Check the game version: only <code>PPSA14002 v01.800.905</code> is supported. The mod stops safely on other versions. Logs: <code>/data/ttpc/ttpc.log</code>, <code>/data/ttpc/crash.log</code>.</p></div>
-    <div class="card"><h3>L3 + R3 menu doesn't open</h3><p>The optional <code>ttpc_overlay_host.elf</code> must be running in the PS5 system shell. Without it, hold <kbd>R3</kbd> for the fallback menu. Overlay log: <code>/data/ttpc/overlay.log</code>.</p></div>
+    <div class="card"><h3>L3 + R3 menu doesn't open</h3><p>The optional <code>ttpc_overlay_host.elf</code> must be running in the PS5 system shell. Without it, hold <kbd>L3</kbd> + <kbd>D-pad Up</kbd> for the fallback menu. Overlay log: <code>/data/ttpc/overlay.log</code>.</p></div>
     <div class="card"><h3>Controller not responding</h3><p>The mod releases the controller about 6 seconds after the menu stops responding. To unload the overlay manually, create <code>/system_tmp/ttpc_overlay_unload</code>, or restart the game.</p></div>
   </div>
   <p class="note">Not yet verified on PS5: high-level druid wild shapes (Lv10+), planar ally summons, the "Steeped in Bliss" status and two-controller split-screen. Tiny or very large wild-shape forms can also put the close camera inside the character at the default close zoom (observed with cat and polar bear), especially near walls or when looking up. Enemy-turn camera moves and the "Commence Battle!" intro use the game's camera. PC-only extras don't apply. Details: <a href="https://github.com/nnnextra/true-third-person-camera-bg3-ps5#known-limitations">Known limitations</a>.</p>

@@ -147,7 +147,7 @@ MENU_CFG_KEYS = [
 
 
 def parse_menu():
-    """Mirror the controller R3 menu state.
+    """Mirror the controller fallback menu state.
     v0.26+: plugin writes /data/ttpc/menu.txt directly. v0.25: reconstruct from ttpc.log menu lines."""
     mtxt = fetch_text("data/ttpc/menu.txt")
     if "active=" in mtxt:
@@ -401,10 +401,10 @@ select{background:#0d0f12;color:#e6e6e6;border:1px solid #333a45;border-radius:6
 </div>
 <div id="menubar" style="margin:10px 0;padding:10px 14px;background:#17110a;border:1px solid #3d2a12;border-radius:8px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#f3e2c4">
   <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-    <span style="font-weight:700;color:#f59e0b">R3 MENU</span>
+    <span style="font-weight:700;color:#f59e0b">FALLBACK MENU</span>
     <span id="menustate" style="color:#a8998a">reading…</span>
     <span id="menubig" style="font-size:17px;font-weight:700;color:#fde68a"></span>
-    <span style="color:#7c7062;font-size:11px">hold R3 0.5s = open/close · D-pad up/down = select · left/right = adjust · Circle = close</span>
+    <span style="color:#7c7062;font-size:11px">hold L3 + D-pad Up 0.6s = open/close · D-pad up/down = select · left/right = adjust · Circle = close</span>
   </div>
   <div id="menulist" style="display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:2px 18px;margin-top:8px"></div>
 </div>

@@ -35,7 +35,7 @@
 #include "log.h"
 #include "autoload_ini.h"
 
-#define INSTALLER_VERSION "1.5"
+#define INSTALLER_VERSION "1.6"
 
 #define PLUGIN_PATH   "/data/nexHEN/plugins/ttpc.elf"
 #define WATCH_PATH    "/data/nexHEN/payloads/ttpc_watch.elf"
@@ -329,7 +329,7 @@ int main(int argc, char const *argv[])
     /* start a fresh install log */
     unlink("/data/ttpc/install.log");
     overlay_log_init();
-    LOG_INFO("TTPC installer %s (plugin TTPC-PS5 v1.13)", INSTALLER_VERSION);
+    LOG_INFO("TTPC installer %s (plugin TTPC-PS5 v1.14)", INSTALLER_VERSION);
     LOG_INFO("pid=%d embedded: plugin=%zu watch=%zu overlay_host=%zu rows=%zu presets=%zu",
              (int)self, emb_size(emb_plugin_start, emb_plugin_end),
              emb_size(emb_watch_start, emb_watch_end),
@@ -417,9 +417,9 @@ int main(int argc, char const *argv[])
         usleep(300000);
         notify_send("TTPC installed. Start Baldur's Gate 3.");
     } else if (core_ok && watch_ok) {
-        LOG_INFO("RESULT: OK (overlay will start at the next boot) - start Baldur's Gate 3; hold R3 until then");
+        LOG_INFO("RESULT: OK (overlay will start at the next boot) - start Baldur's Gate 3; hold L3 + D-pad Up until then");
         usleep(300000);
-        notify_send("TTPC installed. Overlay starts at next boot; hold R3 until then.");
+        notify_send("TTPC installed. Overlay starts at next boot; hold L3 + D-pad Up until then.");
     } else if (core_ok) {
         LOG_INFO("RESULT: OK (autoload starts at next boot) - reboot the PS5 once, then start Baldur's Gate 3");
         usleep(300000);

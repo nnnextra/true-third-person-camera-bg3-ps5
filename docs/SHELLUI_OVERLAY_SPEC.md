@@ -240,7 +240,7 @@ PC-only mouse/keyboard rows are omitted on PS5.
 - Reads `settings.json` with MCM key names via `apply_mcm_json` (existing); new keys `ZoomToggleImmersiveMode` and
   `InvertPitch` etc. already supported.
 - v0.53 `reload_all`: defaults ← `config.txt` ← `settings.json`, then active preset only if its file mtime is newer
-  than `settings.json` (last-writer-wins). Overlay edits therefore always win immediately after a manual edit; an R3
+  than `settings.json` (last-writer-wins). Overlay edits therefore always win immediately after a manual edit; a fallback-menu
   menu preset selection (writes `active_preset.txt`/preset mtime) wins until the next overlay edit.
 - Reload latency: config/state poll every 30 UpdateCamera calls (~0.5 s @60 fps); overlay capture-lease poll every 8 calls (~133 ms).
 

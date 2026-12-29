@@ -36,7 +36,7 @@ by hardware (second controller), or optional polish / parked upstream features.
 Neither of these is a feature of the PC mod (True Third-Person Camera also leaves the stock intro and enemy-turn
 cameras untouched); both are stock game behaviour, plus one port-only experiment. Default behaviour approved by user.
 
-- **Combat-intro camera hold ("Modded hold", port-only experiment)**: option exists (config `combat_intro_hold`, R3 menu row, overlay
+- **Combat-intro camera hold ("Modded hold", port-only experiment)**: option exists (config `combat_intro_hold`, fallback menu row, overlay
   `CombatIntroHold`, 31+ rows) but is inactive/default 0: v0.90 diagnostics showed the rendered "Commence Battle!"
   intro camera is not driven by the `GameCameraBehavior` fields we can write (separate cinematic camera path). Default
   = stock intro + 0.55 s continuous resume glide (user approved). Suppressing the intro would need RE of the

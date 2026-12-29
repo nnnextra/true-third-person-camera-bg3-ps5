@@ -8,7 +8,7 @@ ready-to-post drafts and a short checklist so the same message can be posted in 
 - **Repository:** https://github.com/nnnextra/true-third-person-camera-bg3-ps5
 - **Visual site (screenshots + clips + install/controls):** https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
 - **Release:** https://github.com/nnnextra/true-third-person-camera-bg3-ps5/releases/latest
-  (release `ttpc-ps5 v1.13`, plugin `TTPC-PS5 v1.13`)
+  (release `ttpc-ps5 v1.14`, plugin `TTPC-PS5 v1.14`)
 - **PC original (Nexus Mods):** https://www.nexusmods.com/baldursgate3/mods/23959
 - **PC original source:** https://github.com/TheRelysia/BG3-True-Third-Person-Camera
 
@@ -22,7 +22,7 @@ ready-to-post drafts and a short checklist so the same message can be posted in 
 - **Install is one payload:** the player sends `dist/ttpc_install.elf` with their existing ELF loader and starts the
   game; the payload installs the plugin, settings files, overlay and a small autoload watcher.
 - The full L3 + R3 settings menu needs `ttpc_overlay_host.elf` loaded into the PS5 system shell. Without it, the mod
-  still works and a hold-R3 fallback menu is available.
+  still works and a hold-L3 + D-pad Up fallback menu is available. Holding R3 stays native World Info.
 - No game files are included. Unofficial; not affiliated with or endorsed by Larian.
 - Don't call the stock-vs-mod comparison "before/after pressing Square": it is **stock camera vs True Third-Person
   Camera** at the same spot.
@@ -50,7 +50,7 @@ For Discord, link the site and the toggle GIF.
 
 ## Post 1 — r/ps5homebrew
 
-**Title:** True Third-Person Camera for Baldur's Gate 3 on PS5 — open-source plugin (v1.13)
+**Title:** True Third-Person Camera for Baldur's Gate 3 on PS5 — open-source plugin (v1.14)
 
 **Body:**
 
@@ -63,7 +63,7 @@ For Discord, link the site and the toggle GIF.
 > **Requirements**
 > - Jailbroken PS5 with **nexHEN running** (specifically nexHEN, tested v1.50 build 240; other HENs not supported; ElNino/Payload Manager users: autoload nexHEN or start it from Payload Manager) plus a payload sender (Payload Manager, elfldr, etc.); tested on firmware 14.42
 > - Baldur's Gate 3 on PS5, title `PPSA14002`, version `v01.800.905` — this exact version is required
-> - The installer sets up the menu overlay automatically; a hold-R3 fallback menu works without it
+> - The installer sets up the menu overlay automatically; a hold-L3 + D-pad Up fallback menu works without it
 >
 > Screenshots, clips, install steps and controls: https://nnnextra.github.io/true-third-person-camera-bg3-ps5/
 >
@@ -102,8 +102,8 @@ For Discord, link the site and the toggle GIF.
 >
 > The plugin hooks the game's camera functions and adds a close over-the-shoulder view with free look, a combat camera,
 > shoulder swap and eight presets. A separate ShellUI overlay adds a four-tab, 40-option settings menu (hold L3 + R3);
-> one installer payload sets up the plugin, overlay and boot autoload, and a hold-R3 fallback menu is available without
-> the overlay.
+> one installer payload sets up the plugin, overlay and boot autoload, and a hold-L3 + D-pad Up fallback menu is
+> available without the overlay. Holding R3 stays native World Info.
 >
 > **Requirements:** a jailbroken PS5 with **nexHEN running** (specifically nexHEN, tested with v1.50 build 240; other
 > HENs not supported) and a payload sender (Payload Manager, elfldr, etc.; tested on firmware 14.42), and Baldur's Gate 3

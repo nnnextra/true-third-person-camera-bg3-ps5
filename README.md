@@ -63,8 +63,8 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
   stops at -45°.
 - Eight built-in camera presets, plus custom presets: Relysia Default, Hellblade, The Witcher 3, Red Dead Redemption 2,
   Elden Ring, Batman: Arkham Knight, Avatar and Split Screen.
-- In-game settings menu: 4 tabs, 40 options, presets and instant apply. A simple hold-R3 fallback menu is available if
-  the overlay isn't installed.
+- In-game settings menu: 4 tabs, 40 options, presets and instant apply. A simple hold-L3 + D-pad Up fallback menu is
+  available if the overlay isn't installed. Holding R3 stays native World Info.
 - Shoulder swap, FOV, offsets, zoom limits, sensitivity, L2/R2 pitch remap and other options.
 
 ## What you need
@@ -79,7 +79,7 @@ Full-size stills and capture notes: [docs/visuals](docs/visuals/README.md).
   versions have different code addresses, and the mod safely refuses to load rather than risk breaking anything.
   A future game patch will need an updated release.
 - For the full in-game menu, the overlay must be injected into `SceShellUI` — the one-file installer does this
-  automatically. Without it the mod still works using the simple hold-R3 menu.
+  automatically. Without it the mod still works using the simple hold-L3 + D-pad Up menu.
 - **No game files are included or needed** — just your own copy of the game.
 
 ## Install (for players)
@@ -112,7 +112,7 @@ From a PC on the same network, `python3 scripts/install.py <ps5-ip>` sends `dist
 result.
 
 After a PS5 reboot, send `dist/ttpc_install.elf` once again (or add `ttpc_overlay_host.elf` to your boot payloads) to
-restore the menu overlay. Without the overlay the mod still works: hold **R3** for the simple menu.
+restore the menu overlay. Without the overlay the mod still works: hold **L3 + D-pad Up** for the simple menu.
 
 ### Manual install (advanced)
 
@@ -152,7 +152,7 @@ process:
    loader. Do this again each time the game launches (or use your HEN's own autoload).
 3. For the L3 + R3 menu, send `packages/shellui-mod-menu/host_loader/bin/ttpc_overlay_host.elf` with your payload loader
    (elfldr, Payload Manager, etc.) while the console is running; it injects the menu into `SceShellUI` and can be sent
-   again after a reboot. Without it, hold **R3** for the simple fallback menu.
+   again after a reboot. Without it, hold **L3 + D-pad Up** for the simple fallback menu.
 4. There is no one-payload installer or automatic game-start loading for other HENs yet.
 
 If your HEN cannot inject an ELF into a running game process, the mod cannot load on it at the moment. Feedback from
@@ -166,9 +166,10 @@ other HEN setups is welcome.
 | Swap shoulder | hold **Triangle** (~0.25 s) |
 | Turn and tilt the camera | **right stick** |
 | Zoom in far view | **tap R3** to toggle zoom mode, then **right stick up/down** (tap R3 again to exit); or hold **L3 + L2/R2** |
+| World Info / highlight containers | hold **R3** (native, unchanged) |
 | Open / close the settings menu | hold **L3 + R3** (~0.6 s) |
 | Menu navigation | **D-pad** move, **L1/R1** change tab, **left/right** change a value, **Cross** opens the preset picker, **Circle** closes |
-| Simple fallback menu (overlay not installed) | hold **R3** (~0.45 s) |
+| Simple fallback menu (overlay not installed) | hold **L3 + D-pad Up** (~0.6 s) |
 
 **Zoom:** in far view, tap **R3** once and the right stick zooms up/down instead of tilting; tap **R3** again to go
 back to free look. **L3 + L2/R2** also zooms without opening cursor mode or the trigger menus. A quick **L3** tap
@@ -205,14 +206,14 @@ There is also an optional web panel (`scripts/ttpc_settings_ui.py`) for editing 
   it starts at boot from `/data/nexHEN/payloads.ini`. For manual installs the plugin must be injected into the running
   game. Also check `/data/ttpc/crash.log`.
 - **L3+R3 menu doesn't open:** the overlay host must be running in the PS5 shell process. Send `dist/ttpc_install.elf`
-  again (it skips re-injecting if the overlay is already alive) or use the manual overlay step. Meanwhile, hold **R3**
-  for the simple built-in menu. Logs: `/data/ttpc/install.log`, `/data/ttpc/overlay.log`.
+  again (it skips re-injecting if the overlay is already alive) or use the manual overlay step. Meanwhile, hold
+  **L3 + D-pad Up** for the simple built-in menu. Logs: `/data/ttpc/install.log`, `/data/ttpc/overlay.log`.
 - **Menu closed / controller not reaching the game:** the mod releases the controller automatically ~6 s after the
   menu stops responding. You can also request a clean unload by creating the file `/system_tmp/ttpc_overlay_unload`
   (or just restart the game).
 - **BG3 Photo Mode doesn't open with L3+R3:** while the menu overlay is running it owns **L3+R3**, so the game's own
   Photo Mode never sees that chord. Unload the overlay (create `/system_tmp/ttpc_overlay_unload`, or don't launch the
-  overlay host) and **L3+R3** opens Photo Mode again; close/far view and the simple hold-**R3** menu keep working.
+  overlay host) and **L3+R3** opens Photo Mode again; close/far view and the simple **L3 + D-pad Up** menu keep working.
   Launch the overlay host again to get the full menu back.
 - **Textures load in slowly:** this happens without the mod too (we tested a vanilla launch) — it's the game/install
   environment, not this mod.
@@ -280,7 +281,7 @@ cp packages/shellui-mod-menu/overlay/bin/ttpc_overlay_payload.elf packages/shell
 make -C packages/shellui-mod-menu/overlay host-test         # menu model unit test (host C++17)
 cc -c -std=c99 ps5/ttpc_install/autoload_ini.c -o /tmp/autoload_ini.o
 c++ -std=c++17 host_tests/test_installer_ini.cpp /tmp/autoload_ini.o -o host_tests/test_installer_ini && host_tests/test_installer_ini
-./scripts/make-release.sh v1.13                             # clean source+binary tarball -> dist/
+./scripts/make-release.sh v1.14                             # clean source+binary tarball -> dist/
 ```
 
 SDK container: `docker/Dockerfile.sdk` (Ubuntu 24.04 + clang/lld-18 + ps5-payload-sdk). `scripts/ps5.sh`,

@@ -95,10 +95,10 @@ def main():
     result = next((l for l in lines if "RESULT:" in l), "")
     if "RESULT: OK" in result:
         print("\nInstalled. Start Baldur's Gate 3 (or wait a few seconds if it is already running).")
-        print("In game: hold Square for close view, hold L3 + R3 for the settings menu.")
+        print("In game: hold Square for close view, hold L3 + R3 for the settings menu (or L3 + D-pad Up without the overlay).")
         print("After a reboot both helpers start automatically; nothing else to run.")
         if "overlay failed" in result:
-            print("Note: the overlay could not be injected this time; the hold-R3 fallback menu will work.")
+            print("Note: the overlay could not be injected this time; hold L3 + D-pad Up for the simple fallback menu.")
             sys.exit(2)
         sys.exit(0)
     print("\nInstall failed. See /data/ttpc/install.log on the console.")

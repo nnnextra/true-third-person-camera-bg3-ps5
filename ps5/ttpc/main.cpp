@@ -535,9 +535,9 @@ volatile unsigned int g_toggle_calls = 0;
 volatile int g_toggle_last_id = -1;
 unsigned long long g_toggle_slot_ptr = 0;
 unsigned long long g_toggle_back = 0;
-/* v0.33: modal R3 menu - while the menu is open (and until menu buttons are released after close)
+/* v0.33/v1.14: modal fallback menu - while the menu is open (and until menu buttons are released after close)
  * ALL game input events are swallowed at the dispatcher entry 0xf2e430 and camera input values are zeroed
- * in the UpdateCamera input cave, so D-pad / Circle / R3 navigation only drives the TTPC menu. */
+ * in the UpdateCamera input cave, so D-pad / Circle navigation only drives the TTPC fallback menu. */
 volatile unsigned char g_menu_block_asm = 0;
 volatile unsigned int g_menu_blocked_events = 0;
 /* v0.38: while our trigger->pitch / L3+trigger far-zoom remap owns L2/R2 in gameplay, the game's pad reads get
@@ -727,9 +727,9 @@ __asm__(
     ".previous\n"
 );
 
-/* v0.34: modal R3 menu input isolation, part 2: the game's own pad reads go through its eboot GOT slots for
+/* v0.34: modal fallback menu input isolation, part 2: the game's own pad reads go through its eboot GOT slots for
  * libScePad scePadReadState/scePadRead. We redirect those GOT slots to wrappers that neutralize the returned
- * pad state while the TTPC menu is open (our own pad_poll calls the original function addresses directly). */
+ * pad state while the TTPC fallback menu is open (our own pad_poll calls the original function addresses directly). */
 static pad_readstate_fn g_pad_readstate_orig = 0;
 typedef int (*pad_read_fn)(int, void *, int);
 static pad_read_fn g_pad_read_orig = 0;
@@ -796,11 +796,13 @@ static void pad_filter_l3_zoom_modifier(struct pad_state_s *d, int overlay_combo
         return;
     }
     const int raw_l3 = (d->buttons & 0x2u) != 0;
+    const int chord_dpad_up = raw_l3 && (d->buttons & 0x10u) != 0; /* v1.14: fallback menu chord L3 + D-pad Up */
     const double now = monotonic_us();
     if (raw_l3) {
         if (!g_l3_filter_prev) g_l3_filter_trig = 0;
-        if (d->l2 > 24 || d->r2 > 24 || (d->buttons & (0x100u | 0x200u)) != 0) g_l3_filter_trig = 1;
+        if (d->l2 > 24 || d->r2 > 24 || (d->buttons & (0x100u | 0x200u)) != 0 || chord_dpad_up) g_l3_filter_trig = 1;
         d->buttons &= ~0x2u; /* hide L3 from the game while it is held as a modifier */
+        if (chord_dpad_up) d->buttons &= ~0x10u; /* hide D-pad Up jump/examine during the fallback-menu chord */
         d->l2 = 0; d->r2 = 0;
         d->buttons &= ~(0x100u | 0x200u); /* hide L2/R2 so native radial/side menus stay closed */
         g_l3_filter_replay_until = 0.0;
@@ -1319,8 +1321,8 @@ static int g_preset_loaded = 0;
 
 /* load defaults <- config.txt <- (settings.json | active preset, newest wins)
  * v0.53: last-writer-wins between settings.json (live MCM values: overlay / web UI / PC-made settings) and the
- * active preset file (R3 menu / web preset picker write active_preset.txt). The ShellUI overlay spec writes
- * settings.json atomically and resets active_preset.txt to "default"; a preset applied later in the R3 menu
+ * active preset file (fallback menu / web preset picker write active_preset.txt). The ShellUI overlay spec writes
+ * settings.json atomically and resets active_preset.txt to "default"; a preset applied later in the fallback menu
  * gets a newer preset-file mtime and wins until settings.json is edited again.
  * apply_close_view: only when config.txt itself changed (preset/settings.json switches keep the runtime
  * close_view state toggled by the Square button) */
@@ -1351,7 +1353,7 @@ static int reload_all(ttpc_settings *s, int apply_close_view)
             char path[256];
             snprintf(path, sizeof(path), "/data/ttpc/presets/%s.json", b);
             const int have_preset = stat(path, &st_p) == 0;
-            /* v0.54: the active_preset.txt marker is what the R3 menu / web UI / overlay write on a preset
+            /* v0.54: the active_preset.txt marker is what the fallback menu / web UI / overlay write on a preset
              * selection (the preset file itself is static/shipped, so its mtime must not be compared). Preset wins
              * if the marker is newer than settings.json; overlay manual edits rewrite settings.json AND set the
              * marker to "default" (skipped above), so the newest writer always wins. */
@@ -4667,8 +4669,9 @@ static void install_crash_handler(void)
 
 /* --------------------------------------------------------------------------------------------- */
 /* v0.21: in-game settings menu + PS5 system toast feedback (libSceNotification sceNotificationSend)  */
-/* toast: on-screen feedback channel; menu: hold R3 0.45 s open/close, D-pad up/down select,           */
-/* D-pad left/right adjust, Circle close. Controller handling uses the plugin's own libScePad polling. */
+/* toast: on-screen feedback channel; fallback menu (overlay not installed): hold L3 + D-pad Up 0.6 s  */
+/* open/close, D-pad up/down select, D-pad left/right adjust, Circle close. Plain R3 stays native World */
+/* Info (hold) and remains the far-view zoom tap. Controller handling uses the plugin's own pad polling. */
 /* --------------------------------------------------------------------------------------------- */
 typedef int (*toast_send_fn)(int, int, const char *);
 static toast_send_fn g_toast_fn = 0;
@@ -4738,6 +4741,8 @@ static int g_menu_prev_btns = 0;
 static double g_menu_last_toast_t = 0.0;
 static int g_menu_r3_state = 0;
 static double g_menu_r3_start = 0.0;
+static int g_menu_chord_state = 0;
+static double g_menu_chord_start = 0.0;
 
 #define TTPC_MENU_ITEMS 19
 static const char *const g_menu_names[TTPC_MENU_ITEMS] = {
@@ -4758,7 +4763,7 @@ static const char *const g_preset_list[] = {
 #define TTPC_PRESET_COUNT ((int)(sizeof(g_preset_list) / sizeof(g_preset_list[0])))
 /* v0.93: custom presets (upstream TrueThirdPersonCamera/Presets/_manifest.json model). The preset files live in
  * /data/ttpc/presets/<name>.json (loaded generically by reload_all when active_preset.txt names them; the ShellUI
- * overlay and web UI already enumerate that folder). The R3 menu adds the names listed in
+ * overlay and web UI already enumerate that folder). The fallback menu adds the names listed in
  * /data/ttpc/presets/_manifest.json (JSON string array) after the built-ins. */
 #define TTPC_PRESET_MAX 40
 static char g_preset_names[TTPC_PRESET_MAX][48];
@@ -4976,7 +4981,7 @@ static void menu_update_block(void)
 {
     const uint32_t b = (uint32_t)g_cur->pad_buttons;
     if (g_menu_active) g_menu_block_hold = 1;
-    else if ((b & (0x4u | 0x10u | 0x20u | 0x40u | 0x80u | 0x2000u)) == 0) g_menu_block_hold = 0;
+    else if ((b & (0x2u | 0x4u | 0x10u | 0x20u | 0x40u | 0x80u | 0x2000u)) == 0) g_menu_block_hold = 0;
     g_menu_block_asm = (g_menu_active || g_menu_block_hold) ? 1 : 0;
 }
 
@@ -4984,12 +4989,13 @@ static void menu_handle_input(void)
 {
     const uint32_t b = (uint32_t)g_cur->pad_buttons;
     const double now = now_sec();
-    const int r3 = (b & 0x4u) != 0;
-    /* hold R3 0.45 s to open/close */
-    if (r3) {
-        if (!g_menu_r3_state) { g_menu_r3_state = 1; g_menu_r3_start = now; }
-        else if (g_menu_r3_state == 1 && now - g_menu_r3_start >= 0.45) {
-            g_menu_r3_state = 2;
+    const int fallback_chord = ((b & 0x2u) != 0) && ((b & 0x10u) != 0); /* v1.14: L3 + D-pad Up */
+    /* v1.14: hold L3 + D-pad Up 0.6 s to open/close the fallback menu. Plain R3 hold stays native BG3 World Info
+     * (highlights unopened containers etc.); R3 tap still toggles far-view zoom mode. */
+    if (fallback_chord) {
+        if (!g_menu_chord_state) { g_menu_chord_state = 1; g_menu_chord_start = now; }
+        else if (g_menu_chord_state == 1 && now - g_menu_chord_start >= 0.6) {
+            g_menu_chord_state = 2;
             g_menu_active = !g_menu_active;
             tlog("menu: %s", g_menu_active ? "open" : "close");
             if (g_menu_active) {
@@ -5004,10 +5010,15 @@ static void menu_handle_input(void)
             menu_mirror_update();
         }
     } else {
+        g_menu_chord_state = 0;
+    }
+    const int r3 = (b & 0x4u) != 0;
+    if (r3) {
+        if (!g_menu_r3_state) { g_menu_r3_state = 1; g_menu_r3_start = now; }
+    } else {
         if (g_menu_r3_state == 1 && now - g_menu_r3_start < 0.35) {
             /* v1.11: release edge of a quick R3 tap in far view toggles zoom mode (right stick up/down zooms, no L3
-             * hold needed). Holding R3 >= 0.45 s still opens the fallback menu, and holding R3 without pressing
-             * triggers leaves native World Info on the game side. */
+             * hold needed). Holding R3 is left untouched for native World Info. */
             if (!g_menu_active && g_cam_gameplay && !g_cur->close_view) {
                 g_cur->zoom_mode = !g_cur->zoom_mode;
                 tlog("zoom mode -> %d (R3 tap; right stick up/down adjusts far zoom)", g_cur->zoom_mode);
@@ -5031,7 +5042,7 @@ static void menu_handle_input(void)
         menu_feedback(0);
     }
     /* v0.36: keep-alive - the PS5 "Debug:" notification box expires after a few seconds; while the menu is
-     * open re-send the current full menu every 1.8 s so it never disappears until Circle/R3 closes it. */
+     * open re-send the current full menu every 1.8 s so it never disappears until Circle/chord closes it. */
     if (g_menu_active && now - g_menu_last_toast_t >= 1.8) {
         g_menu_last_toast_t = now;
         menu_feedback_open();
@@ -5133,7 +5144,7 @@ int main(void)
     if (kernel_dynlib_handle(pid, "eboot.bin", &handle) == 0)
         g_base = (uint64_t)kernel_dynlib_mapbase_addr(pid, handle);
     g_singleton_slot = g_base + OFF_SINGLETON_SLOT;
-    tlog("=== TTPC-PS5 v1.13 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
+    tlog("=== TTPC-PS5 v1.14 start pid=%d base=%#llx cfg_file=%s close_view=%d close_zoom=%.2f near=%.2f fov=%.1f/%.1f horiz=%.2f vert=%.2f lock=%d dt=[%.2f,%.2f,%.2f]",
          pid, (unsigned long long)g_base, had_cfg ? "yes" : "defaults", g_cfg.close_view, g_cfg.close_zoom, g_cfg.far_zoom,
          g_cfg.close_fov, g_cfg.combat_fov, g_cfg.close_horiz, g_cfg.close_vert, g_cfg.position_lock,
          g_cfg.one_euro_min_cutoff, g_cfg.one_euro_beta, g_cfg.one_euro_d_cutoff);
@@ -5347,7 +5358,7 @@ int main(void)
         }
         tlog("pad: probe done");
     }
-    tlog("=== TTPC-PS5 v1.13 installed (waiting for UpdateCamera)");
-    send_toast("v1.13 loaded", "hold L3+R3 0.6s for menu");
+    tlog("=== TTPC-PS5 v1.14 installed (waiting for UpdateCamera)");
+    send_toast("v1.14 loaded", "L3+R3 menu / L3+D-pad Up simple");
     return 0;
 }

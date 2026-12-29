@@ -5,7 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-VER="${1:-v1.13}"
+VER="${1:-v1.14}"
 OUT="$ROOT/dist/ttpc-ps5-${VER}-src.tar.gz"
 cd "$ROOT"
 [ -f dist/ttpc.elf ] || { echo "missing dist/ttpc.elf (build plugin first)"; exit 1; }
